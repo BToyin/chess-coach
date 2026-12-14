@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
-> **Audience:** the builder agents (Planner, Data, Analysis, Drill, Coach, Tester, Reviewer) and the human owner.
-> **Status:** v1.0, ready for Milestone 0. This spec builds on `README.md`. Where the two disagree, **this spec wins**, and updating the README is a Milestone 0 task.
+> **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
+> **Status:** v1.1, ready for Milestone 0. This spec builds on `README.md`. Where the two disagree, **this spec wins**, and updating the README is a Milestone 0 task.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -96,28 +96,31 @@ The README proposed Python. This spec changes that to **TypeScript (Node.js LTS)
 ```
 src/
   core/        shared types, constants (piece values), error types       — Planner
-  config/      config load/validate (~/.chess-coach/config.json)         — Data
-  db/          connection, migrations/*.sql, repositories                — Planner (schema), Data (repos)
-  data/        chess.com client, archive sync, PGN ingest                — Data
-  engine/      UCI client, engine pool, eval cache                       — Analysis
+  config/      config load/validate (~/.chess-coach/config.json)
+  db/          connection, migrations/*.sql (Planner), one repository file per table
+  data/        chess.com client, archive sync, PGN ingest
+  engine/      UCI client, engine pool, eval cache
   analysis/    win%, move-eval pipeline, blunder detector, SEE,
-               motif detectors, classifier, context tagger              — Analysis
-  patterns/    aggregation, theme selection                             — Analysis
-  puzzles/     Lichess puzzle import + mapping                          — Drill
+               motif detectors, classifier, context tagger
+  patterns/    aggregation, theme selection
+  puzzles/     Lichess puzzle import + mapping
   drill/       item builder, grading, SRS, session runner, board render,
-               reminders                                                — Drill
+               reminders
   coach/       fact bundles → explanation (LLM + templates), grounding
-               validator, prompts/                                      — Coach
-  cli/         one file per command                                     — owner of the feature
+               validator, prompts/
+  cli/         one file per command
 test/
-  unit/        next to the code or here; written by implementers
-  acceptance/  one folder per task, written by Tester from acceptance criteria
-  fixtures/    PGNs, chess.com JSON, recorded engine outputs
+  unit/        next to the code or here; written by the Implementer
+  acceptance/  one folder per task; written by the Tester on "Tester: yes" tasks,
+               otherwise by the Implementer
+  fixtures/    PGNs, chess.com JSON, recorded engine outputs             — Tester
 evals/         golden sets, eval runners, reports                       — Tester
 docs/          SPEC.md, tasks/, adr/, agent-log.md                      — Planner
 .claude/agents/ role definitions for the builder agents                 — Planner (human approves)
 CLAUDE.md      conventions all agents follow                            — Planner (human approves)
 ```
+
+Folders without an owner above are written by Implementer sessions; each task file names the folders that task may change.
 
 ---
 
@@ -344,24 +347,23 @@ A conversational coach agent is a good **post-MVP** step: "why do I keep losing 
 
 ### 8.1 Roles
 
-The README's six roles are kept. The Planner also owns contracts, and one role is added: **Coach**.
+There are four roles. The README listed six. Data, Analysis and Drill (plus Coach in v1.0 of this spec) were the same job aimed at different folders, so they are now one **Implementer** role. Each task file says which folders that task may change.
 
 | Agent | Owns (may write) | May not | Model / effort | Runs when |
 |---|---|---|---|---|
 | **Planner** | `docs/`, `src/core/`, `src/db/migrations/`, `CLAUDE.md`, `.claude/agents/` | Write feature code | Opus 5.5, high | Start of each milestone; contract changes |
-| **Data** | `src/data/`, `src/config/`, `src/db/repositories/` (its tables), `cli/init`, `cli/sync` | Change contracts | Opus 5.5, medium | M1 |
-| **Analysis** | `src/engine/`, `src/analysis/`, `src/patterns/`, `cli/analyze`, `cli/report` | Change contracts | Opus 5.5, high (SEE and motifs are subtle) | M1, M2 |
-| **Drill** | `src/drill/`, `src/puzzles/`, `cli/drill`, `cli/stats`, `cli/today` | Change contracts | Opus 5.5, medium | M3, M4 |
-| **Coach** *(new)* | `src/coach/`, `src/coach/prompts/` | Change contracts | Opus 5.5, medium | M4 |
-| **Tester** | `test/acceptance/`, `test/fixtures/`, `evals/` | Read or edit `src/` implementation (black-box only: contracts and spec) | Opus 5.5, medium | Each task, before the implementer starts |
+| **Implementer** | The folders its task file names, plus unit tests for them | Change contracts; edit another task's acceptance tests | Opus 5.5: high for engine and classification tasks, medium otherwise | Every task; at most two sessions at the same time (section 8.4) |
+| **Tester** | `test/acceptance/`, `test/fixtures/`, `evals/` | Read or edit `src/` implementation (black-box only: contracts and spec) | Opus 5.5, medium | Only on tasks marked **Tester: yes**, plus its own fixture, golden-set and eval tasks |
 | **Reviewer** | Nothing (read-only; comments on PRs) | Push commits | Opus 5.5, high | Each PR |
 | **Human (owner)** | Approves plans, labels the golden set, merges | – | – | Gates in 8.3 |
 
-**Why Coach is a separate role:** prompt and eval work is a different skill from chess logic. Keeping it separate also confines the API key and network concerns to one module. **Why the Tester does not read the implementation:** tests written from acceptance criteria alone check the spec, not the code's own assumptions.
+**When the Tester is used.** A separate Tester pays off where a wrong implementation could pass tests written by the same agent, because the right answer needs chess judgement or careful maths. Those tasks are marked **Tester: yes**: M1-06 (blunder detection), M2-01 (SEE), M2-02 (motifs), M2-03 (classifier), M3-02 (acceptable-move sets) and M4-02 (grounding validator). The Tester does not read the implementation, so its tests check the spec rather than the code's own assumptions. On every other task, the Implementer writes the acceptance tests from the acceptance criteria itself, and the Reviewer checks that each criterion has a test.
 
-Implementers still write **unit tests** for their own internals. The Tester writes **acceptance tests** and **evals**.
+Implementers always write **unit tests** for their own internals.
 
-The model column is a starting point. The owner may move implementers to `claude-sonnet-5-5` to compare cost and quality; record the result in `docs/agent-log.md`.
+**Growing the team.** Add a specialist role only when `docs/agent-log.md` shows a repeated failure that a narrower prompt would fix (for example, the Implementer keeps getting chess logic subtly wrong). Record the change as an ADR.
+
+The model column is a starting point. The owner may move the Implementer to `claude-sonnet-5-5` to compare cost and quality; record the result in `docs/agent-log.md`.
 
 ### 8.2 Artifacts that carry context between agents
 
@@ -371,8 +373,8 @@ Agents share state through the repository, not through chat:
 |---|---|---|
 | `docs/SPEC.md` (this file) | Planner/human | Everyone |
 | `CLAUDE.md`: conventions, commands (`pnpm check`), definition of done, rules on owned paths | Planner | Everyone (loaded automatically) |
-| `.claude/agents/<role>.md`: role prompt, owned paths, tool limits (Reviewer: no Edit/Write; Tester: writes only under `test/` and `evals/`) | Planner | That agent |
-| `docs/tasks/M<x>-<nn>-<slug>.md`: goal, owned paths, dependencies, **acceptance criteria in Given/When/Then form**, out of scope | Planner | Tester, implementer, Reviewer |
+| `.claude/agents/<role>.md`: four files (planner, implementer, tester, reviewer) with the role prompt and tool limits (Reviewer: no Edit/Write; Tester: writes only under `test/` and `evals/`) | Planner | That agent |
+| `docs/tasks/M<x>-<nn>-<slug>.md`: goal, **owned paths**, **lane** (A or B, when the milestone has two), **Tester: yes/no**, dependencies, **acceptance criteria in Given/When/Then form**, out of scope | Planner | Tester, Implementer, Reviewer |
 | `docs/adr/NNN-*.md`: decisions made during the build | Any agent (proposed), human (accepted) | Everyone |
 | `docs/agent-log.md`: one row per task with process metrics (section 10.6) | Human/Planner | Human |
 | GitHub PRs and review comments | Implementer/Reviewer | Human |
@@ -380,18 +382,20 @@ Agents share state through the repository, not through chat:
 ### 8.3 Per-task loop
 
 ```
-Planner ──► docs/tasks/M1-03.md ──► [GATE 1: human approves task + AC]
+Planner ──► docs/tasks/M1-06.md ──► [GATE 1: human approves task + AC]
                                          │
-                       branch task/M1-03-<slug> created
+                       branch task/M1-06-<slug> created
                                          │
-Tester  ──► commits failing acceptance tests to test/acceptance/M1-03/   (commit 1)
+Tester: yes? ──► Tester commits failing acceptance tests to
+                 test/acceptance/M1-06/   (commit 1)
+Tester: no?  ──► skipped; the Implementer writes acceptance tests itself
                                          │
 Implementer ──► makes them pass; adds unit tests; runs `pnpm check`;
-                must NOT modify test/acceptance/M1-03/ (Reviewer verifies)
+                must NOT modify Tester-written tests (Reviewer verifies)
                 ──► opens PR with AC checklist
                                          │
-Reviewer ──► reviews vs AC, spec, CLAUDE.md, ownership rules; runs code review
-             ├─ changes requested → implementer (max 2 rounds, then escalate to human)
+Reviewer ──► reviews vs AC, spec, CLAUDE.md, owned paths; runs code review
+             ├─ changes requested → Implementer (max 2 rounds, then escalate to human)
              └─ approve
                                          │
 CI green + Reviewer approve ──► [GATE 2: human merges (squash)]
@@ -401,20 +405,41 @@ Planner updates task status; human logs metrics in agent-log.md
 
 Rules:
 
-- **One task, one branch, one PR.** A PR should change fewer than about 400 lines of non-test code. Larger tasks get split by the Planner.
-- **An acceptance test is wrong?** The implementer does not edit it. They comment on the PR, and the Tester fixes it in a separate commit, with Reviewer agreement.
-- **Contracts are frozen within a milestone.** If an implementer needs a change in `src/core/` or the schema, they stop and ask the Planner. The Planner amends the contract in its own PR, and in-flight branches rebase.
+- **One task, one branch, one PR, one fresh Implementer session.** A new session per task keeps its context small and focused on one task file. A PR should change fewer than about 400 lines of non-test code. Larger tasks get split by the Planner.
+- **A Tester-written test is wrong?** The Implementer does not edit it. They comment on the PR, and the Tester fixes it in a separate commit, with Reviewer agreement.
+- **Contracts are frozen within a milestone.** If an Implementer needs a change in `src/core/` or the schema, they stop and ask the Planner. The Planner amends the contract in its own PR, and in-flight branches rebase.
 - **Definition of done:** all acceptance criteria are ticked in the PR body; `pnpm check` passes (typecheck, lint, unit, acceptance); new behaviour is documented in the README or CLI help; there is no TODO without a task reference.
 
-### 8.4 Parallelism
+### 8.4 Parallel Implementer sessions (lanes)
 
-Tasks in one milestone whose owned paths do not overlap run **at the same time**, each in its own session and branch (a git worktree when run locally). Because the contracts (`src/core/` types and the schema) are fixed in M0 and frozen during each milestone, the Data and Analysis agents can build against fixtures without waiting for each other. For example, Analysis uses fixture PGNs and never needs the real fetcher.
+Two milestones split into two **lanes**: chains of tasks whose owned paths do not overlap. Each lane runs as its own sequence of Implementer sessions, one task at a time, on its own branches (git worktrees when run locally). The two lanes run at the same time. All other milestones have one lane, because their tasks depend on each other.
+
+**M1 lanes**
+
+| | Lane A: games | Lane B: engine |
+|---|---|---|
+| Tasks, in order | M1-01 config + init → M1-02 chess.com sync → M1-03 PGN ingest | M1-04 UCI client + pool → M1-05 eval pipeline → M1-06 blunder detection |
+| Owned paths | `src/config/`, `src/data/`, repositories for `archives`, `games`, `plies`; `cli/init`, `cli/sync` | `src/engine/`, `src/analysis/`, repositories for `engine_configs`, `eval_cache`, `move_evals`, `blunders`; `cli/analyze` |
+| Input it needs | The chess.com API (recorded JSON fixtures in tests) | Games and plies. It does **not** wait for lane A: tests load the M0-05 fixture PGNs through a fixture loader the Planner adds in M0 |
+| Output | `games` and `plies` rows | `move_evals` and `blunders` rows |
+
+**Join:** M1-07 (`coach report --last`) starts only after both lanes are merged, because it needs real games from lane A and blunders from lane B. Before M1-07, the human runs `coach init`, `sync` and `analyze` once on their real account as an integration check.
+
+**M4 lanes:** lane A is explanations (M4-01 → M4-02 → M4-03, in `src/coach/`); lane B is stats and feedback (M4-05 → M4-06, in `src/drill/` stats code and `cli/stats`). M4-04 (explanation eval) is a Tester task after lane A.
+
+**Avoiding conflicts between lanes**
+
+- **Contracts first.** The shared types in `src/core/` and the schema are written in M0 and frozen during the milestone, so both lanes code against the same definitions.
+- **Shared files are set up in M0.** The Planner adds the dependencies both lanes will need to `package.json`, and creates the CLI entry point with a stub for every command, so each lane only fills in its own command file. One repository file per table, so lanes never edit the same file.
+- **If a conflict still happens,** the second PR to merge rebases onto `master` (and regenerates the lockfile if needed). The Reviewer checks that the rebase changed nothing outside the lane's owned paths.
+
+**Why at most two lanes:** the human reviews and merges every PR. Two lanes keep a steady flow of work without more PRs than one person can follow.
 
 ### 8.5 How to run it
 
-- **Milestones 0–1: the human orchestrates.** Start one Claude Code session per task (cloud or local) with that role's agent definition and task file. Watching where agents struggle is the learning goal; do not automate it yet.
+- **Milestones 0–1: the human orchestrates.** Start one Claude Code session per task (cloud or local) with that role's agent definition and task file. In M1 that means keeping one lane A session and one lane B session going at a time. Watching where agents struggle is the learning goal; do not automate it yet.
 - **Milestone 2 onward: an orchestrator session** (Planner role) starts the per-task sessions, waits for PRs, starts Reviewer sessions on them and reports to the human. Merges stay with the human.
-- Every session's prompt follows the same pattern: "You are the <role> agent. Read CLAUDE.md, docs/SPEC.md sections X–Y and docs/tasks/<task>.md. Work only in your owned paths. Finish when the definition of done is met, then open a PR."
+- Every session's prompt follows the same pattern: "You are the <role> agent. Read CLAUDE.md, docs/SPEC.md sections X–Y and docs/tasks/<task>.md. Work only in the task's owned paths. Finish when the definition of done is met, then open a PR."
 
 ---
 
@@ -427,64 +452,64 @@ Each task below becomes a `docs/tasks/` file written by the Planner in the miles
 | Task | Owner | Acceptance criteria (summary) |
 |---|---|---|
 | M0-01 Scaffold | Planner | pnpm project, strict TS, biome, vitest, `pnpm check` script; CI workflow runs on PRs; `coach --help` prints the commands |
-| M0-02 Library spike | Analysis | A short report in `docs/adr/001-chess-library.md` confirming that `chessops` (a) parses PGN with `[%clk]` comments, (b) exposes attacks per square and pinned pieces, (c) converts SAN and UCI. **Decides TypeScript or the Python fallback (section 3.1)** |
+| M0-02 Library spike | Implementer | A short report in `docs/adr/001-chess-library.md` confirming that `chessops` (a) parses PGN with `[%clk]` comments, (b) exposes attacks per square and pinned pieces, (c) converts SAN and UCI. **Decides TypeScript or the Python fallback (section 3.1)** |
 | M0-03 Contracts | Planner | `src/core/` types for Game, Ply, Eval, MoveEval, Blunder, Pattern, Facts, DrillItem, SrsState, Config; constants; error types |
 | M0-04 Schema | Planner | Migrations create every table in section 5; migration runner is idempotent; schema test passes |
 | M0-05 Fixtures | Tester | At least 10 real PGNs (owner's games, with clocks), 2 recorded chess.com archive JSON responses, and 20 constructed FENs for SEE/motif tests with expected answers |
 | M0-06 Agent setup | Planner | `CLAUDE.md`, `.claude/agents/*.md` for each role, `docs/agent-log.md` template, README updated to match this spec |
 
-### M1: First milestone, "the three worst blunders of my last game" (Data ∥ Analysis)
+### M1: First milestone, "the three worst blunders of my last game" (two Implementer lanes in parallel, section 8.4)
 
 | Task | Owner | Acceptance criteria (summary) |
 |---|---|---|
-| M1-01 Config + init | Data | `coach init` writes valid config; invalid config gives a clear error naming the field |
-| M1-02 chess.com sync | Data | Fetches the archive list and months; skips unchanged months (ETag/304); stores only standard games in configured time classes; serial requests with a 429 back-off; a polite User-Agent naming the tool (no personal data hard-coded); a second run fetches nothing new |
-| M1-03 PGN ingest | Data | `plies` rows with FENs, SAN, UCI, `is_mine`, clocks and time spent; correct for both colours; games without clocks are handled |
-| M1-04 UCI client + pool | Analysis | Starts/stops Stockfish; parses `info` (cp, mate, pv) and `bestmove`; same FEN and config give the same result across 3 runs; times out and restarts a hung engine; recorded-output mock for unit tests |
-| M1-05 Eval pipeline | Analysis | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games |
-| M1-06 Blunder detection | Analysis | Section 6.2 rules; on fixture games, matches the owner-confirmed list |
-| M1-07 `coach report --last` | Analysis | **Prints the three worst blunders of the most recent game**: board, move played, better move, win% before→after, refutation line. If there are no games: the friendly message from the README |
+| M1-01 Config + init | Implementer, lane A | `coach init` writes valid config; invalid config gives a clear error naming the field |
+| M1-02 chess.com sync | Implementer, lane A | Fetches the archive list and months; skips unchanged months (ETag/304); stores only standard games in configured time classes; serial requests with a 429 back-off; a polite User-Agent naming the tool (no personal data hard-coded); a second run fetches nothing new |
+| M1-03 PGN ingest | Implementer, lane A | `plies` rows with FENs, SAN, UCI, `is_mine`, clocks and time spent; correct for both colours; games without clocks are handled |
+| M1-04 UCI client + pool | Implementer, lane B | Starts/stops Stockfish; parses `info` (cp, mate, pv) and `bestmove`; same FEN and config give the same result across 3 runs; times out and restarts a hung engine; recorded-output mock for unit tests |
+| M1-05 Eval pipeline | Implementer, lane B | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games |
+| M1-06 Blunder detection | Implementer, lane B; **Tester: yes** | Section 6.2 rules; on fixture games, matches the owner-confirmed list |
+| M1-07 `coach report --last` | Implementer, after both lanes | **Prints the three worst blunders of the most recent game**: board, move played, better move, win% before→after, refutation line. If there are no games: the friendly message from the README |
 
 **M1 exit:** `coach init && coach sync && coach analyze && coach report --last` works on the owner's account.
 
-### M2: Patterns (Analysis; Tester builds the golden set in parallel)
+### M2: Patterns (one Implementer lane; Tester builds the golden set in parallel)
 
 | Task | Owner | Acceptance criteria (summary) |
 |---|---|---|
-| M2-01 SEE + attack utilities | Analysis | All fixture SEE positions correct, including x-rays and pins |
-| M2-02 Motif detectors | Analysis | Fork/pin/skewer/discovered fixtures correct |
-| M2-03 Classifier + context tags | Analysis | Section 6.3 priority order; section 6.4 tags; `facts` JSON matches the contract; meets the section 10.1 targets |
-| M2-04 Aggregation + theme | Analysis | Section 6.5 with scenario tests (no games, 3 games, tie, rotation) |
-| M2-05 `coach report --patterns` | Analysis | Table of patterns × phase and × time bucket over the last 20 games; the chosen theme and why |
+| M2-01 SEE + attack utilities | Implementer; **Tester: yes** | All fixture SEE positions correct, including x-rays and pins |
+| M2-02 Motif detectors | Implementer; **Tester: yes** | Fork/pin/skewer/discovered fixtures correct |
+| M2-03 Classifier + context tags | Implementer; **Tester: yes** | Section 6.3 priority order; section 6.4 tags; `facts` JSON matches the contract; meets the section 10.1 targets |
+| M2-04 Aggregation + theme | Implementer | Section 6.5 with scenario tests (no games, 3 games, tie, rotation) |
+| M2-05 `coach report --patterns` | Implementer | Table of patterns × phase and × time bucket over the last 20 games; the chosen theme and why |
 | M2-06 Golden set + eval runner | Tester (+ human labels) | Section 10.1 golden set; `pnpm eval:classifier` prints precision, recall and a confusion matrix |
 
-### M3: Drill (Drill)
+### M3: Drill (one Implementer lane)
 
 | Task | Owner | Acceptance criteria (summary) |
 |---|---|---|
-| M3-01 Puzzle import | Drill | `coach puzzles import <path-or-url>` streams, filters and maps per section 6.6; re-import is idempotent |
-| M3-02 Item builder | Drill | Acceptable sets and quality filter per section 6.6; meets the section 10.3 target |
-| M3-03 SRS | Drill | Leitner rules per section 6.7, tested with an injected clock |
-| M3-04 Session runner + board render | Drill | Section 6.8; SAN and UCI input; hint/skip/quit; attempts recorded; daily session reused if re-run the same day |
-| M3-05 Fallback | Drill | No games or too little evidence gives a `board_safety` drill and the reason |
+| M3-01 Puzzle import | Implementer | `coach puzzles import <path-or-url>` streams, filters and maps per section 6.6; re-import is idempotent |
+| M3-02 Item builder | Implementer; **Tester: yes** | Acceptable sets and quality filter per section 6.6; meets the section 10.3 target |
+| M3-03 SRS | Implementer | Leitner rules per section 6.7, tested with an injected clock |
+| M3-04 Session runner + board render | Implementer | Section 6.8; SAN and UCI input; hint/skip/quit; attempts recorded; daily session reused if re-run the same day |
+| M3-05 Fallback | Implementer | No games or too little evidence gives a `board_safety` drill and the reason |
 
-### M4: Coach and stats (Coach ∥ Drill)
+### M4: Coach and stats (two Implementer lanes in parallel, section 8.4)
 
 | Task | Owner | Acceptance criteria (summary) |
 |---|---|---|
-| M4-01 Templates | Coach | One template per pattern and sub-pattern; all pass the grounding validator |
-| M4-02 Grounding validator | Coach | Rejects squares, moves or pieces not in the facts; length check; best-move check |
-| M4-03 LLM explainer | Coach | Section 7.2: cache, concurrency, timeout, fallback, `llm.enabled=false` works with no key; never sends identifying data |
-| M4-04 Explanation eval | Coach + Tester | Section 10.4 runner with cost printed |
-| M4-05 `coach stats` + KPI snapshots | Drill | Section 1 KPIs, baseline stored once, sparklines |
-| M4-06 Feedback capture | Drill | 👍/👎 stored on explanations and attempts; shown in `coach stats` |
+| M4-01 Templates | Implementer, lane A | One template per pattern and sub-pattern; all pass the grounding validator |
+| M4-02 Grounding validator | Implementer, lane A; **Tester: yes** | Rejects squares, moves or pieces not in the facts; length check; best-move check |
+| M4-03 LLM explainer | Implementer, lane A | Section 7.2: cache, concurrency, timeout, fallback, `llm.enabled=false` works with no key; never sends identifying data |
+| M4-04 Explanation eval | Tester, after lane A | Section 10.4 runner with cost printed |
+| M4-05 `coach stats` + KPI snapshots | Implementer, lane B | Section 1 KPIs, baseline stored once, sparklines |
+| M4-06 Feedback capture | Implementer, lane B | 👍/👎 stored on explanations and attempts; shown in `coach stats` |
 
 ### M5: Daily-use polish
 
 | Task | Owner | Acceptance criteria (summary) |
 |---|---|---|
-| M5-01 `coach today` | Drill | Sync, analyze new games, drill; under 2 minutes total on a normal day (section 11) |
-| M5-02 Performance pass | Analysis | Backfill of 300 games within the section 11 budget; measured numbers recorded |
+| M5-01 `coach today` | Implementer | Sync, analyze new games, drill; under 2 minutes total on a normal day (section 11) |
+| M5-02 Performance pass | Implementer | Backfill of 300 games within the section 11 budget; measured numbers recorded |
 | M5-03 Docs + eval report | Planner | README usage; `evals/REPORT.md` with the latest numbers |
 
 ---
@@ -542,7 +567,7 @@ One row per task in `docs/agent-log.md`:
 
 | Field | Example |
 |---|---|
-| Task, agent role, model, effort | M1-04, Analysis, opus-5-5, high |
+| Task, agent role, model, effort | M1-04, Implementer (lane B), opus-5-5, high |
 | Wall-clock time; tokens or cost if visible | 38 min |
 | CI green on first PR push? | no |
 | Review rounds | 2 |
@@ -590,7 +615,7 @@ Assumptions per explanation: about 1,000 input tokens (system prompt, examples a
 
 ### 11.3 Building it (agent cost)
 
-This depends on the plan (a Claude subscription vs API billing) and on the models chosen, so it is **measured rather than estimated**: section 10.6 logs it per task. Expect the Analysis tasks (M1-04 to M2-03) to be the most expensive, because of SEE and motif edge cases.
+This depends on the plan (a Claude subscription vs API billing) and on the models chosen, so it is **measured rather than estimated**: section 10.6 logs it per task. Expect the engine and classification tasks (M1-04 to M2-03) to be the most expensive, because of SEE and motif edge cases.
 
 ---
 
@@ -621,8 +646,9 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D6 | Leitner SRS | SM-2, FSRS | Simple and enough for 5 items a day |
 | D7 | Lichess puzzle DB for top-up and fallback | Hand-curated positions | CC0, large, already themed, and its first moves are real human blunders |
 | D8 | Workflow, not a runtime agent | Tool-using coach agent | Section 7.4 |
-| D9 | Tester writes acceptance tests black-box before implementation | Implementer writes all tests | Tests check the spec, not the code's own assumptions |
+| D9 | Tester writes acceptance tests black-box before implementation, on logic-critical tasks only | Tester on every task; Implementer writes all tests | Tests check the spec, not the code's own assumptions, where that matters, without a Tester session on simple tasks |
 | D10 | Human merges every PR | Reviewer auto-merge | Learning goal and safety; revisit after M2 |
+| D11 | Four builder roles (Planner, Implementer, Tester, Reviewer); add specialists only on evidence | Seven roles, one per module | Module roles were the same job aimed at different folders; fewer prompts to maintain |
 
 ---
 
@@ -643,4 +669,4 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 3. **LLM:** keep Opus 5.5 as the default, or let the explanation eval (section 10.4) decide between Opus 5.5 and Haiku 5.5? Is there a monthly budget cap?
 4. **Golden set labelling:** about 1–2 hours of the owner's time in M2 to confirm about 80 labels. Is that acceptable?
 5. **Data location:** `~/.chess-coach/` (default) or inside the repository's `data/` folder (already git-ignored)?
-6. **Implementer model:** run the Milestone 1 implementers on Opus 5.5 only, or try one task on Sonnet 5.5 for comparison?
+6. **Implementer model:** run the Milestone 1 Implementer sessions on Opus 5.5 only, or try one task on Sonnet 5.5 for comparison?
