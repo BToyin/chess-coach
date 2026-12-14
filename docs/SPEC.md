@@ -51,7 +51,7 @@ The **baseline** is the blunder rate over the 20 most recent games at the time o
 | Any help during a live game | Fair-play rules. The coach reads finished games only (README) |
 | Openings and endgame theory | README; does not serve the blunder goal |
 | Playing against the user | README |
-| Web or mobile UI | CLI first (README). Planned for later (section 14) |
+| Web or mobile UI | CLI first (README). Mobile access is planned for the next version, and the MVP is structured so it can be added without a rewrite (section 14) |
 | Lichess or OTB game import | One source keeps the MVP small |
 | Chess variants (960, bughouse...) and **daily** (correspondence) games | Different blunder dynamics; daily games have no meaningful clock |
 | Conversational "ask the coach" agent | See section 7.4 on why the MVP is a workflow, not an agent |
@@ -166,6 +166,7 @@ CLAUDE.md      conventions all agents follow                            — Plan
 - **Every step is idempotent and resumable.** Each table records which version of the engine config or classifier produced a row. Re-running only fills gaps. Bumping `CLASSIFIER_VERSION` re-classifies stored evaluations without re-running the engine.
 - **Interactive commands never wait on the engine or the LLM.** `analyze` does the heavy work ahead of time. `drill` and `report` read from SQLite.
 - **The only network calls are** chess.com (sync), the Anthropic API (explanations, when enabled) and the one-off Lichess puzzle download. Everything else works offline.
+- **No terminal code outside `src/cli/`.** Every other module returns data and never prints or reads input, so a mobile front-end can reuse it later (section 14).
 - **Privacy:** data stays local in `~/.chess-coach/` (configurable). LLM requests contain FEN, moves and computed facts only, never usernames, opponent names or game URLs.
 
 ---
@@ -628,7 +629,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 ## 14. After the MVP
 
 - **Conversational coach agent** using the deterministic core as tools (query blunders, run the engine, build a custom drill).
-- **Web UI** with a draggable board for drills (the same TypeScript stack, reusing `src/`).
+- **Mobile access (owner priority for the next version).** The owner wants to use the coach from their phone: mainly the daily drill, plus reports and stats. The likely route is a small web app built as a PWA (installable on the phone's home screen), with a touch board and the same TypeScript code behind it. The engine analysis and database would run on a home computer or a small server, because a phone can't run native Stockfish in the background. **What the MVP must do now to keep this cheap:** keep all logic in `src/` modules that know nothing about the terminal. `src/cli/` only parses input and prints output. Drill sessions are driven by a function that takes an answer and returns the next state, not by a loop that reads from the keyboard.
 - Weekly LLM progress narrative; scheduled `coach today` with a notification.
 - Lichess game import; opening-phase blunder hotspots by opening name.
 - Adaptive thresholds as the rating rises.
