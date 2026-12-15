@@ -2,7 +2,7 @@
 
 A personal chess coaching agent with one job: **help me stop blundering.**
 
-My chess.com rating is about 836. At this level many games are decided by hanging a piece or missing a simple threat, so the coach focuses on that before openings or strategy.
+My chess.com rapid rating is about 836. At this level many games are decided by hanging a piece or missing a simple threat, so the coach focuses on that before openings or strategy. Clock management is a big issue for me too: some of my recent losses were tactical misses under time pressure, such as a missed skewer on my rook.
 
 > **Status:** planning. Nothing is built yet. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
@@ -27,13 +27,13 @@ If there are no games yet, or too few to show a pattern, it says so and gives a 
 | Missed free material | My opponent hangs a piece and I don't take it |
 | Missed mate | I miss a mate, or allow one |
 
-Each blunder is also tagged with the game phase, the piece involved and the time left on my clock, to show *when* I blunder.
+Each blunder is also tagged with the game phase, the piece involved, the time left on my clock and whether I moved fast, to show *when* I blunder. If my blunders cluster in time trouble or on rushed moves, time management becomes the theme instead of a board pattern.
 
 ## The daily drill
 
 - About 5 positions, 5 to 10 minutes.
 - Taken mainly from my own games: "you were here, find a safe move".
-- One theme per day, chosen from my most common recent blunder.
+- One theme per day, chosen from my most common recent blunder, or a time-management theme when the clock is the bigger problem.
 - Positions I get wrong come back later.
 - A one-line reminder to use during real games, such as "What does their last move attack?"
 
@@ -44,7 +44,8 @@ It is a command-line tool on my own computer. Once a day I run `coach today`: it
 ## How I'll know it works
 
 - Fewer blunders per game over a rolling 20 games.
-- Better accuracy on repeated drill positions.
+- A smaller share of my blunders made in time trouble, and fewer games where I get into time trouble.
+- Better accuracy on repeated drill positions, tracked separately from accuracy on positions I haven't seen before.
 - Rating is tracked but is not the main measure, because it is noisy.
 
 ## Out of scope (for now)
@@ -61,19 +62,21 @@ This is also a sandbox for multi-agent setups, autonomous coding and agentic wor
 | Agent | Job |
 |---|---|
 | Planner | Turns each milestone into small tasks with acceptance criteria, and owns the shared types and database layout |
-| Implementer | Builds one task at a time; up to two run in parallel on tasks that touch different folders |
+| Implementer | Builds one task at a time, with an evidence pack showing each acceptance criterion is met; several can run in parallel on tasks that touch different folders |
 | Tester | Writes tests from the acceptance criteria without seeing the code, only on tasks where the chess logic is easy to get subtly wrong |
-| Reviewer | Reviews every change before I merge it |
+| Reviewer | Checks every change's evidence and labels its risk |
 
 I started with six roles and cut them to four to avoid over-engineering. A new role gets added only when the task log shows a problem that keeps happening.
 
+I don't review every change. Low- and medium-risk changes merge automatically once the tests, the evidence and the Reviewer all pass, enforced by GitHub rather than by the agents' goodwill. I approve the spec, each milestone's plan and acceptance criteria, my labelled test positions and anything high-risk, and I audit a sample of merged work. That fits into about one 25-minute session a day.
+
 ## Approach
 
-- TypeScript on Node.js, with `chessops` for the chess rules and a local Stockfish for analysis. I first planned Python; I switched because I review TypeScript best, and I review every change the agents make.
+- TypeScript on Node.js, with `chessops` for the chess rules and a local Stockfish for analysis. I first planned Python; I switched because I read TypeScript best, and I read the code when I approve plans and audit merged work.
 - SQLite for games, blunders and drill history
 - A command-line interface first
 - Code and the engine decide everything that has a right answer. An LLM only writes the plain-English explanations, and the coach works without it.
 
 ## First milestone
 
-Fetch my games and print the three worst blunders from the most recent one.
+Fetch my games and print the three worst blunders from the most recent one. Then I use it for a week before deciding on the rest. A second stop point comes after the pattern and clock report.
