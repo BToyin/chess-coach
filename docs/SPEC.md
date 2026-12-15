@@ -42,7 +42,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S7 | `coach report`: worst blunders of the last game (**first milestone**), and a pattern and clock summary over the last N games | Board diagram, the move played, the better move, the refutation; blunder rates by time bucket and for fast moves (section 6.4) |
 | S8 | Theme selection: one theme per day, from recency-weighted pattern counts, or a **time-management theme** when the clock evidence is stronger (section 6.5) | Falls back to a board-safety theme when there is too little evidence |
 | S9 | `coach drill`: about 5 positions, own games first, spaced repetition for misses, plus a one-line reminder | Interactive CLI, Unicode board |
-| S10 | Puzzle bank: import a filtered subset of the Lichess puzzle database (CC0) | Fills drills when there are too few of the user's own positions, and serves the no-games fallback. **Cuttable** (section 2.3) |
+| S10 | Puzzle bank: import a filtered subset of the Lichess puzzle database (CC0) | A free public download of positions, not a game source: the owner's games come only from chess.com. Fills drills when there are too few of the user's own positions, and serves the no-games fallback. **Cuttable** (section 2.3) |
 | S11 | Plain-English explanation of each blunder (LLM, optional) | Grounded in computed facts, checked by a validator, with a template fallback. **Cuttable** (section 2.3) |
 | S12 | `coach stats`: KPIs from section 1, with ASCII sparklines | Sparklines **cuttable** (section 2.3) |
 | S13 | `coach today`: runs sync, analyze (new games only) and drill in one command | The daily habit command |
@@ -56,7 +56,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | Openings and endgame theory | README; does not serve the blunder goal |
 | Playing against the user | README |
 | Web or mobile UI | CLI first (README). Mobile access is planned for the next version, and the MVP is structured so it can be added without a rewrite (section 14) |
-| Lichess or OTB game import | One source keeps the MVP small |
+| Other game sources (Lichess, over-the-board) | All of the owner's games are on chess.com |
 | Chess variants (960, bughouse...) and **daily** (correspondence) games | Different blunder dynamics; daily games have no meaningful clock |
 | Conversational "ask the coach" agent | See section 7.4 on why the MVP is a workflow, not an agent |
 | Weekly LLM narrative summary, notifications, scheduling | Post-MVP |
@@ -899,7 +899,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 - **Conversational coach agent** using the deterministic core as tools (query blunders, run the engine, build a custom drill).
 - **Mobile access (owner priority for the next version).** The owner wants to use the coach from their phone: mainly the daily drill, plus reports and stats. The likely route is a small web app built as a PWA (installable on the phone's home screen), with a touch board and the same TypeScript code behind it. The engine analysis and database would run on a home computer or a small server, because a phone can't run native Stockfish in the background. **What the MVP must do now to keep this cheap:** keep all logic in `src/` modules that know nothing about the terminal. `src/cli/` only parses input and prints output. Drill sessions are driven by a function that takes an answer and returns the next state, not by a loop that reads from the keyboard.
 - Weekly LLM progress narrative; scheduled `coach today` with a notification.
-- Lichess game import; opening-phase blunder hotspots by opening name.
+- Opening-phase blunder hotspots by opening name.
 - Adaptive thresholds as the rating rises.
 
 ---
@@ -931,6 +931,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 - **Classifier and eval rigour** (sections 6.3, 10.1, 10.5): priority order revisited from the confusion matrix; blind labelling; set B as a smoke test; new-item vs repeat accuracy tracked separately.
 - **Data details** (sections 5, 6.4): `fen_key` defined; missing clocks and unknown increments handled; username case handling.
 - **Defaults** (section 15): rapid only; assumed defaults for every open question.
+- **Game source:** chess.com only. The Lichess game import idea was removed; Lichess is used only for its public puzzle download, the `chessops` library and the win-percentage formula.
 - **Re-planned tasks:** M0-07 merge gates added; explanation templates moved from M4 to M3-06; M4-01 is now the external-details check; a starter set of board-safety positions in M3-05; an audit task per milestone.
 
 **v1.1:** four builder roles and two parallel lanes; mobile access noted for the next version.
