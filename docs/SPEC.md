@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.1, ready for Milestone 0. This spec builds on `README.md`. Where the two disagree, **this spec wins**, and updating the README is a Milestone 0 task.
+> **Status:** v1.1, ready for Milestone 0. This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -456,7 +456,7 @@ Each task below becomes a `docs/tasks/` file written by the Planner in the miles
 | M0-03 Contracts | Planner | `src/core/` types for Game, Ply, Eval, MoveEval, Blunder, Pattern, Facts, DrillItem, SrsState, Config; constants; error types |
 | M0-04 Schema | Planner | Migrations create every table in section 5; migration runner is idempotent; schema test passes |
 | M0-05 Fixtures | Tester | At least 10 real PGNs (owner's games, with clocks), 2 recorded chess.com archive JSON responses, and 20 constructed FENs for SEE/motif tests with expected answers |
-| M0-06 Agent setup | Planner | `CLAUDE.md`, `.claude/agents/*.md` for each role, `docs/agent-log.md` template, README updated to match this spec |
+| M0-06 Agent setup | Planner | `CLAUDE.md`, `.claude/agents/*.md` for each role, `docs/agent-log.md` template, README checked against this spec |
 
 ### M1: First milestone, "the three worst blunders of my last game" (two Implementer lanes in parallel, section 8.4)
 
