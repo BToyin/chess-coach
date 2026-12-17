@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+    # edited: the evidence pack lives in the PR body. labeled/unlabeled: risk labels and owner approval.
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   push:
     branches: [master]
 
@@ -24,3 +26,39 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+
+  # Spec 8.6: every acceptance criterion has evidence that exists at the head commit.
+  evidence:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check the evidence pack
+        # The body and labels are read from the event file, never interpolated into the shell.
+        run: |
+          node -e 'const e=require(process.env.GITHUB_EVENT_PATH);require("fs").writeFileSync("/tmp/pr-body.md",e.pull_request.body??"");require("fs").writeFileSync("/tmp/pr-labels",e.pull_request.labels.map(l=>l.name).join(","))'
+          node scripts/check-evidence.ts /tmp/pr-body.md --labels "$(cat /tmp/pr-labels)"
+
+  # Spec 8.7: the path floor, the risk label, owner approval and the Reviewer's sign-off.
+  risk:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check the risk gates
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/risk-floor.ts
