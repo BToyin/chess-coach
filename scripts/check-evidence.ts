@@ -130,3 +130,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (problems.length) process.exit(1);
   console.log("Evidence pack complete.");
 }
+// gate demo: touching a high-risk path (not for merge)
