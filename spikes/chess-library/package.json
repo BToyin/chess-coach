@@ -1,0 +1,12 @@
+{
+  "name": "chess-library-spike",
+  "private": true,
+  "type": "module",
+  "description": "M0-02 throwaway spike; see docs/adr/001-chess-library.md",
+  "scripts": {
+    "test": "node --test spike.test.ts"
+  },
+  "dependencies": {
+    "chessops": "^0.15.2"
+  }
+}
