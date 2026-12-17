@@ -38,7 +38,7 @@ Read this first, then `docs/SPEC.md` (the spec wins over everything else here) a
 
 ## Risk labels (spec 8.7)
 
-Exactly one of `risk:low`, `risk:medium`, `risk:high` per PR. You may confirm or raise the task's proposed label, never lower it. Path rules set a floor. High includes: the spec, task files, `src/core/`, migrations, `CLAUDE.md`, `.claude/`, `.github/`, `scripts/`, dependencies and the lockfile, anything outside owned paths, and SQL with `DROP`, `DELETE` or `TRUNCATE`. `risk:high` PRs need the owner's approval and a blast radius and rollback section.
+Exactly one of `risk:low`, `risk:medium`, `risk:high` per PR. You may confirm or raise the task's proposed label, never lower it. Path rules set a floor. High includes: the spec, task files, `src/core/`, migrations, `CLAUDE.md`, `.claude/`, `.github/`, `scripts/`, dependencies and the lockfile, anything outside owned paths, and SQL with `DROP`, `DELETE` or `TRUNCATE`. `risk:high` PRs need the owner's approval and a blast radius and rollback section. The owner approves by adding the `owner-approved` label. **Agents never add or remove `owner-approved`** (ADR 002). The `risk` CI job checks all of this.
 
 ## Privacy (spec 4): the repository is public
 
