@@ -1,0 +1,4 @@
+# Demo commands for M0-06, run by `pnpm evidence M0-06` against the fixture database.
+# `coach` runs the CLI from source.
+coach --help
+coach report
