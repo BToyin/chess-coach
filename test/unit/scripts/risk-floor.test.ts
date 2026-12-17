@@ -87,6 +87,13 @@ describe("risk floor: spec 8.7 table (M0-07 AC2)", () => {
     },
   );
 
+  it("only SQL in .sql files and source under src/ counts, not docs or tests", () => {
+    const addedLines = ["Never use DROP TABLE in a migration"];
+    expect(floor([file("docs/adr/004-x.md", { addedLines })])).toBe("low");
+    expect(floor([file("test/unit/a.test.ts", { addedLines })])).toBe("low");
+    expect(floor([file("src/db/x.sql", { addedLines })])).toBe("high");
+  });
+
   it('a column named "drop" is not destructive SQL', () => {
     expect(floor([file("src/data/repo.ts", { addedLines: ['SELECT "drop" FROM blunders'] })])).toBe(
       "low",

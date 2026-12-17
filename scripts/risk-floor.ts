@@ -70,6 +70,11 @@ const MEDIUM_PATHS = [
 const DESTRUCTIVE_SQL =
   /\b(?:DROP\s+(?:TABLE|INDEX|VIEW|TRIGGER|COLUMN)|DELETE\s+FROM|TRUNCATE)\b/i;
 
+/** Where SQL lives: migration and other .sql files, and non-test source under src/. */
+export function holdsSql(path: string): boolean {
+  return path.endsWith(".sql") || (path.startsWith("src/") && !isTestPath(path));
+}
+
 export function isTestPath(path: string): boolean {
   return /^(?:test|evals)\//.test(path) || /\.test\.ts$/.test(path);
 }
@@ -93,7 +98,7 @@ export function floorReasons(input: FloorInput): Reason[] {
     if (!isOwned(file.path, input)) {
       reasons.push({ risk: "high", why: `${file.path} is outside the task's owned paths` });
     }
-    if (file.addedLines.some((line) => DESTRUCTIVE_SQL.test(line))) {
+    if (holdsSql(file.path) && file.addedLines.some((line) => DESTRUCTIVE_SQL.test(line))) {
       reasons.push({ risk: "high", why: `${file.path} adds SQL with DROP, DELETE or TRUNCATE` });
     }
     if (MEDIUM_PATHS.some((re) => re.test(file.path))) {

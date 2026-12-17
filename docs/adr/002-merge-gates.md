@@ -30,7 +30,7 @@ Both jobs only read; neither changes the PR. They need no dependencies, so they 
 - **The `risk` job re-runs** when labels change (`labeled`, `unlabeled`), and `evidence` when the body is edited (`edited`). A commit status doesn't start a workflow, so after setting `reviewer/risk-signoff` the Reviewer re-runs the `risk` job.
 - **Owned paths** come from the task file's `Owned paths` row. Every task also owns `test/unit/`, `docs/evidence/<task>/` and `test/acceptance/<task>/`.
 - **Drill item building and grading** (a medium path in 8.7) has no folder yet. Until the M3 plan names one, the job treats files under `src/drill/` whose name contains `item`, `build` or `grad`, and the folders `src/drill/items/`, `src/drill/build/` and `src/drill/grading/`, as medium. The M3 plan should confirm or change this.
-- **Destructive SQL** is an added line containing `DROP TABLE|INDEX|VIEW|TRIGGER|COLUMN`, `DELETE FROM` or `TRUNCATE`, in any file. A quoted column called `"drop"` doesn't match.
+- **Destructive SQL** is an added line containing `DROP TABLE|INDEX|VIEW|TRIGGER|COLUMN`, `DELETE FROM` or `TRUNCATE`, in a `.sql` file or in non-test source under `src/`. Docs and tests may mention these words. A quoted column called `"drop"` doesn't match.
 - **Evidence links** should be repository paths, in backticks or as relative links. Full GitHub URLs are accepted only for branch names without a slash.
 
 ## Branch protection (the owner sets it)
