@@ -638,6 +638,7 @@ The `evidence` and `risk` jobs exist only to enforce amendment-level rules mecha
 ### 8.9 Revertability and audits
 
 - **Small PRs and squash merges** make every task one commit on `master`, so `git revert <sha>` is the rollback. `risk:high` PRs state their own rollback plan (for example, a migration ships with a backup step).
+- **Merged branches are deleted.** The squash commit on `master` holds the work, so a task branch is deleted as soon as its PR merges. The owner turns on GitHub's "Automatically delete head branches" setting; agents never change repository settings (8.8).
 - **The agent log** records, for every PR: proposed and final risk label, whether it was auto-merged or human-approved, review rounds, evidence quality from the audit, and defects found later.
 - **Milestone audit (`Mx-AUDIT` task).** A fresh Reviewer session takes a random sample of the milestone's auto-merged PRs: at least 3 or 25%, whichever is larger, and every `risk:medium` PR. It re-runs their evidence commands on the merge commit, checks that the evidence still proves each criterion, and writes `docs/audits/M<x>.md` with a pass or fail per PR. The human reads it and checks one PR end to end (about one 25-minute session).
 - **A failed audit** means the PR is reverted or fixed by a new task, the concurrency cap drops to 1 (8.4), and the cause goes into `CLAUDE.md` or the agent definitions.
