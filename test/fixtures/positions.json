@@ -1,0 +1,175 @@
+{
+  "description": "Constructed positions for SEE and motif tests (M0-05 AC5). Values are in pawns (P1 N3 B3 R5 Q9). `move` is in UCI. For SEE items, `see` is the material the side to move gains from `move` when both sides capture on that square only while it pays.",
+  "positions": [
+    {
+      "id": "see-free-pawn",
+      "kind": "see",
+      "fen": "6k1/8/8/3p4/8/8/8/3R2K1 w - - 0 1",
+      "move": "d1d5",
+      "expected": { "see": 1 },
+      "explanation": "The pawn on d5 has no defender, so the rook wins it for free."
+    },
+    {
+      "id": "see-rook-takes-defended-pawn",
+      "kind": "see",
+      "fen": "6k1/8/4p3/3p4/8/8/8/3R2K1 w - - 0 1",
+      "move": "d1d5",
+      "expected": { "see": -4 },
+      "explanation": "Rxd5 exd5: the rook (5) is lost for a pawn (1)."
+    },
+    {
+      "id": "see-even-knight-trade",
+      "kind": "see",
+      "fen": "6k1/8/4p3/3n4/8/2N5/8/6K1 w - - 0 1",
+      "move": "c3d5",
+      "expected": { "see": 0 },
+      "explanation": "Nxd5 exd5 trades knights evenly."
+    },
+    {
+      "id": "see-knight-takes-defended-pawn",
+      "kind": "see",
+      "fen": "6k1/8/2np4/4p3/8/5N2/8/6K1 w - - 0 1",
+      "move": "f3e5",
+      "expected": { "see": -2 },
+      "explanation": "Nxe5 dxe5 loses the knight (3) for a pawn (1)."
+    },
+    {
+      "id": "see-xray-rook-battery",
+      "kind": "see",
+      "fen": "3r2k1/8/8/3p4/8/8/3R4/3R2K1 w - - 0 1",
+      "move": "d2d5",
+      "expected": { "see": 1 },
+      "explanation": "X-ray: after Rxd5 Rxd5 the second rook on d1 recaptures, so White stays a pawn up."
+    },
+    {
+      "id": "see-xray-queen-behind-bishop",
+      "kind": "see",
+      "fen": "6k1/8/5p2/4n3/8/2B5/1Q6/6K1 w - - 0 1",
+      "move": "c3e5",
+      "expected": { "see": 1 },
+      "explanation": "X-ray: Bxe5 fxe5 Qxe5 trades bishop for knight and wins the pawn."
+    },
+    {
+      "id": "see-black-bishop-takes-rook",
+      "kind": "see",
+      "fen": "7k/8/8/8/4b3/8/6R1/6K1 b - - 0 1",
+      "move": "e4g2",
+      "expected": { "see": 2 },
+      "explanation": "Bxg2 Kxg2: Black gives a bishop (3) for a rook (5)."
+    },
+    {
+      "id": "fork-knight-king-rook",
+      "kind": "fork",
+      "fen": "r3k3/8/8/1N6/8/8/8/6K1 w - - 0 1",
+      "move": "b5c7",
+      "expected": { "attacker": "c7", "targets": ["a8", "e8"] },
+      "explanation": "Nc7+ checks the king on e8 and attacks the rook on a8."
+    },
+    {
+      "id": "fork-pawn-two-knights",
+      "kind": "fork",
+      "fen": "6k1/8/2n1n3/8/3P4/8/8/6K1 w - - 0 1",
+      "move": "d4d5",
+      "expected": { "attacker": "d5", "targets": ["c6", "e6"] },
+      "explanation": "d5 attacks both knights, and neither knight attacks d5."
+    },
+    {
+      "id": "fork-queen-king-bishop",
+      "kind": "fork",
+      "fen": "6k1/8/8/b7/8/8/8/3Q2K1 w - - 0 1",
+      "move": "d1d5",
+      "expected": { "attacker": "d5", "targets": ["a5", "g8"] },
+      "explanation": "Qd5+ checks along the diagonal and attacks the loose bishop on a5."
+    },
+    {
+      "id": "fork-rook-seventh-rank",
+      "kind": "fork",
+      "fen": "6k1/1n5b/8/8/8/8/8/3R2K1 w - - 0 1",
+      "move": "d1d7",
+      "expected": { "attacker": "d7", "targets": ["b7", "h7"] },
+      "explanation": "Rd7 attacks the knight on b7 and the bishop on h7 along the seventh rank."
+    },
+    {
+      "id": "fork-bishop-two-rooks",
+      "kind": "fork",
+      "fen": "r5r1/8/7k/3p4/4B3/8/8/7K w - - 0 1",
+      "move": "e4d5",
+      "expected": { "attacker": "d5", "targets": ["a8", "g8"] },
+      "explanation": "Bxd5 takes the pawn and attacks both rooks."
+    },
+    {
+      "id": "pin-absolute-knight",
+      "kind": "pin",
+      "fen": "4k3/8/2n5/8/8/8/8/5BK1 w - - 0 1",
+      "move": "f1b5",
+      "expected": { "attacker": "b5", "pinned": "c6", "behind": "e8", "absolute": true },
+      "explanation": "Bb5 pins the knight on c6 to the king on e8; the knight cannot move."
+    },
+    {
+      "id": "pin-relative-knight-to-queen",
+      "kind": "pin",
+      "fen": "3q2k1/8/8/3n4/8/8/8/R5K1 w - - 0 1",
+      "move": "a1d1",
+      "expected": { "attacker": "d1", "pinned": "d5", "behind": "d8", "absolute": false },
+      "explanation": "Rd1 pins the knight on d5 to the queen on d8; moving it loses the queen."
+    },
+    {
+      "id": "pin-absolute-rook",
+      "kind": "pin",
+      "fen": "6k1/8/8/3r4/8/8/8/3B2K1 w - - 0 1",
+      "move": "d1b3",
+      "expected": { "attacker": "b3", "pinned": "d5", "behind": "g8", "absolute": true },
+      "explanation": "Bb3 pins the rook on d5 to the king on g8, and a rook cannot take along a diagonal."
+    },
+    {
+      "id": "skewer-bishop-king-rook",
+      "kind": "skewer",
+      "fen": "3r4/4k3/8/8/5B2/8/8/6K1 w - - 0 1",
+      "move": "f4g5",
+      "expected": { "attacker": "g5", "front": "e7", "behind": "d8" },
+      "explanation": "The rook skewer from the fixture game: Bg5+ checks the king on e7, and when it moves the bishop takes the rook on d8."
+    },
+    {
+      "id": "skewer-rook-king-queen",
+      "kind": "skewer",
+      "fen": "3q4/8/8/3k4/8/8/8/R5K1 w - - 0 1",
+      "move": "a1d1",
+      "expected": { "attacker": "d1", "front": "d5", "behind": "d8" },
+      "explanation": "Rd1+ checks the king on d5; when it moves, Rxd8 wins the queen."
+    },
+    {
+      "id": "skewer-bishop-queen-rook",
+      "kind": "skewer",
+      "fen": "r5k1/8/2q5/7B/8/8/6P1/6K1 w - - 0 1",
+      "move": "h5f3",
+      "expected": { "attacker": "f3", "front": "c6", "behind": "a8" },
+      "explanation": "Bf3 attacks the queen on c6 with the rook on a8 behind; Qxf3 gxf3 loses the queen, and moving it loses the rook."
+    },
+    {
+      "id": "discovered-check-wins-queen",
+      "kind": "discovered_attack",
+      "fen": "4k3/8/8/1q6/4N3/8/8/4R1K1 w - - 0 1",
+      "move": "e4c3",
+      "expected": {
+        "moved": "c3",
+        "revealedFrom": "e1",
+        "revealedTarget": "e8",
+        "movedTarget": "b5"
+      },
+      "explanation": "Nc3+ uncovers check from the rook on e1 and attacks the queen on b5."
+    },
+    {
+      "id": "discovered-attack-on-queen",
+      "kind": "discovered_attack",
+      "fen": "k7/6q1/8/3r4/8/2N5/1B6/7K w - - 0 1",
+      "move": "c3d5",
+      "expected": {
+        "moved": "d5",
+        "revealedFrom": "b2",
+        "revealedTarget": "g7",
+        "movedTarget": null
+      },
+      "explanation": "Nxd5 wins the rook and uncovers the bishop on b2 against the queen on g7."
+    }
+  ]
+}

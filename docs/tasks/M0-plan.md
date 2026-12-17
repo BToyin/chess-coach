@@ -31,7 +31,7 @@ Tasks 4a and 4b are the only ones that may run at the same time.
 - **The owner orchestrates** (spec 8.5). Each task runs in a fresh Claude Code session with its task file. The role definitions in `.claude/agents/` don't exist until M0-06, so until then the session prompt names the role and points to spec section 8.1.
 - **Every M0 PR is `risk:high` except M0-05**, so the owner approves and merges them. M0-05 is merged by the owner as well, because the merge gates (M0-07) don't exist yet.
 - **Evidence packs before the template exists:** PRs for M0-02 to M0-05 put the evidence table from spec 8.6 in the PR body by hand. From M0-06 on, the PR template is used.
-- **Branch names:** `task/M0-<nn>-<slug>`.
+- **Branch names:** `task/M0-<nn>-<slug>`. A branch is deleted as soon as its PR merges; the repository's "Automatically delete head branches" setting does this (spec 8.9).
 
 ## Owner time
 

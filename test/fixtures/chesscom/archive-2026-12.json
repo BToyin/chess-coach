@@ -1,0 +1,82 @@
+{
+  "games": [
+    {
+      "url": "https://example.invalid/game/00000000-0000-0000-0000-000000000001",
+      "pgn": "[White \"Me\"]\n[Black \"Opponent\"]\n[Result \"0-1\"]\n[TimeControl \"600\"]\n[Termination \"Opponent won on time\"]\n\n1. e4 {[%clk 0:09:59.5]} 1... d5 {[%clk 0:09:59.4]} 2. exd5 {[%clk 0:09:57.7]} 2... Qxd5 {[%clk 0:09:58.9]} 3. Nc3 {[%clk 0:09:57]} 3... Qd8 {[%clk 0:09:57.7]} 4. Nf3 {[%clk 0:09:43]} 4... b6 {[%clk 0:09:54.1]} 5. Bc4 {[%clk 0:09:35.7]} 5... Bb7 {[%clk 0:09:52.9]} 6. Ng5 {[%clk 0:09:02.2]} 6... e6 {[%clk 0:09:42.8]} 7. d4 {[%clk 0:08:47.4]} 7... Bxg2 {[%clk 0:09:37.6]} 8. Rg1 {[%clk 0:07:58]} 8... Bc6 {[%clk 0:09:29.9]} 9. Qe2 {[%clk 0:07:31.2]} 9... Bb4 {[%clk 0:09:26.2]} 10. Nxe6 {[%clk 0:06:41.6]} 10... Bxc3+ {[%clk 0:09:22.2]} 11. bxc3 {[%clk 0:06:23.6]} 11... fxe6 {[%clk 0:09:20]} 12. Bxe6 {[%clk 0:06:08.7]} 12... Qe7 {[%clk 0:09:13]} 13. Bg5 {[%clk 0:04:42.5]} 13... Nf6 {[%clk 0:09:04]} 14. O-O-O {[%clk 0:03:33.6]} 14... h6 {[%clk 0:08:53.8]} 15. Bxf6 {[%clk 0:03:15.8]} 15... gxf6 {[%clk 0:08:51.7]} 16. Rde1 {[%clk 0:02:54]} 16... Qa3+ {[%clk 0:08:45.1]} 17. Kb1 {[%clk 0:02:47.5]} 17... Kd8 {[%clk 0:08:38.5]} 18. Rg7 {[%clk 0:02:14]} 18... Re8 {[%clk 0:08:29.1]} 19. Qg4 {[%clk 0:01:41.4]} 19... Qxc3 {[%clk 0:08:10.3]} 20. Re2 {[%clk 0:00:51.9]} 20... Qb4+ {[%clk 0:07:55.3]} 21. Ka1 {[%clk 0:00:42.3]} 21... Qa4 {[%clk 0:07:49.3]} 22. Rg8 {[%clk 0:00:13.5]} 22... h5 {[%clk 0:07:41.4]} 23. Qg7 {[%clk 0:00:07.1]} 23... Qxd4+ {[%clk 0:07:32.4]} 24. Kb1 {[%clk 0:00:04.7]} 24... Qd1+ {[%clk 0:07:11.8]} 25. Kb2 {[%clk 0:00:02.5]} 25... Qxe2 {[%clk 0:07:10]} 0-1\n",
+      "time_control": "600",
+      "end_time": 1700000000,
+      "rated": true,
+      "uuid": "00000000-0000-0000-0000-000000000001",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "rn1kr1R1/p1p3Q1/1pb1Bp2/7p/8/8/PKP1qP1P/8 w - - 0 26",
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "rating": 1500,
+        "result": "timeout",
+        "@id": "https://example.invalid/player/me",
+        "username": "Me",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "black": {
+        "rating": 1500,
+        "result": "win",
+        "@id": "https://example.invalid/player/opponent",
+        "username": "Opponent",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "url": "https://example.invalid/game/00000000-0000-0000-0000-000000000002",
+      "pgn": "[White \"Me\"]\n[Black \"Opponent\"]\n[Result \"1-0\"]\n[TimeControl \"600\"]\n[Termination \"Me won on time\"]\n\n1. e4 {[%clk 0:09:59.5]} 1... e5 {[%clk 0:09:47.8]} 2. Nf3 {[%clk 0:09:58.6]} 2... Nf6 {[%clk 0:09:46.8]} 3. Bc4 {[%clk 0:09:56.8]} 3... Nxe4 {[%clk 0:09:44.3]} 4. Qe2 {[%clk 0:09:40.8]} 4... d5 {[%clk 0:09:37.4]} 5. Bb3 {[%clk 0:09:16.3]} 5... Nc6 {[%clk 0:09:32.6]} 6. O-O {[%clk 0:08:50.8]} 6... Nd4 {[%clk 0:09:26]} 7. Nxd4 {[%clk 0:08:35.9]} 7... exd4 {[%clk 0:09:24.6]} 8. d3 {[%clk 0:08:28.5]} 8... Qh4 {[%clk 0:09:10.2]} 9. g3 {[%clk 0:08:11.1]} 9... Bg4 {[%clk 0:09:01.4]} 10. Qe1 {[%clk 0:07:53.4]} 10... Qh3 {[%clk 0:08:40.4]} 11. dxe4 {[%clk 0:06:47.7]} 1-0\n",
+      "time_control": "600",
+      "end_time": 1700003600,
+      "rated": true,
+      "uuid": "00000000-0000-0000-0000-000000000002",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "r3kb1r/ppp2ppp/8/3p4/3pP1b1/1B4Pq/PPP2P1P/RNB1QRK1 b kq - 0 11",
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "rating": 1500,
+        "result": "win",
+        "@id": "https://example.invalid/player/me",
+        "username": "Me",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "black": {
+        "rating": 1500,
+        "result": "timeout",
+        "@id": "https://example.invalid/player/opponent",
+        "username": "Opponent",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "url": "https://example.invalid/game/00000000-0000-0000-0000-000000000003",
+      "pgn": "[White \"Opponent\"]\n[Black \"Me\"]\n[Result \"0-1\"]\n[TimeControl \"600\"]\n[Termination \"Me won by checkmate\"]\n\n1. b3 {[%clk 0:09:59.2]} 1... d6 {[%clk 0:09:59.4]} 2. Bb2 {[%clk 0:09:58.1]} 2... Nf6 {[%clk 0:09:57.2]} 3. g3 {[%clk 0:09:57.5]} 3... g6 {[%clk 0:09:54]} 4. Bg2 {[%clk 0:09:56.8]} 4... Bg7 {[%clk 0:09:49.9]} 5. h4 {[%clk 0:09:52.7]} 5... e5 {[%clk 0:09:33.4]} 6. a4 {[%clk 0:09:45.4]} 6... Nc6 {[%clk 0:09:20.2]} 7. a5 {[%clk 0:09:42.4]} 7... a6 {[%clk 0:09:04]} 8. Ra2 {[%clk 0:09:39.3]} 8... Bf5 {[%clk 0:08:42]} 9. f3 {[%clk 0:09:35.7]} 9... Nb4 {[%clk 0:08:28.3]} 10. d3 {[%clk 0:09:32.6]} 10... Nxa2 {[%clk 0:08:23.9]} 11. g4 {[%clk 0:09:20.1]} 11... Be6 {[%clk 0:08:10.2]} 12. h5 {[%clk 0:09:15.5]} 12... g5 {[%clk 0:07:52.5]} 13. c3 {[%clk 0:09:10.7]} 13... Nd5 {[%clk 0:07:37.7]} 14. b4 {[%clk 0:09:06.7]} 14... Ne3 {[%clk 0:07:21]} 15. Qa4+ {[%clk 0:09:04]} 15... c6 {[%clk 0:07:03.5]} 16. c4 {[%clk 0:08:47.4]} 16... Nxg2+ {[%clk 0:06:54.7]} 17. Kf2 {[%clk 0:08:45.4]} 17... Nf4 {[%clk 0:06:30.1]} 18. Qxa2 {[%clk 0:08:42.7]} 18... d5 {[%clk 0:05:39.6]} 19. h6 {[%clk 0:08:39.2]} 19... Bf6 {[%clk 0:05:26.4]} 20. Nh3 {[%clk 0:08:13.3]} 20... dxc4 {[%clk 0:04:52.2]} 21. Nxf4 {[%clk 0:07:46.3]} 21... gxf4 {[%clk 0:04:41.4]} 22. dxc4 {[%clk 0:07:33.4]} 22... Qe7 {[%clk 0:03:54.5]} 23. Rd1 {[%clk 0:07:19.8]} 23... Rd8 {[%clk 0:03:47.5]} 24. Rc1 {[%clk 0:07:03]} 24... Qxb4 {[%clk 0:03:34.3]} 25. Bc3 {[%clk 0:06:53.8]} 25... Qc5+ {[%clk 0:03:22.2]} 26. Ke1 {[%clk 0:06:40.2]} 26... Bxc4 {[%clk 0:03:11.9]} 27. Qc2 {[%clk 0:06:17.6]} 27... Qg1# {[%clk 0:03:01.2]} 0-1\n",
+      "time_control": "600",
+      "end_time": 1700007200,
+      "rated": true,
+      "uuid": "00000000-0000-0000-0000-000000000003",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "3rk2r/1p3p1p/p1p2b1P/P3p3/2b2pP1/2B2P2/2Q1P3/1NR1K1q1 w k - 2 28",
+      "time_class": "rapid",
+      "rules": "chess",
+      "white": {
+        "rating": 1500,
+        "result": "checkmated",
+        "@id": "https://example.invalid/player/opponent",
+        "username": "Opponent",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "black": {
+        "rating": 1500,
+        "result": "win",
+        "@id": "https://example.invalid/player/me",
+        "username": "Me",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      }
+    }
+  ]
+}
