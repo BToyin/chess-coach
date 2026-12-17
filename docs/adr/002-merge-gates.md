@@ -41,3 +41,5 @@ Spec 8.8. Agents never change repository settings. In GitHub: Settings → Branc
 2. Require status checks to pass, and require branches to be up to date. Checks: `check`, `evidence`, `risk`, and the status `reviewer/approved`.
 3. Block force pushes and deletion.
 4. Settings → General: allow auto-merge; allow squash merging only; automatically delete head branches (already on).
+
+<!-- Throwaway change for the M0-07 gate demonstration; this PR is closed without merging. -->
