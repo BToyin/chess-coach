@@ -1,6 +1,6 @@
 # ADR 001: Chess library, language and licence
 
-- **Status:** proposed. The technical result is final; the licence choice is the owner's (task M0-02, AC6).
+- **Status:** accepted. **The owner chose option A on 2026-12-17: TypeScript with `chessops`, and the repository licensed GPL-3.0-or-later.**
 - **Date:** 2026-12-16
 - **Task:** `docs/tasks/M0-02-library-spike.md`
 - **Spike:** `spikes/chess-library/` (run `node --test spike.test.ts`)
