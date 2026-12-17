@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me stop blundering.**
 
 My chess.com rapid rating is about 836. At this level many games are decided by hanging a piece or missing a simple threat, so the coach focuses on that before openings or strategy. Clock management is a big issue for me too: some of my recent losses were tactical misses under time pressure, such as a missed skewer on my rook.
 
-> **Status:** planning. Nothing is built yet. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestone 0 (foundations) is nearly done: the project setup, shared types, database schema, test games and agent rules exist, but no `coach` command works yet. Milestone 1 builds the first one. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
@@ -80,3 +80,14 @@ I don't review every change. Low- and medium-risk changes merge automatically on
 ## First milestone
 
 Fetch my games and print the three worst blunders from the most recent one. Then I use it for a week before deciding on the rest. A second stop point comes after the pattern and clock report.
+
+## Development
+
+- Node.js 26 (see `.nvmrc`) and pnpm (version pinned in `package.json`).
+- `pnpm install`, then `pnpm check` runs the typecheck, lint and all tests.
+- `pnpm coach --help` runs the CLI from source.
+- Rules for the builder agents are in [`CLAUDE.md`](CLAUDE.md) and [`.claude/agents/`](.claude/agents/); the task log is [`docs/agent-log.md`](docs/agent-log.md).
+
+## Licence
+
+GPL-3.0-or-later (see [`LICENSE`](LICENSE)), because the chess library, `chessops`, is GPL-licensed ([ADR 001](docs/adr/001-chess-library.md)).
