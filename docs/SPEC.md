@@ -130,6 +130,7 @@ src/
                reminders
   coach/       fact bundles → explanation (LLM + templates), grounding
                validator, prompts/
+  report/      report data for `coach report` (no printing)
   cli/         one file per command
 test/
   unit/        next to the code or here; written by the Implementer
@@ -693,7 +694,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 | M1-02 chess.com sync | Implementer, lane A | low | Fetches the archive list and months; skips unchanged months (ETag/304); stores only standard games in the configured time classes; serial requests with a 429 back-off; a polite User-Agent naming the tool (no personal data hard-coded); a second run fetches nothing new |
 | M1-03 PGN ingest | Implementer, lane A | medium (it changes M1-02's `sync` command) | `plies` rows with FENs, `fen_key`, SAN, UCI, `is_mine`, clocks and time spent; correct for both colours; the clock rules in section 6.4, including games without clocks and an unknown increment; equal to the M0-05 fixture plies |
 | M1-04 UCI client + pool | Implementer, lane B | medium (`src/engine/` floor) | Starts/stops Stockfish; parses `info` (cp, mate, pv) and `bestmove`; same FEN and config give the same result across 3 runs; times out and restarts a hung engine; the **replay engine**: an executable that answers UCI from recorded output, used by unit tests, later tasks and evidence. No Stockfish job in CI |
-| M1-08 Engine recordings + confirmed blunders | Tester + owner | low | Real Stockfish output for every fixture position at the pass-1 settings and for pass-2 candidates, in the replay format; a candidate blunder list worked out from the recorded numbers by the spec 6.2 rules, which the owner confirms or corrects. Runs alongside lane B; M1-05 needs it |
+| M1-08 Engine recordings + confirmed blunders | Tester + owner | high (so it cannot merge before the owner confirms the list) | Real Stockfish output for every fixture position at the pass-1 settings and for pass-2 candidates, in the replay format; a candidate blunder list worked out from the recorded numbers by the spec 6.2 rules, which the owner confirms or corrects. Runs alongside lane B; M1-05 needs it |
 | M1-05 Eval pipeline | Implementer, lane B | medium | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games; replaces the section 11.1 timing estimates with measurements |
 | M1-06 Blunder detection + context tags | Implementer, lane B; **Tester: yes** | medium | Section 6.2 rules; on fixture games, matches the owner-confirmed list (M1-08); the section 6.4 context tags on every blunder (moved here from M2-03, because the `blunders` row needs them and the M1 report shows the clock); pattern `unclassified` under `CLASSIFIER_VERSION` 1 until M2-03 bumps it |
 | M1-07 `coach report --last` | Implementer, after both lanes | low | **Prints the three worst blunders of the most recent game**: board, move played, better move, win% before→after, refutation line, and the clock when each blunder was made. If there are no games: the friendly message from the README. Evidence: generated transcript on fixture data |
@@ -927,6 +928,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 6. **Implementer model:** Default: Opus 5.5 for all M1 sessions, then one `risk:low` M2 task on Sonnet 5.5 for comparison.
 7. **Agent GitHub identity (new, needed in M0-07):** should the agents use a separate GitHub account, so the owner-only gates are enforced by GitHub rather than by convention (section 8.8)? Default: the agents use the owner's account, and the spec's audits carry more weight.
 8. **Puzzle bank (new, needed at the M3 plan):** build S10 in M3 or defer it? Default: decide at stop point B; if undecided, build it.
+9. **Stored PVs for re-classification (new, needed at the M2 plan):** `eval_cache` keeps one PV per position, but `missed_material` (6.3) compares the user's options against MultiPV lines. Should M2-03 re-run pass 2 for those, or should M1-05 keep all MultiPV lines? Default: the M2 plan decides; re-classifying the other patterns needs no engine run.
 
 ---
 
@@ -934,7 +936,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 
 **v1.2.2** (M1 plan)
 
-- **M1 tasks** (sections 8.4, 9): M1-00 lane prep added before the lanes, so they never edit a shared CLI file; M1-08 added for recorded Stockfish output and the owner-confirmed blunder list of the fixture games; M1-03 and M1-04 raised to `risk:medium` by the path floor.
+- **M1 tasks** (sections 8.4, 9): M1-00 lane prep added before the lanes, so they never edit a shared CLI file; M1-08 added for recorded Stockfish output and the owner-confirmed blunder list of the fixture games; M1-03 and M1-04 raised to `risk:medium` by the path floor; M1-08 is `risk:high` so it waits for the owner to confirm the blunder list. A task that changes an earlier task's transcripts regenerates them (M1 plan). `src/report/` added to the layout (3.3); open question 9 on stored PVs.
 - **Context tags** (section 6.4) move from M2-03 to M1-06. M1 stores blunders as `unclassified` under `CLASSIFIER_VERSION` 1; M2-03 bumps the version and classifies them.
 - **No Stockfish job in CI** (sections 3.2, 8.8): a replay engine answers from recorded output.
 - **Medium-risk evidence before the classifier eval exists** (section 8.7).

@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **low** |
 | Depends on | M1-00 |
-| Owned paths | `src/config/`, `src/cli/commands/init.ts` |
+| Owned paths | `src/config/`, `src/data/chesscom/http.ts`, `src/data/chesscom/player.ts`, `src/cli/commands/init.ts` |
 
 ## Goal
 
@@ -23,11 +23,12 @@ The owner sets up the coach once with `coach init`, and every other command load
 - **AC5 Invalid config.** Given a config file with an invalid field (for example `timeClasses: ["bullet2"]`), when it is loaded, then a `ConfigInvalidError` names the field and the fix. Given no config file, the config-missing error says to run `coach init`.
 - **AC6 Existing config.** Given a config already exists, when `coach init` runs, then it asks before overwriting (or `--force` overwrites), and never loses fields it doesn't ask about.
 - **AC7 Help.** `coach init --help` documents the flags.
+- **AC8 chess.com HTTP client.** Every chess.com request goes through `src/data/chesscom/http.ts`, which M1-02 reuses: requests are serial with the M1-00 delay; a 429 waits and retries with back-off up to the M1-00 limit, then fails with the rate-limit error; a network error or 5xx gives the chess.com-unavailable error; the User-Agent names the tool and adds `userAgentContact` only when the config has it (spec 12). The player lookup for AC1 and AC3 is in `player.ts`.
 
 ## Evidence expected
 
 - Named tests for AC1 to AC6 with an injected `fetch` (no network).
-- Generated transcripts: `coach init --help`, and the invalid-config error on the fixture home.
+- Generated transcript: `coach init --help`. The invalid-config and missing-config errors are proved by named tests, because the fixture home's config is valid.
 
 ## Out of scope
 

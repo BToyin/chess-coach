@@ -21,7 +21,7 @@ Our own thin UCI client and a pool of single-threaded Stockfish processes with d
 - **AC3 Determinism.** Given the same FEN and settings, when evaluated 3 times, then the results are identical (with the replay engine in CI; with real Stockfish in a local test that is skipped when no binary is found).
 - **AC4 Hung engine.** Given an engine that stops answering, then after the M1-00 timeout it is killed and restarted, and the request is retried once before the engine-timeout error.
 - **AC5 Missing or crashing engine.** A missing binary gives "Stockfish not found at <path>" with the fix; an engine that exits mid-request gives the engine-crashed error, and the pool replaces it.
-- **AC6 Pool.** The pool runs `min(cores − 1, 4)` processes (constants), each single-threaded, takes requests from one queue, and shuts all processes down on close.
+- **AC6 Pool.** The pool runs `max(1, min(cores − 1, 4))` processes (constants), each single-threaded, takes requests from one queue, and shuts all processes down on close.
 - **AC7 Version.** The client reads the binary's `id name` for the eval cache key. The PR says which Stockfish release is current on the official site, and when it was checked (M0-02 found 19).
 - **AC8 Replay engine.** `test/tools/replay-engine.ts` answers the UCI commands above from the recordings format in the M1 plan, and on a request with no recording writes it to stderr and exits with code 3. Unit tests use it with a small hand-made recording.
 

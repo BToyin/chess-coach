@@ -8,11 +8,21 @@
 | Tester | **yes** |
 | Proposed risk | **medium**: `src/analysis/` (spec 8.7) |
 | Depends on | M1-05, M1-08 |
-| Owned paths | `src/analysis/`, `src/db/repos/blunders.ts`, `src/cli/commands/analyze.ts` |
+| Owned paths | `src/analysis/`, `src/db/repos/blunders.ts`, `src/cli/commands/analyze.ts`, `docs/evidence/M1-05/` |
 
 ## Goal
 
 `coach analyze` finds the owner's blunders by the rules of spec 6.2 and stores each with the context tags of spec 6.4, so the M1 report can show them (pattern classification follows in M2-03).
+
+## Interface the Tester tests against
+
+Defined in `src/core/analysis.ts` by M1-00 (AC8), so the Tester never reads `src/analysis/`:
+
+- `detectBlunder(evidence: MoveEvidence): BlunderRule | null` exported from `src/analysis/detect.ts`: rules 1–3 of spec 6.2 on pass-2 evals.
+- `contextTags(...)`: exported from `src/analysis/context.ts`, returning `ContextTags` for one owner ply given the game's plies, its base time and the refutation PV.
+- End to end: `coach analyze` on a database loaded with `test/helpers/load-fixtures.ts` and the replay engine.
+
+The fixture loader leaves `time_spent_ms` null, so the `fast_move` and time-spent cases use plies built in the tests.
 
 ## Acceptance criteria
 
@@ -29,7 +39,7 @@
 ## Evidence expected
 
 - The Tester's acceptance tests in `test/acceptance/M1-06/`, committed before the implementation (spec 8.3), named per AC.
-- Generated transcript: `coach analyze` on the fixture database.
+- Generated transcript: `coach analyze` on the fixture database. If this changes M1-05's transcripts, regenerate them with `pnpm evidence M1-05` and explain the change (M1 plan).
 - Medium-risk evidence (spec 8.7, M1): AC5 and AC8 tests.
 
 ## Out of scope

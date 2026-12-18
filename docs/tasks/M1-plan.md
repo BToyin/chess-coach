@@ -22,7 +22,7 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | 2A | [M1-02 chess.com sync](M1-02-chesscom-sync.md) | Implementer · A | no | low | M1-01 | – |
 | 3A | [M1-03 PGN ingest](M1-03-pgn-ingest.md) | Implementer · A | no | medium | M1-02 | – |
 | 1B | [M1-04 UCI client + pool](M1-04-uci-client.md) | Implementer · B | no | medium | M1-00 | – |
-| 1T | [M1-08 Engine recordings + confirmed blunders](M1-08-engine-recordings.md) | Tester + owner | – | low | M1-00 | Confirm the blunder list (about 1 session) |
+| 1T | [M1-08 Engine recordings + confirmed blunders](M1-08-engine-recordings.md) | Tester + owner | – | high | M1-00 | Confirm the blunder list (about 1 session) |
 | 2B | [M1-05 Eval pipeline](M1-05-eval-pipeline.md) | Implementer · B | no | medium | M1-04, M1-08 | – |
 | 3B | [M1-06 Blunder detection + context tags](M1-06-blunder-detection.md) | Implementer · B | **yes** | medium | M1-05, M1-08 | – |
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
@@ -45,10 +45,13 @@ Lanes A and B run at the same time (cap 2, spec 8.4). M1-08 is a Tester session 
 4. **No Stockfish job in CI.** A replay engine (M1-04) answers UCI from recorded output (M1-08), so tests and evidence transcripts run the real UCI client without Stockfish.
 5. **Risk raised by the path floor (8.7):** M1-04 (everything under `src/engine/` is medium) and M1-03 (it changes `src/cli/commands/sync.ts`, an existing file from M1-02).
 6. **Medium-risk evidence before the classifier eval exists:** the determinism test and, from M1-06, the match against the confirmed blunder list (spec 8.7).
+7. **M1-08 is `risk:high`** although it only adds fixtures, so it can't auto-merge before the owner has confirmed the blunder list.
 
 ## Shared formats fixed by this plan
 
 **Repository files:** `src/db/repos/<table>.ts`, one per table, written with the task that first needs the table. A later task that needs a new query on a table it doesn't own puts the query in its own module.
+
+**Evidence that a later task changes.** `pnpm check` re-runs every task's transcripts, so a task whose change alters an earlier task's transcript regenerates it with `pnpm evidence <earlier task>` and explains each changed line in its PR. That only happens inside one lane, so the later task lists the earlier task's evidence folder in its owned paths: M1-03 owns `docs/evidence/M1-02/`, and M1-06 owns `docs/evidence/M1-05/`. Transcripts that every task would change (the whole-CLI `--help`) are not used as evidence; M1-00 retires the M0-06 ones.
 
 **Engine recordings** (written by M1-08, read by M1-04's replay engine):
 
