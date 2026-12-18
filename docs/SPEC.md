@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.1, ready for Milestone 0 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.2, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -111,7 +111,7 @@ The README proposed Python. This spec changes that to **TypeScript (Node.js LTS)
 | Tests | `vitest` | Fast, TypeScript-native |
 | Lint/format | `biome` | One tool, fast |
 | LLM | `@anthropic-ai/sdk`; the model ID, request fields and prices live in **config only** and are verified against the vendor's current documentation in M4-01 (section 7.3) | Only used for prose |
-| CI | **One** GitHub Actions workflow with `check`, `evidence` and `risk` jobs (section 8.8). A Stockfish integration job is added only when the M1 engine tasks need it | Auto-merge depends on it; anything more needs a measured need |
+| CI | **One** GitHub Actions workflow with `check`, `evidence` and `risk` jobs (section 8.8). No Stockfish job: CI answers engine requests with a replay engine built from recorded Stockfish output (M1-04, M1-08) | Auto-merge depends on it; anything more needs a measured need |
 
 ### 3.3 Repository layout and module ownership
 
@@ -518,10 +518,12 @@ Two milestones split into two **lanes**: chains of tasks whose owned paths do no
 
 | | Lane A: games | Lane B: engine |
 |---|---|---|
-| Tasks, in order | M1-01 config + init → M1-02 chess.com sync → M1-03 PGN ingest | M1-04 UCI client + pool → M1-05 eval pipeline → M1-06 blunder detection |
-| Owned paths | `src/config/`, `src/data/`, repositories for `archives`, `games`, `plies`; `cli/init`, `cli/sync` | `src/engine/`, `src/analysis/`, repositories for `engine_configs`, `eval_cache`, `move_evals`, `blunders`; `cli/analyze` |
+| Tasks, in order | M1-01 config + init → M1-02 chess.com sync → M1-03 PGN ingest | M1-04 UCI client + pool → M1-05 eval pipeline → M1-06 blunder detection and context tags. The Tester's M1-08 (engine recordings, confirmed blunder list) runs alongside and must merge before M1-05 |
+| Owned paths | `src/config/`, `src/data/`, `src/db/repos/` files for `archives`, `games`, `plies`; `src/cli/commands/init.ts`, `sync.ts` | `src/engine/`, `src/analysis/`, `src/db/repos/` files for `engine_configs`, `eval_cache`, `move_evals`, `blunders`; `src/cli/commands/analyze.ts` |
 | Input it needs | The chess.com API (recorded JSON fixtures in tests) | Games and plies. It does **not** wait for lane A: tests load the M0-05 fixture PGNs through a fixture loader the Planner adds in M0 |
 | Output | `games` and `plies` rows | `move_evals` and `blunders` rows |
+
+**Before the lanes:** M1-00 (Planner) gives each command its own file under `src/cli/commands/`, so the lanes never edit a shared CLI file, and adds the dependency, errors and constants both lanes need.
 
 **Join:** M1-07 (`coach report --last`) starts only after both lanes are merged, because it needs real games from lane A and blunders from lane B. Before M1-07, the human runs `coach init`, `sync` and `analyze` once on their real account as an integration check.
 
@@ -612,7 +614,7 @@ Every task and PR carries exactly one of `risk:low`, `risk:medium` or `risk:high
 | medium | Changes to existing (not newly added) non-test files under `src/`; anything under `src/analysis/`, `src/engine/`, `src/patterns/` or drill item building and grading; any PR over 400 non-test lines |
 | low | Everything else inside owned paths |
 
-**Which evals a medium PR needs:** changes under `src/analysis/`, `src/engine/` or `src/patterns/` → classifier eval (10.1); drill item building or grading → drill grading eval (10.3); `src/coach/` prompts or templates → explanation eval (10.4). The explanation eval costs money, so the orchestrator runs it at most once per PR.
+**Which evals a medium PR needs:** changes under `src/analysis/`, `src/engine/` or `src/patterns/` → classifier eval (10.1); drill item building or grading → drill grading eval (10.3); `src/coach/` prompts or templates → explanation eval (10.4). The explanation eval costs money, so the orchestrator runs it at most once per PR. **Before the classifier eval exists (M1, until M2-06 merges):** `src/engine/` and `src/analysis/` PRs instead show the determinism test (10.1) and, from M1-06 on, the match against the owner-confirmed blunder list of the fixture games (M1-08). Other `risk:medium` PRs outside those paths need the Reviewer's sign-off only.
 
 ### 8.8 Merge enforcement and CI
 
@@ -624,7 +626,7 @@ Every task and PR carries exactly one of `risk:low`, `risk:medium` or `risk:high
 | `evidence` | `scripts/check-evidence.ts` reads the PR body and the task file: every acceptance criterion has a non-empty evidence cell, the required sections are present, and every file it names exists at the head commit | Auto-merge must not depend on agent goodwill |
 | `risk` | `scripts/risk-floor.ts` computes the path floor (8.7) from the diff. It fails if the label is below the floor; if the effective risk is high and the owner has not approved; or if the risk is medium and `reviewer/risk-signoff` is missing | Same |
 
-The `evidence` and `risk` jobs exist only to enforce amendment-level rules mechanically; M0-07 records that need in an ADR. **Nothing else** (build matrices, caching layers beyond the package manager's built-in cache, more workflows, release automation) without a measured need in `docs/agent-log.md` and an ADR. A Stockfish integration job is added to the same workflow only when the M1 engine tasks need it. The PR that creates the workflow is `risk:high` (the human approves it once), and so is every later change to it.
+The `evidence` and `risk` jobs exist only to enforce amendment-level rules mechanically; M0-07 records that need in an ADR. **Nothing else** (build matrices, caching layers beyond the package manager's built-in cache, more workflows, release automation) without a measured need in `docs/agent-log.md` and an ADR. There is no Stockfish job: tests and evidence transcripts reach the engine through the replay engine (M1-04), which answers from recorded Stockfish output (M1-08). The real engine is tested locally and by the owner's M1 integration check. The PR that creates the workflow is `risk:high` (the human approves it once), and so is every later change to it.
 
 **Branch protection on `master`.** The owner sets this in GitHub settings during M0-07; agents never change repository settings.
 
@@ -656,12 +658,12 @@ Each task below becomes a `docs/tasks/` file written by the Planner in the miles
 | Milestone | Tasks | Owner time (25-min sessions) | Ends with |
 |---|---|---|---|
 | M0 Foundations | 7 | 6–8 (most tasks are `risk:high`) | Repository, contracts, CI and merge gates ready |
-| M1 Last-game report | 7 + audit | 4–5 | **Stop point A** |
+| M1 Last-game report | 9 + audit | 4–5 | **Stop point A** |
 | M2 Patterns and clock | 6 + audit | 7–9 (about 4 of them labelling) | **Stop point B** |
 | M3 Drill | 6 + audit (5 without the puzzle bank) | 2–4 | The daily drill: the core product |
 | M4 Explanations and stats | 6 + audit | 4–5 (1–2 if S11 is cut) | |
 | M5 Daily-use polish | 3 + audit | 2–3 | MVP complete |
-| **Total** | **35 + 5 audits** | **about 25–34** | About 5–7 weeks of owner time at one session a day, plus the week of use at stop point A |
+| **Total** | **37 + 5 audits** | **about 25–34** | About 5–7 weeks of owner time at one session a day, plus the week of use at stop point A |
 
 Calendar time is whichever is slower: the owner's sessions or the agents' throughput.
 
@@ -686,12 +688,14 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 
 | Task | Owner | Risk | Acceptance criteria (summary) |
 |---|---|---|---|
+| M1-00 Lane prep | Planner | high | One file per command under `src/cli/commands/`, loaded in place of its stub; `src/db/repos/` as the home of the per-table repository files; the `@inquirer/prompts` dependency; the errors and constants the lanes need; `pnpm evidence` writes a config whose engine is the replay engine. Runs before both lanes |
 | M1-01 Config + init | Implementer, lane A | low | `coach init` writes valid config, with time classes defaulting to `["rapid"]`; the username is checked against `/pub/player/{username}` (not found → a clear error) and handled per section 5; invalid config gives a clear error naming the field |
 | M1-02 chess.com sync | Implementer, lane A | low | Fetches the archive list and months; skips unchanged months (ETag/304); stores only standard games in the configured time classes; serial requests with a 429 back-off; a polite User-Agent naming the tool (no personal data hard-coded); a second run fetches nothing new |
-| M1-03 PGN ingest | Implementer, lane A | low | `plies` rows with FENs, `fen_key`, SAN, UCI, `is_mine`, clocks and time spent; correct for both colours; the clock rules in section 6.4, including games without clocks and an unknown increment |
-| M1-04 UCI client + pool | Implementer, lane B | low | Starts/stops Stockfish; parses `info` (cp, mate, pv) and `bestmove`; same FEN and config give the same result across 3 runs; times out and restarts a hung engine; recorded-output mock for unit tests. If CI needs a real engine, the Stockfish job is added in its own `risk:high` PR |
-| M1-05 Eval pipeline | Implementer, lane B | medium | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games |
-| M1-06 Blunder detection | Implementer, lane B; **Tester: yes** | medium | Section 6.2 rules; on fixture games, matches the owner-confirmed list |
+| M1-03 PGN ingest | Implementer, lane A | medium (it changes M1-02's `sync` command) | `plies` rows with FENs, `fen_key`, SAN, UCI, `is_mine`, clocks and time spent; correct for both colours; the clock rules in section 6.4, including games without clocks and an unknown increment; equal to the M0-05 fixture plies |
+| M1-04 UCI client + pool | Implementer, lane B | medium (`src/engine/` floor) | Starts/stops Stockfish; parses `info` (cp, mate, pv) and `bestmove`; same FEN and config give the same result across 3 runs; times out and restarts a hung engine; the **replay engine**: an executable that answers UCI from recorded output, used by unit tests, later tasks and evidence. No Stockfish job in CI |
+| M1-08 Engine recordings + confirmed blunders | Tester + owner | low | Real Stockfish output for every fixture position at the pass-1 settings and for pass-2 candidates, in the replay format; a candidate blunder list worked out from the recorded numbers by the spec 6.2 rules, which the owner confirms or corrects. Runs alongside lane B; M1-05 needs it |
+| M1-05 Eval pipeline | Implementer, lane B | medium | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games; replaces the section 11.1 timing estimates with measurements |
+| M1-06 Blunder detection + context tags | Implementer, lane B; **Tester: yes** | medium | Section 6.2 rules; on fixture games, matches the owner-confirmed list (M1-08); the section 6.4 context tags on every blunder (moved here from M2-03, because the `blunders` row needs them and the M1 report shows the clock); pattern `unclassified` under `CLASSIFIER_VERSION` 1 until M2-03 bumps it |
 | M1-07 `coach report --last` | Implementer, after both lanes | low | **Prints the three worst blunders of the most recent game**: board, move played, better move, win% before→after, refutation line, and the clock when each blunder was made. If there are no games: the friendly message from the README. Evidence: generated transcript on fixture data |
 | M1-AUDIT | Reviewer | low | Section 8.9 |
 
@@ -703,7 +707,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 |---|---|---|---|
 | M2-01 SEE + attack utilities | Implementer; **Tester: yes** | medium | All fixture SEE positions correct, including x-rays and pins |
 | M2-02 Motif detectors | Implementer; **Tester: yes** | medium | Fork/pin/skewer/discovered fixtures correct, including the owner's missed rook skewer |
-| M2-03 Classifier + context tags | Implementer; **Tester: yes** | medium | Section 6.3 priority order; section 6.4 tags, including `time_bucket = unknown` and `fast_move`; `facts` JSON matches the contract; meets the section 10.1 targets |
+| M2-03 Classifier | Implementer; **Tester: yes** | medium | Section 6.3 priority order; classifies the blunders M1-06 stored as `unclassified` by bumping `CLASSIFIER_VERSION`, without re-running the engine (the section 6.4 context tags are built in M1-06); `facts` JSON matches the contract; meets the section 10.1 targets |
 | M2-04 Aggregation + theme | Implementer | medium | Section 6.5, including the time-management rule. Scenario tests: no games, 3 games, tie, rotation, a time theme beats a pattern, a pattern beats a time theme, clocks unknown |
 | M2-05 `coach report --patterns` + clock report | Implementer | low | Patterns × phase over the last 20 games. **Clock report (6.4):** blunders per 100 moves in each time bucket; fast-move vs other-move blunder rate; time-trouble blunder share and time-trouble games (section 1); median clock left at move 15. The chosen theme and why, including when a time theme won. Evidence: transcript on fixture data with hand-computed expected numbers |
 | M2-06 Golden set + eval runner | Tester + owner | high | Section 10.1: blind labelling first, then engine-assisted labels; set B as a smoke test; `pnpm eval:classifier` prints precision, recall and a confusion matrix; a written review of the priority order against the matrix |
@@ -927,6 +931,13 @@ Each question has an **assumed default**, used if the owner does not answer befo
 ---
 
 ## 16. Changelog
+
+**v1.2.2** (M1 plan)
+
+- **M1 tasks** (sections 8.4, 9): M1-00 lane prep added before the lanes, so they never edit a shared CLI file; M1-08 added for recorded Stockfish output and the owner-confirmed blunder list of the fixture games; M1-03 and M1-04 raised to `risk:medium` by the path floor.
+- **Context tags** (section 6.4) move from M2-03 to M1-06. M1 stores blunders as `unclassified` under `CLASSIFIER_VERSION` 1; M2-03 bumps the version and classifies them.
+- **No Stockfish job in CI** (sections 3.2, 8.8): a replay engine answers from recorded output.
+- **Medium-risk evidence before the classifier eval exists** (section 8.7).
 
 **v1.2.1**
 
