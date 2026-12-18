@@ -23,19 +23,21 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | 3A | [M1-03 PGN ingest](M1-03-pgn-ingest.md) | Implementer · A | no | medium | M1-02 | – |
 | 1B | [M1-04 UCI client + pool](M1-04-uci-client.md) | Implementer · B | no | medium | M1-00 | – |
 | 1T | [M1-08 Engine recordings + confirmed blunders](M1-08-engine-recordings.md) | Tester + owner | – | high | M1-00 | Confirm the blunder list (about 1 session) |
-| 2B | [M1-05 Eval pipeline](M1-05-eval-pipeline.md) | Implementer · B | no | medium | M1-04, M1-08 | – |
+| 2B | [M1-05 Eval pipeline](M1-05-eval-pipeline.md) | Implementer · B | no | medium | M1-04, M1-08, M1-01 | – |
 | 3B | [M1-06 Blunder detection + context tags](M1-06-blunder-detection.md) | Implementer · B | **yes** | medium | M1-05, M1-08 | – |
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
 | 4 | [M1-07 `coach report --last`](M1-07-report-last.md) | Implementer | no | low | Integration check | – |
 | 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-07 | Read the audit (about 1 session) |
 
 ```
-M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ─────────────┐
-       ├─ B: M1-04 ──────────┬→ M1-05 → M1-06 ──┼→ integration check → M1-07 → M1-AUDIT
-       └─ T: M1-08 ──────────┘                  │
+M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ──────────────────┐
+       │     │                                       │
+       │     └──────────────┐ (config loader)        │
+       ├─ B: M1-04 ─────────┼→ M1-05 → M1-06 ────────┼→ integration check → M1-07 → M1-AUDIT
+       └─ T: M1-08 ─────────┘                        │
 ```
 
-Lanes A and B run at the same time (cap 2, spec 8.4). M1-08 is a Tester session alongside them. M1-06's Tester commits its failing acceptance tests first (spec 8.3).
+Lanes A and B run at the same time (cap 2, spec 8.4). The one link between them: `coach analyze` (M1-05) loads the config, so it waits for M1-01, the first and smallest lane A task. M1-08 is a Tester session alongside them. M1-06's Tester commits its failing acceptance tests first (spec 8.3).
 
 ## Changes from the spec's M1 table (spec v1.2.2)
 

@@ -7,7 +7,7 @@
 | Lane | B |
 | Tester | no |
 | Proposed risk | **medium**: `src/analysis/` (spec 8.7) |
-| Depends on | M1-04, M1-08 |
+| Depends on | M1-04, M1-08, M1-01 (the config loader in `src/config/`) |
 | Owned paths | `src/analysis/`, `src/db/repos/engine-configs.ts`, `src/db/repos/eval-cache.ts`, `src/db/repos/move-evals.ts`, `src/cli/commands/analyze.ts` |
 
 ## Goal

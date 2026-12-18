@@ -23,7 +23,7 @@ The owner sets up the coach once with `coach init`, and every other command load
 - **AC5 Invalid config.** Given a config file with an invalid field (for example `timeClasses: ["bullet2"]`), when it is loaded, then a `ConfigInvalidError` names the field and the fix. Given no config file, the config-missing error says to run `coach init`.
 - **AC6 Existing config.** Given a config already exists, when `coach init` runs, then it asks before overwriting (or `--force` overwrites), and never loses fields it doesn't ask about.
 - **AC7 Help.** `coach init --help` documents the flags.
-- **AC8 chess.com HTTP client.** Every chess.com request goes through `src/data/chesscom/http.ts`, which M1-02 reuses: requests are serial with the M1-00 delay; a 429 waits and retries with back-off up to the M1-00 limit, then fails with the rate-limit error; a network error or 5xx gives the chess.com-unavailable error; the User-Agent names the tool and adds `userAgentContact` only when the config has it (spec 12). The player lookup for AC1 and AC3 is in `player.ts`.
+- **AC8 chess.com HTTP client.** Every chess.com request goes through `src/data/chesscom/http.ts`, which M1-02 reuses: requests are serial with the M1-00 delay; a 429 waits and retries with back-off up to the M1-00 limit, then fails with the rate-limit error; a network error or 5xx gives the chess.com-unavailable error; the User-Agent names the tool and adds `userAgentContact` only when the config has it (spec 12). It takes request headers and returns the status, response headers and body, and hands a 304 back to the caller rather than treating it as an error, so M1-02's conditional requests need no change to it. The player lookup for AC1 and AC3 is in `player.ts`.
 
 ## Evidence expected
 

@@ -521,7 +521,7 @@ Two milestones split into two **lanes**: chains of tasks whose owned paths do no
 |---|---|---|
 | Tasks, in order | M1-01 config + init → M1-02 chess.com sync → M1-03 PGN ingest | M1-04 UCI client + pool → M1-05 eval pipeline → M1-06 blunder detection and context tags. The Tester's M1-08 (engine recordings, confirmed blunder list) runs alongside and must merge before M1-05 |
 | Owned paths | `src/config/`, `src/data/`, `src/db/repos/` files for `archives`, `games`, `plies`; `src/cli/commands/init.ts`, `sync.ts` | `src/engine/`, `src/analysis/`, `src/db/repos/` files for `engine_configs`, `eval_cache`, `move_evals`, `blunders`; `src/cli/commands/analyze.ts` |
-| Input it needs | The chess.com API (recorded JSON fixtures in tests) | Games and plies. It does **not** wait for lane A: tests load the M0-05 fixture PGNs through a fixture loader the Planner adds in M0 |
+| Input it needs | The chess.com API (recorded JSON fixtures in tests) | Games and plies. It does **not** wait for lane A's sync or ingest: tests load the M0-05 fixture PGNs through a fixture loader the Planner adds in M0. M1-05 waits for M1-01 only, for the config loader |
 | Output | `games` and `plies` rows | `move_evals` and `blunders` rows |
 
 **Before the lanes:** M1-00 (Planner) gives each command its own file under `src/cli/commands/`, so the lanes never edit a shared CLI file, and adds the dependency, errors and constants both lanes need.

@@ -18,8 +18,8 @@
 
 Defined in `src/core/analysis.ts` by M1-00 (AC8), so the Tester never reads `src/analysis/`:
 
-- `detectBlunder(evidence: MoveEvidence): BlunderRule | null` exported from `src/analysis/detect.ts`: rules 1–3 of spec 6.2 on pass-2 evals.
-- `contextTags(...)`: exported from `src/analysis/context.ts`, returning `ContextTags` for one owner ply given the game's plies, its base time and the refutation PV.
+- `detectBlunder(evidence: MoveEvidence, options: DetectOptions): BlunderRule | null` exported from `src/analysis/detect.ts`: rules 1–3 of spec 6.2; null for any evidence whose `pass` is 1.
+- `contextTags(input: ContextInput): ContextTags` exported from `src/analysis/context.ts`.
 - End to end: `coach analyze` on a database loaded with `test/helpers/load-fixtures.ts` and the replay engine.
 
 The fixture loader leaves `time_spent_ms` null, so the `fast_move` and time-spent cases use plies built in the tests.
