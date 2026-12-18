@@ -22,7 +22,7 @@ Both jobs only read; neither changes the PR. They need no dependencies, so they 
 - **Owner approval is the `owner-approved` label.** The owner can't approve a PR that GitHub thinks they opened, so a review can't be the approval. The `risk` job accepts the label only if the owner's login added it after the head commit, and a new push needs a new approval.
 - **GitHub can't tell the owner from an agent.** An agent could add `owner-approved` or remove a label, and GitHub would record it as the owner. So this gate rests on the rules in `CLAUDE.md` and the agent files (agents never add `owner-approved`), and on the milestone audits (spec 8.9), which check each `risk:high` PR's approval against the owner's own record. The audits carry more weight because of this.
 - **No `CODEOWNERS` file:** it would require a review from the owner, which the owner can't give on their own PRs.
-- **`reviewer/approved` is a commit status** that the Reviewer sets with the owner's token. A new push clears it, because statuses belong to a commit.
+- **`reviewer/approved` is a commit status.** A new push clears it, because statuses belong to a commit. The Reviewer was to set it with the owner's token; agent sessions can't, so a workflow sets it from the Reviewer's marked review (ADR 003).
 - **Moving to a bot account later** needs: a second GitHub account connected to Claude, a `CODEOWNERS` file for the high-risk paths, "Require review from Code Owners" in branch protection, and the `risk` job counting the owner's approving review as approval. Record it in a new ADR.
 
 ## Details
