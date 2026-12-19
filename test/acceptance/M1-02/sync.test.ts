@@ -159,7 +159,9 @@ describe("AC2 conditional requests", () => {
 
     await run(Date.UTC(2026, 10, 30, 23)); // during November
     const gamesBefore = allGames();
+    const rowBefore = novRow();
     await run(Date.UTC(2026, 11, 1, 6)); // 304, but November may still gain games
+    expect(novRow()).toEqual(rowBefore);
     expect(novRow()?.is_complete).toBe(0);
 
     const after = Date.UTC(2026, 11, 1, 12); // November has ended everywhere
