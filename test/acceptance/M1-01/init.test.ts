@@ -182,7 +182,7 @@ describe("AC5 invalid config", () => {
 describe("AC6 existing config", () => {
   const extra = {
     timeClasses: ["rapid", "blitz"],
-    dbPath: "/elsewhere/coach.db",
+    dbPath: "~/elsewhere/coach.db",
     userAgentContact: "me at example dot org",
     thresholds: { BLUNDER_DROP: 12 },
     countMissedMate: false,
