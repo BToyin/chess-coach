@@ -1,0 +1,41 @@
+name: Reviewer status
+
+# ADR 003: agent sessions can't write commit statuses, so the Reviewer approves with a review
+# that carries a verdict marker, and this workflow sets the status with its own token.
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+concurrency:
+  group: reviewer-status-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  set-status:
+    # Fast exit for reviews that can't qualify; scripts/reviewer-status.ts checks every rule.
+    if: github.event.review.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+      actions: write
+    steps:
+      # The script runs from the default branch, never from the PR's own code.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            scripts/reviewer-status.ts
+            .nvmrc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Set the reviewer statuses
+        # The review body is read from the event file, never interpolated into the shell.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/reviewer-status.ts
