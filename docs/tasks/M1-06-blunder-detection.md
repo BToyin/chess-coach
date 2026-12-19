@@ -27,7 +27,7 @@ The fixture loader leaves `time_spent_ms` null, so the `fast_move` and time-spen
 ## Acceptance criteria
 
 - **AC1 Rule 1.** Given pass-2 numbers with `drop ≥ BLUNDER_DROP`, then the move is a blunder; with `MISTAKE_DROP ≤ drop < BLUNDER_DROP`, it is a mistake: no `blunders` row.
-- **AC2 Rule 2, allowed mate.** Given that after the move the opponent mates in at most 3 and before it they didn't, then it is a blunder, whatever the drop.
+- **AC2 Rule 2, allowed mate.** Given that after the move the opponent mates in at most 3 and before it they had no forced mate of any length (spec D20), then it is a blunder, whatever the drop.
 - **AC3 Rule 3, missed mate.** Given that before the move the owner mates in at most 2 and the move doesn't keep a forced mate, then it is a blunder when `COUNT_MISSED_MATE` is on, and not when it is off.
 - **AC4 Pass 2 only.** A move with only pass-1 numbers is never a blunder.
 - **AC5 Fixture games.** Given the fixture games analysed with the replay engine, then the blunders found equal `test/fixtures/engine/confirmed-blunders.json` (M1-08), including the missed rook skewer.

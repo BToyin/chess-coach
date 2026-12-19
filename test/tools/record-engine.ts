@@ -159,8 +159,8 @@ export type BlunderRule = "drop" | "allowed_mate" | "missed_mate";
  *
  * 1. drop ≥ BLUNDER_DROP.
  * 2. Allowed mate: the opponent mates in 1..ALLOWED_MATE_MAX after the move (after score
- *    `mate +k`), and had no mate in at most ALLOWED_MATE_MAX before it (before score is not
- *    `mate −j` with j ≤ ALLOWED_MATE_MAX).
+ *    `mate +k`), and had no forced mate of any length before it (before score is not `mate −j`;
+ *    owner's decision, spec 15).
  * 3. Missed mate: the owner mated in 1..MISSED_MATE_MAX before the move (before score
  *    `mate +k`), and after it no longer has a forced mate (after score is not `mate ≤ 0`, i.e. the
  *    opponent is neither checkmated nor getting mated).
@@ -169,8 +169,7 @@ export function blunderRules(n: MoveNumbers): BlunderRule[] {
   const rules: BlunderRule[] = [];
   if (n.drop >= BLUNDER_DROP) rules.push("drop");
   const opponentMatesAfter = n.mateAfter !== undefined && n.mateAfter > 0;
-  const opponentMatedBefore =
-    n.mateBefore !== undefined && n.mateBefore < 0 && -n.mateBefore <= ALLOWED_MATE_MAX;
+  const opponentMatedBefore = n.mateBefore !== undefined && n.mateBefore < 0;
   if (opponentMatesAfter && (n.mateAfter as number) <= ALLOWED_MATE_MAX && !opponentMatedBefore) {
     rules.push("allowed_mate");
   }
@@ -321,7 +320,7 @@ export function candidatesFile(games: readonly FixtureGame[], store: RecordingSt
 
 export function blundersFile(games: readonly FixtureGame[], store: RecordingStore) {
   return {
-    rules: `Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV ${PASS2_MULTIPV} before / 1 after): drop >= ${BLUNDER_DROP}; allowed mate in <= ${ALLOWED_MATE_MAX}; missed mate in <= ${MISSED_MATE_MAX}. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not mate -1..-${ALLOWED_MATE_MAX}'; rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.`,
+    rules: `Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV ${PASS2_MULTIPV} before / 1 after): drop >= ${BLUNDER_DROP}; allowed mate in <= ${ALLOWED_MATE_MAX}; missed mate in <= ${MISSED_MATE_MAX}. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not a forced mate for the opponent of any length' (owner's decision, spec 15); rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.`,
     games: games.map((g) => ({
       game: g.name,
       myColor: g.myColor,

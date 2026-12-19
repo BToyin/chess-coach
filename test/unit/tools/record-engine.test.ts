@@ -16,8 +16,8 @@ import {
   PASS2_MARGIN,
   PASS2_MULTIPV,
   PASS2_NODES,
-} from "../../src/core/constants.ts";
-import { checkFile } from "../privacy/privacy.ts";
+} from "../../../src/core/constants.ts";
+import { checkFile } from "../../privacy/privacy.ts";
 import {
   blunderRules,
   blundersFile,
@@ -35,7 +35,7 @@ import {
   runRequests,
   winForMoverAfter,
   winForSideToMove,
-} from "./record-engine.ts";
+} from "../../tools/record-engine.ts";
 
 const games = loadGames();
 const store = RecordingStore.read(join(ENGINE_DIR, "recordings.jsonl"));
@@ -120,7 +120,11 @@ describe("AC4 spec 6.2 rules", () => {
     ["allows mate in 3", numbers({ mateAfter: 3 }), ["allowed_mate"]],
     ["allows mate in 4", numbers({ mateAfter: 4 }), []],
     ["mate in 2 already there", numbers({ mateBefore: -2, mateAfter: 1 }), []],
-    ["mate in 4 shortened to 2", numbers({ mateBefore: -4, mateAfter: 2 }), ["allowed_mate"]],
+    [
+      "mate in 4 shortened to 2 (any forced mate before counts)",
+      numbers({ mateBefore: -4, mateAfter: 2 }),
+      [],
+    ],
     ["misses mate in 2", numbers({ mateBefore: 2, drop: 5 }), ["missed_mate"]],
     ["misses mate in 1, still mates", numbers({ mateBefore: 1, mateAfter: -2 }), []],
     ["mates on the board", numbers({ mateBefore: 1, mateAfter: 0 }), []],
@@ -195,7 +199,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   });
 
   it("imports nothing from src/ except src/core/", () => {
-    const source = readFileSync(new URL("./record-engine.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../../tools/record-engine.ts", import.meta.url), "utf8");
     const imports = [...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1] ?? "");
     const fromSrc = imports.filter((i) => i.includes("/src/"));
     expect(fromSrc.length).toBeGreaterThan(0);

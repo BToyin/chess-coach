@@ -1,5 +1,5 @@
 {
-  "rules": "Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV 3 before / 1 after): drop >= 15; allowed mate in <= 3; missed mate in <= 2. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not mate -1..-3'; rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.",
+  "rules": "Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV 3 before / 1 after): drop >= 15; allowed mate in <= 3; missed mate in <= 2. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not a forced mate for the opponent of any length' (owner's decision, spec 15); rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.",
   "games": [
     {
       "game": "missed-rook-skewer",
@@ -270,20 +270,6 @@
           "drop": 50,
           "bestUci": "e4f4",
           "fenBefore": "5R2/8/8/4kp2/4r3/5K2/8/8 b - - 14 56"
-        },
-        {
-          "ply": 124,
-          "moveNumber": 62,
-          "san": "Kg8",
-          "uci": "g7g8",
-          "rules": ["allowed_mate"],
-          "winBefore": 0,
-          "winAfter": 0,
-          "drop": 0,
-          "mateBefore": -4,
-          "mateAfter": 2,
-          "bestUci": "g7h7",
-          "fenBefore": "8/6k1/5R2/6K1/8/8/8/8 b - - 6 62"
         }
       ]
     },
@@ -381,20 +367,6 @@
           "mateAfter": 3,
           "bestUci": "g8h8",
           "fenBefore": "rnb2rk1/p4p1p/1qp1pNp1/8/1Pp5/P2PPN2/2P3PP/Q3R1K1 b - - 1 19"
-        },
-        {
-          "ply": 64,
-          "moveNumber": 32,
-          "san": "Kf5",
-          "uci": "g4f5",
-          "rules": ["allowed_mate"],
-          "winBefore": 0,
-          "winAfter": 0,
-          "drop": 0,
-          "mateBefore": -13,
-          "mateAfter": 1,
-          "bestUci": "g4g5",
-          "fenBefore": "8/5p1p/4p1p1/1P6/2PQ2k1/4P3/2r3PP/4R1K1 b - - 4 32"
         }
       ]
     },
