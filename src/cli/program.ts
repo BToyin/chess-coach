@@ -58,7 +58,10 @@ export async function buildProgram(commandsDir = COMMANDS_DIR): Promise<Command>
     const command = program.command(stub.name).description(stub.description);
     const modulePath = commandModulePath(stub.name, commandsDir);
     if (modulePath) {
-      const module = (await import(pathToFileURL(modulePath).href)) as CommandModule;
+      const module = (await import(pathToFileURL(modulePath).href)) as Partial<CommandModule>;
+      if (typeof module.configure !== "function") {
+        throw new Error(`${modulePath} must export a configure(command) function (M1-00)`);
+      }
       module.configure(command);
       continue;
     }

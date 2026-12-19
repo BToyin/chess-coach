@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **high**: `src/core/`, `scripts/`, a new dependency (spec 8.7) |
 | Depends on | This plan |
-| Owned paths | `src/cli/program.ts`, `src/cli/program.test.ts`, `src/cli/index.ts`, `src/core/`, `src/chess/notation.ts`, `docs/SPEC.md` (layout line for `src/chess/` only), `docs/tasks/M1-00-lane-prep.md`, `scripts/evidence.ts`, `test/evidence/`, `test/helpers/`, `test/tools/plies.ts`, `test/tools/build-fixtures.ts`, `test/fixtures/games/`, `docs/evidence/M0-06/`, `package.json`, `pnpm-lock.yaml`, `README.md` |
+| Owned paths | `src/cli/program.ts`, `src/cli/program.test.ts`, `src/cli/index.ts`, `src/core/`, `src/chess/notation.ts`, `docs/SPEC.md` (the 3.3 layout line for src/chess only), `docs/tasks/M1-00-lane-prep.md`, `scripts/evidence.ts`, `test/evidence/`, `test/helpers/`, `test/tools/plies.ts`, `test/tools/build-fixtures.ts`, `test/fixtures/games/`, `docs/evidence/M0-06/`, `package.json`, `pnpm-lock.yaml`, `README.md` |
 
 ## Goal
 

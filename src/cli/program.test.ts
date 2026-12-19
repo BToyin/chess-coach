@@ -81,6 +81,12 @@ describe("M1-00 AC1: one file per command", () => {
     );
   });
 
+  it("names the file when a command module has no configure function", async () => {
+    dir = mkdtempSync(join(tmpdir(), "coach-commands-"));
+    writeFileSync(join(dir, "sync.ts"), "export const nothing = 1;\n");
+    await expect(buildProgram(dir)).rejects.toThrow(/sync\.ts must export a configure/);
+  });
+
   it("keeps the stub when a command has no module", async () => {
     dir = mkdtempSync(join(tmpdir(), "coach-commands-"));
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);

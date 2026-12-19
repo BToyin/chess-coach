@@ -3,17 +3,30 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { fenKey, standardUci } from "../../../src/chess/notation.ts";
 import {
+  type Blunder,
+  type BlunderRule,
   CHESSCOM_BACKOFF_FIRST_MS,
   CHESSCOM_MAX_RETRIES,
   CHESSCOM_REQUEST_DELAY_MS,
   ChessComUnavailableError,
+  COUNT_MISSED_MATE,
+  type Config,
   ConfigMissingError,
+  type ContextInput,
+  type ContextTags,
   DEFAULT_THRESHOLDS,
+  type DetectOptions,
   ENGINE_REQUEST_TIMEOUT_MS,
   EngineCrashedError,
+  type EnginePass,
+  type Eval,
+  type MoveEvidence,
+  type Ply,
+  type Thresholds,
+  type Uci,
 } from "../../../src/core/index.ts";
 import { migrate, openDatabase } from "../../../src/db/index.ts";
 import { loadFixtures, readFixture } from "../../helpers/load-fixtures.ts";
@@ -62,10 +75,56 @@ describe("AC4 constants", () => {
       expect(value).toBeGreaterThan(0);
     }
   });
+});
 
-  it("lets config override the mate limits of spec 6.2", () => {
-    expect(DEFAULT_THRESHOLDS.ALLOWED_MATE_MAX).toBe(3);
-    expect(DEFAULT_THRESHOLDS.MISSED_MATE_MAX).toBe(2);
+describe("AC8 detector contract", () => {
+  it("BlunderRule is the three rules of spec 6.2", () => {
+    expectTypeOf<BlunderRule>().toEqualTypeOf<"drop" | "allowed_mate" | "missed_mate">();
+  });
+
+  it("MoveEvidence carries the move, its pass and both evals", () => {
+    expectTypeOf<MoveEvidence>().toEqualTypeOf<{
+      uci: Uci;
+      pass: EnginePass;
+      before: Eval;
+      after: Eval;
+    }>();
+  });
+
+  it("ContextInput takes the stored ply; ContextTags are the blunder row's tag columns", () => {
+    expectTypeOf<ContextInput["ply"]>().toEqualTypeOf<Ply>();
+    expectTypeOf<Omit<ContextTags, "refutationSan">>().toEqualTypeOf<
+      Pick<
+        Blunder,
+        | "phase"
+        | "pieceMoved"
+        | "pieceLost"
+        | "materialLost"
+        | "clockMs"
+        | "timeSpentMs"
+        | "timeBucket"
+        | "fastMove"
+      >
+    >();
+  });
+
+  it("DetectOptions defaults come from constants, and config can override every one", () => {
+    const defaults: DetectOptions = {
+      blunderDrop: DEFAULT_THRESHOLDS.BLUNDER_DROP,
+      allowedMateMax: DEFAULT_THRESHOLDS.ALLOWED_MATE_MAX,
+      missedMateMax: DEFAULT_THRESHOLDS.MISSED_MATE_MAX,
+      countMissedMate: COUNT_MISSED_MATE,
+    };
+    expect(defaults).toEqual({
+      blunderDrop: 15,
+      allowedMateMax: 3,
+      missedMateMax: 2,
+      countMissedMate: true,
+    });
+    expectTypeOf<"BLUNDER_DROP" | "ALLOWED_MATE_MAX" | "MISSED_MATE_MAX">().toExtend<
+      keyof Thresholds
+    >();
+    expectTypeOf<Config["countMissedMate"]>().toEqualTypeOf<boolean | undefined>();
   });
 });
 
@@ -82,6 +141,8 @@ describe("AC7 notation helpers", () => {
       "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
     );
     expect(fenKey("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2")).toBe("4k3/8/8/3pP3/8/8/8/4K3 w - d6");
+    // The only capturer is pinned along the rank, so the en-passant square goes.
+    expect(fenKey("4k3/8/8/KPp4r/8/8/8/8 w - c6 0 2")).toBe("4k3/8/8/KPp4r/8/8/8/8 w - -");
   });
 
   const CASTLE = "r3k2r/8/8/8/8/8/8/R3K2R";
