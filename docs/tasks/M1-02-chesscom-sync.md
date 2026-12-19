@@ -17,7 +17,7 @@
 ## Acceptance criteria
 
 - **AC1 Archives.** Given the archive list, when `coach sync` runs, then it fetches each month not yet complete, stores an `archives` row with `etag`, `last_modified` and `fetched_at`, and marks a month complete once it is in the past and was fetched after it ended.
-- **AC2 Conditional requests.** Given a stored ETag or Last-Modified, then the request sends `If-None-Match` / `If-Modified-Since`; given a 304, nothing is stored or changed for that month. Complete months are never requested again.
+- **AC2 Conditional requests.** Given a stored ETag or Last-Modified, then the request sends `If-None-Match` / `If-Modified-Since`; given a 304, no games are stored and nothing else changes for that month, except that a 304 after the month ended marks it complete (M1-11, owner's decision). Complete months are never requested again.
 - **AC3 Filtering.** Given a month with rapid, blitz, daily and variant games, then only `rules = "chess"` games in the configured time classes are stored.
 - **AC4 Game fields.** Given a stored game, then `my_color` is set by comparing the config username case-insensitively with `white.username` and `black.username`; `base_ms` and `increment_ms` are parsed from `time_control` (`600+5` gives 600000 and 5000) and are null when it can't be parsed; `result` is the PGN result (`1-0`, `0-1` or `1/2-1/2`, the `Game` contract and schema), and `termination` is the PGN `Termination` tag.
 - **AC5 Etiquette.** Every request goes through M1-01's HTTP client (serial, 429 back-off, User-Agent); a test shows a 429 during a month fetch is retried and the run continues.

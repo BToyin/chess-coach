@@ -81,7 +81,7 @@ export interface MonthResult {
   url: string;
   /** `YYYY-MM`, or the URL if it has no month. */
   month: string;
-  /** False on a 304: nothing was stored or changed. */
+  /** False on a 304: no games were stored (a 304 after the month ended only marks it complete). */
   modified: boolean;
   newGames: number;
   /** Games that should have been stored but couldn't be read (see `toGame`). */
@@ -109,6 +109,13 @@ async function syncMonth(options: SyncOptions, url: string, stored: Archive | nu
   const month = archiveMonth(url) ?? url;
   const response = await options.client.get(url, conditionalHeaders(stored));
   if (response.status === 304) {
+    // A 304 after the month ended proves the stored copy is final: mark the month complete
+    // (owner's decision, M1-11). Before the month ends, nothing is stored or changed.
+    const fetchedAt = options.now();
+    if (stored && !stored.isComplete && isMonthComplete(url, fetchedAt)) {
+      saveArchive(options.db, { ...stored, fetchedAt, isComplete: true });
+      return { url, month, modified: false, newGames: 0, unreadable: 0, complete: true };
+    }
     const complete = stored?.isComplete ?? false;
     return { url, month, modified: false, newGames: 0, unreadable: 0, complete };
   }
