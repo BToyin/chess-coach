@@ -39,6 +39,7 @@ export function monthLine(month: MonthResult): string {
   return `${month.month}: ${games(month.newGames)}${unreadable}`;
 }
 
+/** The line for a game whose PGN can't be read; it is tried again next run. */
 export function skippedLine(game: UnreadableGame): string {
   return `Game ${game.gameId} skipped: its PGN can't be read (${game.reason}).`;
 }
