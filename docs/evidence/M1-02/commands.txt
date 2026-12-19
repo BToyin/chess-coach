@@ -1,0 +1,4 @@
+# M1-02: coach sync. A real sync needs chess.com, so sync behaviour (AC1 to AC8) is proved by
+# named tests with an injected fetch in test/acceptance/M1-02/. This transcript shows the
+# documented options and behaviour.
+coach sync --help

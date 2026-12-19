@@ -1,0 +1,124 @@
+/**
+ * `coach sync` (spec 2.1 S2, M1-02): downloads the owner's finished games from the chess.com
+ * public API into the database, politely and incrementally.
+ */
+
+import { homedir } from "node:os";
+import type { Command } from "commander";
+import { configPath, loadConfig } from "../../config/index.ts";
+import { CoachError } from "../../core/index.ts";
+import { type MonthResult, type SyncResult, syncArchives } from "../../data/chesscom/archives.ts";
+import { ChessComClient } from "../../data/chesscom/http.ts";
+import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
+
+export interface SyncCommandOptions {
+  verbose?: boolean;
+}
+
+export interface SyncDeps {
+  home: string;
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  out: (line: string) => void;
+  err: (line: string) => void;
+}
+
+function games(n: number): string {
+  return `${n} new game${n === 1 ? "" : "s"}`;
+}
+
+export function monthLine(month: MonthResult): string {
+  if (!month.modified) return `${month.month}: unchanged`;
+  const unreadable =
+    month.unreadable > 0
+      ? ` (${month.unreadable} unreadable game${month.unreadable === 1 ? "" : "s"} skipped)`
+      : "";
+  return `${month.month}: ${games(month.newGames)}${unreadable}`;
+}
+
+/** Wraps `fetch` so each HTTP request the client sends is logged, with its status. */
+function loggingFetch(base: typeof fetch, log: (line: string) => void): typeof fetch {
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    const headers = Object.keys(init?.headers ?? {}).filter((h) => h.startsWith("If-"));
+    const line = `GET ${String(input)}${headers.length ? ` (${headers.join(", ")})` : ""}`;
+    try {
+      const response = await base(input, init);
+      log(`${line} -> ${response.status}`);
+      return response;
+    } catch (error) {
+      log(`${line} -> failed`);
+      throw error;
+    }
+  }) as typeof fetch;
+}
+
+/**
+ * Runs `coach sync`, printing a line per month fetched and the total.
+ *
+ * @throws a `CoachError` for config, chess.com or database errors; months printed before
+ *   the error are stored.
+ */
+export async function runSync(options: SyncCommandOptions, deps: SyncDeps): Promise<SyncResult> {
+  const config = loadConfig(configPath(deps.home));
+  const baseFetch = deps.fetch ?? globalThis.fetch;
+  const client = new ChessComClient({
+    fetch: options.verbose ? loggingFetch(baseFetch, deps.err) : baseFetch,
+    ...(deps.sleep ? { sleep: deps.sleep } : {}),
+    userAgentContact: config.userAgentContact,
+  });
+  const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
+  try {
+    const result = await syncArchives({
+      db,
+      client,
+      config,
+      now: deps.now ?? Date.now,
+      onMonth: (month) => deps.out(monthLine(month)),
+    });
+    const skipped = result.completeSkipped;
+    const note =
+      skipped > 0 ? ` (${skipped} complete month${skipped === 1 ? "" : "s"} skipped)` : "";
+    deps.out(`Total: ${games(result.newGames)}${note}.`);
+    return result;
+  } finally {
+    db.close();
+  }
+}
+
+/** Runs `coach sync` and prints any error with its fix. Returns the exit code. */
+export async function syncCommand(options: SyncCommandOptions, deps: SyncDeps): Promise<number> {
+  try {
+    await runSync(options, deps);
+    return 0;
+  } catch (error) {
+    if (!(error instanceof CoachError)) throw error;
+    deps.err(`Error: ${error.message}`);
+    deps.err(`Fix: ${error.fix}`);
+    return 1;
+  }
+}
+
+export function configure(command: Command): void {
+  command
+    .option("-v, --verbose", "log each HTTP request and its status")
+    .addHelpText(
+      "after",
+      `
+Downloads your finished games from the chess.com public API. Only standard chess games in
+the time classes listed in ~/.chess-coach/config.json are stored (rapid by default).
+
+Each run asks only for months that are not complete, with conditional requests, so
+unchanged months cost one small request and complete months none. Requests go one at a
+time, and a "too many requests" answer is retried after a pause. Prints how many new games
+were stored per month and in total. If chess.com can't be reached, games already stored
+are kept; run the command again later.`,
+    )
+    .action(async (options: SyncCommandOptions) => {
+      process.exitCode = await syncCommand(options, {
+        home: homedir(),
+        out: (line) => process.stdout.write(`${line}\n`),
+        err: (line) => process.stderr.write(`${line}\n`),
+      });
+    });
+}
