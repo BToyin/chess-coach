@@ -1,5 +1,5 @@
 {
-  "rules": "Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV 3 before / 1 after): drop >= 15; allowed mate in <= 3; missed mate in <= 2. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not a forced mate for the opponent of any length' (owner's decision, spec 15); rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.",
+  "rules": "Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV 3 before / 1 after): drop >= 15; allowed mate in <= 3; missed mate in <= 2. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not a forced mate for the opponent of any length' (owner's decision, spec D20); rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.",
   "games": [
     {
       "game": "missed-rook-skewer",
