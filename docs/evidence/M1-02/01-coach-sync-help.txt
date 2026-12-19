@@ -1,5 +1,5 @@
 $ coach sync --help
-# commit: be267793b71fcd0ca3143e5e3ea762e7a8224dda
+# commit: ad00b14f5d2cb13d32873c2eb045fdd9cb438203
 # exit code: 0
 
 Usage: coach sync [options]
@@ -18,3 +18,8 @@ unchanged months cost one small request and complete months none. Requests go on
 time, and a "too many requests" answer is retried after a pause. Prints how many new games
 were stored per month and in total. If chess.com can't be reached, games already stored
 are kept; run the command again later.
+
+Each stored game's moves are then saved with their positions and clock times (and the
+time you spent on each of your moves), ready for "coach analyze". This also covers games
+stored by an earlier run that have no moves saved yet. A game whose PGN can't be read is
+reported by its id and skipped; the rest are saved, and it is tried again next run.
