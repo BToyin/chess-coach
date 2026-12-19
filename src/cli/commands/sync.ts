@@ -1,6 +1,7 @@
 /**
  * `coach sync` (spec 2.1 S2, M1-02): downloads the owner's finished games from the chess.com
- * public API into the database, politely and incrementally.
+ * public API into the database, politely and incrementally, then stores each game's moves
+ * as `plies` (M1-03).
  */
 
 import { homedir } from "node:os";
@@ -9,6 +10,7 @@ import { configPath, loadConfig } from "../../config/index.ts";
 import { CoachError } from "../../core/index.ts";
 import { type MonthResult, type SyncResult, syncArchives } from "../../data/chesscom/archives.ts";
 import { ChessComClient } from "../../data/chesscom/http.ts";
+import { type IngestResult, ingestPending, type UnreadableGame } from "../../data/ingest/ingest.ts";
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
 
 export interface SyncCommandOptions {
@@ -37,6 +39,10 @@ export function monthLine(month: MonthResult): string {
   return `${month.month}: ${games(month.newGames)}${unreadable}`;
 }
 
+export function skippedLine(game: UnreadableGame): string {
+  return `Game ${game.gameId} skipped: its PGN can't be read (${game.reason}).`;
+}
+
 /** Wraps `fetch` so each HTTP request the client sends is logged, with its status. */
 function loggingFetch(base: typeof fetch, log: (line: string) => void): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
@@ -59,7 +65,10 @@ function loggingFetch(base: typeof fetch, log: (line: string) => void): typeof f
  * @throws a `CoachError` for config, chess.com or database errors; months printed before
  *   the error are stored.
  */
-export async function runSync(options: SyncCommandOptions, deps: SyncDeps): Promise<SyncResult> {
+export async function runSync(
+  options: SyncCommandOptions,
+  deps: SyncDeps,
+): Promise<SyncResult & { ingest: IngestResult }> {
   const config = loadConfig(configPath(deps.home));
   const baseFetch = deps.fetch ?? globalThis.fetch;
   const client = new ChessComClient({
@@ -69,18 +78,26 @@ export async function runSync(options: SyncCommandOptions, deps: SyncDeps): Prom
   });
   const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
   try {
-    const result = await syncArchives({
-      db,
-      client,
-      config,
-      now: deps.now ?? Date.now,
-      onMonth: (month) => deps.out(monthLine(month)),
-    });
+    let result: SyncResult;
+    let ingest: IngestResult;
+    try {
+      result = await syncArchives({
+        db,
+        client,
+        config,
+        now: deps.now ?? Date.now,
+        onMonth: (month) => deps.out(monthLine(month)),
+      });
+    } finally {
+      // Every stored game without plies, also when the sync stopped part-way (M1-03 AC6).
+      ingest = ingestPending(db);
+      for (const game of ingest.unreadable) deps.out(skippedLine(game));
+    }
     const skipped = result.completeSkipped;
     const note =
       skipped > 0 ? ` (${skipped} complete month${skipped === 1 ? "" : "s"} skipped)` : "";
     deps.out(`Total: ${games(result.newGames)}${note}.`);
-    return result;
+    return { ...result, ingest };
   } finally {
     db.close();
   }
@@ -112,7 +129,12 @@ Each run asks only for months that are not complete, with conditional requests, 
 unchanged months cost one small request and complete months none. Requests go one at a
 time, and a "too many requests" answer is retried after a pause. Prints how many new games
 were stored per month and in total. If chess.com can't be reached, games already stored
-are kept; run the command again later.`,
+are kept; run the command again later.
+
+Each stored game's moves are then saved with their positions and clock times (and the
+time you spent on each of your moves), ready for "coach analyze". This also covers games
+stored by an earlier run that have no moves saved yet. A game whose PGN can't be read is
+reported by its id and skipped; the rest are saved, and it is tried again next run.`,
     )
     .action(async (options: SyncCommandOptions) => {
       process.exitCode = await syncCommand(options, {

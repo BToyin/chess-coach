@@ -1,0 +1,4 @@
+# M1-03: PGN ingest. Ingest runs inside `coach sync`, which needs chess.com, so the ingest
+# behaviour (AC1 to AC6) is proved by named tests in test/acceptance/M1-03/. This transcript
+# shows that `coach sync --help` documents the ingest.
+coach sync --help
