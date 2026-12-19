@@ -2,6 +2,7 @@
   "name": "rapid-05",
   "description": "Real rapid game (10+0), Me as white, lost by checkmate.",
   "myColor": "white",
+  "endTime": 1767700800000,
   "pgn": "[White \"Me\"]\n[Black \"Opponent\"]\n[Result \"0-1\"]\n[TimeControl \"600\"]\n[Termination \"Opponent won by checkmate\"]\n\n1. e4 {[%clk 0:09:59.7]} 1... e6 {[%clk 0:09:58.5]} 2. Nf3 {[%clk 0:09:57.8]} 2... a6 {[%clk 0:09:56.3]} 3. Bc4 {[%clk 0:09:49.2]} 3... b5 {[%clk 0:09:53.1]} 4. Bb3 {[%clk 0:09:44.1]} 4... Bb7 {[%clk 0:09:52.3]} 5. Nc3 {[%clk 0:09:26.2]} 5... h6 {[%clk 0:09:50.6]} 6. d4 {[%clk 0:09:12.7]} 6... Qe7 {[%clk 0:09:46.8]} 7. O-O {[%clk 0:08:59.5]} 7... g5 {[%clk 0:09:42.2]} 8. Re1 {[%clk 0:08:41.4]} 8... d6 {[%clk 0:09:35.5]} 9. d5 {[%clk 0:08:35.5]} 9... e5 {[%clk 0:09:32.7]} 10. Bd2 {[%clk 0:07:58.5]} 10... g4 {[%clk 0:09:29.3]} 11. Nd4 {[%clk 0:07:23.2]} 11... exd4 {[%clk 0:09:25.4]} 12. Ne2 {[%clk 0:07:04.6]} 12... Bg7 {[%clk 0:09:10.2]} 13. Nf4 {[%clk 0:06:43]} 13... Be5 {[%clk 0:09:03.5]} 14. Qxg4 {[%clk 0:06:26.7]} 14... Nd7 {[%clk 0:08:42.5]} 15. Ba5 {[%clk 0:06:09.9]} 15... Ngf6 {[%clk 0:08:38.5]} 16. Bxc7 {[%clk 0:05:47.3]} 16... Nxg4 {[%clk 0:08:36.4]} 17. c3 {[%clk 0:05:12.9]} 17... Bxf4 {[%clk 0:08:30.9]} 18. e5 {[%clk 0:05:06.2]} 18... Bxe5 {[%clk 0:08:28.4]} 19. f4 {[%clk 0:04:49.4]} 19... Qh4 {[%clk 0:08:22.4]} 20. h3 {[%clk 0:04:27.3]} 20... Qf2+ {[%clk 0:08:06.9]} 21. Kh1 {[%clk 0:04:22.9]} 21... Ne3 {[%clk 0:08:01.2]} 22. fxe5 {[%clk 0:04:07.6]} 22... Qxg2# {[%clk 0:07:56.8]} 0-1\n",
   "plies": [
     {
@@ -129,7 +130,7 @@
       "fenAfter": "rn2kbnr/1bppqpp1/p3p2p/1p6/3PP3/1BN2N2/PPP2PPP/R1BQ1RK1 b kq - 2 7",
       "fenKeyBefore": "rn2kbnr/1bppqpp1/p3p2p/1p6/3PP3/1BN2N2/PPP2PPP/R1BQK2R w KQkq -",
       "san": "O-O",
-      "uci": "e1h1",
+      "uci": "e1g1",
       "side": "white",
       "clockMsAfter": 539500,
       "clockKnown": true

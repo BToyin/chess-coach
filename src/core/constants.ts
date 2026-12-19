@@ -61,7 +61,7 @@ export const MISTAKE_DROP = 10;
 export const ALLOWED_MATE_MAX = 3;
 /** Missing your own mate in at most this many moves is a blunder. */
 export const MISSED_MATE_MAX = 2;
-/** Whether rule 3 (missed mate) counts. */
+/** Whether rule 3 (missed mate) counts. Overridable in config as `countMissedMate`. */
 export const COUNT_MISSED_MATE = true;
 
 // ── Classification (spec 6.3) ───────────────────────────────────────────────
@@ -200,6 +200,27 @@ export const LLM_CONCURRENCY = 4;
 /** Explanations generated during `analyze` for this many top blunders per game. */
 export const EXPLAIN_TOP_PER_GAME = 3;
 
+// ── chess.com etiquette (spec 12) ───────────────────────────────────────────
+
+/** Pause between two chess.com requests; requests are always serial. */
+export const CHESSCOM_REQUEST_DELAY_MS = 500;
+/** First wait after a 429 when chess.com sends no Retry-After; doubled on each retry. */
+export const CHESSCOM_BACKOFF_FIRST_MS = 5_000;
+/** Retries after a 429 before giving up with the rate-limit error. */
+export const CHESSCOM_MAX_RETRIES = 4;
+/** Per-request timeout for chess.com. */
+export const CHESSCOM_TIMEOUT_MS = 30_000;
+
+// ── Engine process (spec 6.1, 12) ───────────────────────────────────────────
+
+/**
+ * How long one engine request may run before the engine counts as hung and is restarted.
+ * A pass-2 search (3M nodes, MultiPV 3) takes a few seconds; this leaves a wide margin.
+ */
+export const ENGINE_REQUEST_TIMEOUT_MS = 60_000;
+/** How long the engine may take to answer `uci` and `isready` at start-up. */
+export const ENGINE_STARTUP_TIMEOUT_MS = 10_000;
+
 // ── Config defaults (spec 2.1, D18) ─────────────────────────────────────────
 
 /** Rapid only by default. */
@@ -209,6 +230,8 @@ export const DEFAULT_TIME_CLASSES: readonly TimeClass[] = ["rapid"];
 export const DEFAULT_THRESHOLDS = {
   BLUNDER_DROP,
   MISTAKE_DROP,
+  ALLOWED_MATE_MAX,
+  MISSED_MATE_MAX,
   PASS1_NODES,
   PASS2_NODES,
   PASS2_MARGIN,

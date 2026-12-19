@@ -1,5 +1,0 @@
-$ coach report
-# commit: 344769dc82cee2aebd811e02d02a8c7875f977f3
-# exit code: 2
-
-Not built yet: M1-07

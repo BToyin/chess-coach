@@ -2,6 +2,7 @@
   "name": "rapid-06",
   "description": "Real rapid game (10+0), Me as white, won - game abandoned.",
   "myColor": "white",
+  "endTime": 1767787200000,
   "pgn": "[White \"Me\"]\n[Black \"Opponent\"]\n[Result \"1-0\"]\n[TimeControl \"600\"]\n[Termination \"Me won - game abandoned\"]\n\n1. e4 {[%clk 0:09:59]} 1... e5 {[%clk 0:09:59.8]} 2. Nf3 {[%clk 0:09:58.1]} 2... Bc5 {[%clk 0:09:59.6]} 3. Bc4 {[%clk 0:09:57.4]} 3... Nc6 {[%clk 0:09:59.4]} 4. c3 {[%clk 0:09:48.7]} 4... d6 {[%clk 0:09:56.1]} 5. d4 {[%clk 0:09:44.1]} 5... exd4 {[%clk 0:09:54.6]} 6. cxd4 {[%clk 0:09:23]} 6... Bb4+ {[%clk 0:09:51]} 7. Nc3 {[%clk 0:09:12.9]} 7... Qf6 {[%clk 0:09:39.7]} 8. O-O {[%clk 0:08:59.7]} 8... Bg4 {[%clk 0:09:36.7]} 9. a3 {[%clk 0:08:23.6]} 9... Bxf3 {[%clk 0:09:31.8]} 10. Qxf3 {[%clk 0:08:15.6]} 10... Bxc3 {[%clk 0:09:24.7]} 11. bxc3 {[%clk 0:08:06.2]} 11... Qxf3 {[%clk 0:09:22]} 12. gxf3 {[%clk 0:08:02.4]} 12... Nf6 {[%clk 0:09:20.8]} 13. Bg5 {[%clk 0:07:31.3]} 1-0\n",
   "plies": [
     {
@@ -149,7 +150,7 @@
       "fenAfter": "r1b1k1nr/ppp2ppp/2np1q2/8/1bBPP3/2N2N2/PP3PPP/R1BQ1RK1 b kq - 4 8",
       "fenKeyBefore": "r1b1k1nr/ppp2ppp/2np1q2/8/1bBPP3/2N2N2/PP3PPP/R1BQK2R w KQkq -",
       "san": "O-O",
-      "uci": "e1h1",
+      "uci": "e1g1",
       "side": "white",
       "clockMsAfter": 539700,
       "clockKnown": true

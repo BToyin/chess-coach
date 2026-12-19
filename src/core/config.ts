@@ -35,4 +35,6 @@ export interface Config {
   userAgentContact?: string;
   /** Overrides for the defaults in `constants.ts` (spec 6). */
   thresholds?: Partial<Thresholds>;
+  /** Override for `COUNT_MISSED_MATE` (spec 6.2 rule 3). */
+  countMissedMate?: boolean;
 }

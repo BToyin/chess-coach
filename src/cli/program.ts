@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Command } from "commander";
 
 /** A CLI command that exists in the help text but is not built yet. */
@@ -8,7 +11,18 @@ export interface StubCommand {
   task: string | null;
 }
 
+/**
+ * A built command lives in `src/cli/commands/<name>.ts` (M1-00) and exports `configure`, which
+ * adds its options, help and action to the command the program has already named and
+ * described. Each task adds only its own file, so parallel lanes never edit a shared one.
+ */
+export interface CommandModule {
+  configure(command: Command): void;
+}
+
 export const STUB_EXIT_CODE = 2;
+
+export const COMMANDS_DIR = fileURLToPath(new URL("./commands/", import.meta.url));
 
 export const STUB_COMMANDS: readonly StubCommand[] = [
   { name: "init", description: "Set up local config and the database", task: "M1-01" },
@@ -28,16 +42,30 @@ export function stubMessage(stub: StubCommand): string {
     : `Not built yet: ${stub.task}`;
 }
 
-export function buildProgram(): Command {
+/** The module file for a command, or null if it is still a stub. */
+export function commandModulePath(name: string, commandsDir = COMMANDS_DIR): string | null {
+  const path = join(commandsDir, `${name}.ts`);
+  return existsSync(path) ? path : null;
+}
+
+export async function buildProgram(commandsDir = COMMANDS_DIR): Promise<Command> {
   const program = new Command()
     .name("coach")
     .description("A personal chess coach that helps you stop blundering.")
     .showHelpAfterError();
 
   for (const stub of STUB_COMMANDS) {
-    program
-      .command(stub.name)
-      .description(stub.description)
+    const command = program.command(stub.name).description(stub.description);
+    const modulePath = commandModulePath(stub.name, commandsDir);
+    if (modulePath) {
+      const module = (await import(pathToFileURL(modulePath).href)) as Partial<CommandModule>;
+      if (typeof module.configure !== "function") {
+        throw new Error(`${modulePath} must export a configure(command) function (M1-00)`);
+      }
+      module.configure(command);
+      continue;
+    }
+    command
       .allowUnknownOption()
       .allowExcessArguments()
       .action(() => {

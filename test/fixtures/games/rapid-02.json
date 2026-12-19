@@ -2,6 +2,7 @@
   "name": "rapid-02",
   "description": "Real rapid game (10+0), Me as black, won by checkmate.",
   "myColor": "black",
+  "endTime": 1767441600000,
   "pgn": "[White \"Opponent\"]\n[Black \"Me\"]\n[Result \"0-1\"]\n[TimeControl \"600\"]\n[Termination \"Me won by checkmate\"]\n\n1. e3 {[%clk 0:09:58.9]} 1... d6 {[%clk 0:09:59.5]} 2. d4 {[%clk 0:09:58.2]} 2... Nf6 {[%clk 0:09:58.9]} 3. Bd3 {[%clk 0:09:55.5]} 3... g6 {[%clk 0:09:56.8]} 4. Ne2 {[%clk 0:09:54.7]} 4... Bg7 {[%clk 0:09:55.5]} 5. O-O {[%clk 0:09:54.2]} 5... O-O {[%clk 0:09:54.4]} 6. Re1 {[%clk 0:09:53.6]} 6... Bg4 {[%clk 0:09:51.3]} 7. c4 {[%clk 0:09:51.6]} 7... e5 {[%clk 0:09:39.9]} 8. h3 {[%clk 0:09:42.4]} 8... Bxe2 {[%clk 0:09:14.8]} 9. Bxe2 {[%clk 0:09:39.6]} 9... Nc6 {[%clk 0:08:52.8]} 10. dxe5 {[%clk 0:09:35.9]} 10... dxe5 {[%clk 0:08:45]} 11. Qb3 {[%clk 0:09:27.1]} 11... b6 {[%clk 0:08:01.5]} 12. Rd1 {[%clk 0:09:26]} 12... Qe7 {[%clk 0:07:46.1]} 13. Nc3 {[%clk 0:09:19.4]} 13... Rad8 {[%clk 0:07:16.9]} 14. Rxd8 {[%clk 0:09:17.3]} 14... Rxd8 {[%clk 0:07:12.8]} 15. Nb5 {[%clk 0:09:07.3]} 15... Ne4 {[%clk 0:06:44.6]} 16. Bf3 {[%clk 0:08:56.3]} 16... Na5 {[%clk 0:06:13.3]} 17. Qa4 {[%clk 0:08:36.9]} 17... Nc5 {[%clk 0:05:51.1]} 18. Qc2 {[%clk 0:08:28.3]} 18... e4 {[%clk 0:05:28.7]} 19. Bg4 {[%clk 0:08:20.1]} 19... c6 {[%clk 0:04:37.4]} 20. Nc3 {[%clk 0:08:00.2]} 20... Nxc4 {[%clk 0:04:25.8]} 21. b4 {[%clk 0:07:48]} 21... Nd3 {[%clk 0:03:51.9]} 22. Ne2 {[%clk 0:06:50.9]} 22... Bxa1 {[%clk 0:03:47.6]} 23. Qxc4 {[%clk 0:06:49]} 23... Qxb4 {[%clk 0:03:20.6]} 24. Qxc6 {[%clk 0:06:34.6]} 24... f5 {[%clk 0:02:57.6]} 25. Qe6+ {[%clk 0:06:17.1]} 25... Kh8 {[%clk 0:02:50.4]} 26. Qf6+ {[%clk 0:06:13.9]} 26... Bxf6 {[%clk 0:02:48.7]} 27. Nd4 {[%clk 0:06:11.2]} 27... fxg4 {[%clk 0:02:42.9]} 28. Ne6 {[%clk 0:06:09.7]} 28... Re8 {[%clk 0:02:30.8]} 29. Nc7 {[%clk 0:06:07.2]} 29... Nxc1 {[%clk 0:02:27.4]} 30. Nxe8 {[%clk 0:06:04.9]} 30... Qe1+ {[%clk 0:02:18.7]} 31. Kh2 {[%clk 0:06:03.1]} 31... Ne2 {[%clk 0:02:13.4]} 32. hxg4 {[%clk 0:05:22.2]} 32... Be5+ {[%clk 0:01:52.3]} 33. Kh3 {[%clk 0:05:12]} 33... Qxf2 {[%clk 0:01:40.4]} 34. a4 {[%clk 0:04:55.4]} 34... Qg3# {[%clk 0:01:36.1]} 0-1\n",
   "plies": [
     {
@@ -89,7 +90,7 @@
       "fenAfter": "rnbqk2r/ppp1ppbp/3p1np1/8/3P4/3BP3/PPP1NPPP/RNBQ1RK1 b kq - 3 5",
       "fenKeyBefore": "rnbqk2r/ppp1ppbp/3p1np1/8/3P4/3BP3/PPP1NPPP/RNBQK2R w KQkq -",
       "san": "O-O",
-      "uci": "e1h1",
+      "uci": "e1g1",
       "side": "white",
       "clockMsAfter": 594200,
       "clockKnown": true
@@ -99,7 +100,7 @@
       "fenAfter": "rnbq1rk1/ppp1ppbp/3p1np1/8/3P4/3BP3/PPP1NPPP/RNBQ1RK1 w - - 4 6",
       "fenKeyBefore": "rnbqk2r/ppp1ppbp/3p1np1/8/3P4/3BP3/PPP1NPPP/RNBQ1RK1 b kq -",
       "san": "O-O",
-      "uci": "e8h8",
+      "uci": "e8g8",
       "side": "black",
       "clockMsAfter": 594400,
       "clockKnown": true

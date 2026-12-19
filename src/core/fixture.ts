@@ -1,6 +1,6 @@
 /** The fixture format shared by M0-04 (schema tests) and M0-05 (game fixtures). */
 
-import type { Color } from "./chess.ts";
+import type { Color, EpochMs } from "./chess.ts";
 import type { Ply } from "./game.ts";
 
 /** One ply in a fixture: the `plies` columns a PGN alone determines. */
@@ -20,6 +20,11 @@ export interface FixtureGame {
   description: string;
   /** The colour `Me` played. */
   myColor: Color;
+  /**
+   * A dummy `games.end_time` (M1-00 AC9), so "the last game" is well defined in tests and
+   * evidence. Fixed values, not the real dates. Absent means 0.
+   */
+  endTime?: EpochMs | undefined;
   pgn: string;
   /** In order, ply 1 first. */
   plies: FixturePly[];

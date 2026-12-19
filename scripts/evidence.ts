@@ -10,6 +10,11 @@
  * A `coach` command on PATH runs the CLI from source, so commands are written as the owner
  * types them (`coach report --last`). In commands.txt, blank lines and lines starting with
  * `#` are skipped.
+ *
+ * The home also holds a valid `config.json` (M1-00 AC5) for the fixture player `Me`, whose
+ * engine is `bin/stockfish`: a shim that runs the replay engine (M1-04) over the recorded
+ * Stockfish output in `test/fixtures/engine/` (M1-08). So `coach analyze` runs end to end
+ * through the real UCI client without Stockfish or network.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -25,11 +30,31 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { type Config, DEFAULT_TIME_CLASSES } from "../src/core/index.ts";
 import { migrate, openDatabase } from "../src/db/index.ts";
 import { loadFixtures } from "../test/helpers/load-fixtures.ts";
 
 export const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const GAMES = join(ROOT, "test/fixtures/games");
+const REPLAY_ENGINE = join(ROOT, "test/tools/replay-engine.ts");
+const RECORDINGS = join(ROOT, "test/fixtures/engine");
+
+/** The fixture home's config (`Config`, spec 5): the fixture player, rapid, no LLM. */
+export function fixtureConfig(home: string): Config {
+  return {
+    username: "Me",
+    timeClasses: [...DEFAULT_TIME_CLASSES],
+    engine: { path: join(home, "bin", "stockfish") },
+    dbPath: join(home, ".chess-coach", "coach.db"),
+    llm: { enabled: false, model: "", effort: "", pricing: { inputPerMTok: 0, outputPerMTok: 0 } },
+  };
+}
+
+function writeShim(path: string, script: string, args: readonly string[]): void {
+  const quoted = [script, ...args].map((a) => `"${a}"`).join(" ");
+  writeFileSync(path, `#!/bin/sh\nexec "${process.execPath}" ${quoted} "$@"\n`);
+  chmodSync(path, 0o755);
+}
 
 export interface Transcript {
   /** File name, e.g. "01-pnpm-s-coach-help.txt". */
@@ -68,12 +93,12 @@ export function makeFixtureHome(): string {
   const home = mkdtempSync(join(tmpdir(), "coach-evidence-"));
   mkdirSync(join(home, ".chess-coach"));
   mkdirSync(join(home, "bin"));
-  const shim = join(home, "bin", "coach");
+  writeShim(join(home, "bin", "coach"), join(ROOT, "src/cli/index.ts"), []);
+  writeShim(join(home, "bin", "stockfish"), REPLAY_ENGINE, [RECORDINGS]);
   writeFileSync(
-    shim,
-    `#!/bin/sh\nexec "${process.execPath}" "${join(ROOT, "src/cli/index.ts")}" "$@"\n`,
+    join(home, ".chess-coach", "config.json"),
+    `${JSON.stringify(fixtureConfig(home), null, 2)}\n`,
   );
-  chmodSync(shim, 0o755);
   const db = openDatabase(join(home, ".chess-coach", "coach.db"));
   try {
     migrate(db);

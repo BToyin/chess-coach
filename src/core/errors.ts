@@ -5,10 +5,13 @@
 
 export type CoachErrorCode =
   | "CONFIG_INVALID"
+  | "CONFIG_MISSING"
   | "ENGINE_NOT_FOUND"
   | "ENGINE_TIMEOUT"
+  | "ENGINE_CRASHED"
   | "CHESSCOM_NOT_FOUND"
   | "CHESSCOM_RATE_LIMITED"
+  | "CHESSCOM_UNAVAILABLE"
   | "DB_MIGRATION_FAILED";
 
 export class CoachError extends Error {
@@ -109,5 +112,45 @@ export class MigrationFailedError extends CoachError {
       options,
     );
     this.migration = migration;
+  }
+}
+
+export class ConfigMissingError extends CoachError {
+  /** Where the config was looked for. */
+  readonly path: string;
+
+  constructor(path: string, options?: ErrorOptions) {
+    super("CONFIG_MISSING", `No config file at ${path}`, 'Run "coach init" to create it.', options);
+    this.path = path;
+  }
+}
+
+export class EngineCrashedError extends CoachError {
+  /** The engine's exit code, or null if it was killed by a signal. */
+  readonly exitCode: number | null;
+
+  constructor(exitCode: number | null, options?: ErrorOptions) {
+    super(
+      "ENGINE_CRASHED",
+      `Stockfish exited unexpectedly${exitCode === null ? "" : ` with code ${exitCode}`}`,
+      "Run the command again; it resumes where it stopped. If it keeps happening, check engine.path in ~/.chess-coach/config.json points at a working Stockfish.",
+      options,
+    );
+    this.exitCode = exitCode;
+  }
+}
+
+export class ChessComUnavailableError extends CoachError {
+  /** The HTTP status, or null for a network error. */
+  readonly status: number | null;
+
+  constructor(status: number | null, options?: ErrorOptions) {
+    super(
+      "CHESSCOM_UNAVAILABLE",
+      status === null ? "Could not reach chess.com" : `chess.com answered with HTTP ${status}`,
+      "Check your internet connection and run the command again later; games already downloaded are kept.",
+      options,
+    );
+    this.status = status;
   }
 }
