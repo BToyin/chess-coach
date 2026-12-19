@@ -1,0 +1,5 @@
+$ coach init --username Me
+# commit: c723a429609b7a19207c3f157231bff4ee08d720
+# exit code: 2
+
+A config already exists at ~/.chess-coach/config.json. Run "coach init --force" to overwrite it.
