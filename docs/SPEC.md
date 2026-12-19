@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.2, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.3, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -252,7 +252,7 @@ All thresholds live in `src/core/constants.ts` and can be overridden in config. 
 A user move is a **blunder** if any of these holds (pass-2 numbers):
 
 1. `drop ≥ BLUNDER_DROP` (default **15** win-percentage points). Because the curve flattens at both ends, moves in already lost or still clearly winning positions are mostly not flagged, which is what we want.
-2. **Allowed mate:** after the move, the opponent has mate in at most 3, and before the move they did not.
+2. **Allowed mate:** after the move, the opponent has mate in at most 3, and before the move they had no forced mate of any length (owner's decision, D20).
 3. **Missed mate:** before the move the user had mate in at most 2, and the move played does not keep a forced mate. This counts even when the drop is small, because failing to finish won games matters at this level. Config flag `COUNT_MISSED_MATE`, default on.
 
 Moves with `10 ≤ drop < 15` are stored as **mistakes** in `move_evals`. They are not drilled and not counted in KPIs, but may be shown in reports.
@@ -904,6 +904,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D17 | Explanation templates built in M3, before the LLM | Templates with the LLM in M4 | The drill has explanations even if S11 is cut |
 | D18 | Rapid games only by default | Rapid and blitz | Rapid is the habit being coached; blitz can be added in config |
 | D19 | Public repository with anonymised fixtures and a CI privacy test | Private repository (needs GitHub Pro for branch protection) | Branch protection is free on public repositories; anonymising keeps opponents' names out of a second public place |
+| D20 | Rule 2 (allowed mate) does not fire when the opponent already had a forced mate of any length before the move (M1-08) | Only a mate in at most 3 before the move blocks rule 2 | A move from an already lost position (0% to 0%) teaches nothing; the owner chose this reading |
 
 ---
 
@@ -934,6 +935,10 @@ Each question has an **assumed default**, used if the owner does not answer befo
 ---
 
 ## 16. Changelog
+
+**v1.2.3** (M1-08)
+
+- **Rule 2 reading** (section 6.2, D20): "before the move they did not" means the opponent had no forced mate of any length before the move. Owner's decision in the M1-08 PR; M1-06 builds the detector to it.
 
 **v1.2.2** (M1 plan)
 
