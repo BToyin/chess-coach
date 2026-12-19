@@ -1,13 +1,25 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { STUB_COMMANDS, STUB_EXIT_CODE, stubMessage } from "./program.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  buildProgram,
+  commandModulePath,
+  STUB_COMMANDS,
+  STUB_EXIT_CODE,
+  stubMessage,
+} from "./program.ts";
 
 const entry = fileURLToPath(new URL("./index.ts", import.meta.url));
 
 function runCoach(...args: string[]) {
   return spawnSync(process.execPath, [entry, ...args], { encoding: "utf8" });
 }
+
+/** Commands still built as stubs: their behaviour is checked here until a task replaces them. */
+const stubs = STUB_COMMANDS.filter((stub) => commandModulePath(stub.name) === null);
 
 describe("coach CLI", () => {
   it("lists every command in --help", () => {
@@ -32,10 +44,49 @@ describe("coach CLI", () => {
     ]);
   });
 
-  it.each(STUB_COMMANDS)("stub $name says which task builds it and exits 2", (stub) => {
-    const result = runCoach(stub.name);
-    expect(result.status).toBe(STUB_EXIT_CODE);
-    expect(result.stderr.trim()).toBe(stubMessage(stub));
-    if (stub.task !== null) expect(result.stderr).toContain(stub.task);
+  it.runIf(stubs.length > 0).each(stubs)(
+    "stub $name says which task builds it and exits 2",
+    (stub) => {
+      const result = runCoach(stub.name);
+      expect(result.status).toBe(STUB_EXIT_CODE);
+      expect(result.stderr.trim()).toBe(stubMessage(stub));
+      if (stub.task !== null) expect(result.stderr).toContain(stub.task);
+    },
+  );
+});
+
+describe("M1-00 AC1: one file per command", () => {
+  let dir: string | null = null;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    dir = null;
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
+  it("uses a command module in place of its stub", async () => {
+    dir = mkdtempSync(join(tmpdir(), "coach-commands-"));
+    writeFileSync(
+      join(dir, "init.ts"),
+      `export function configure(command) {
+        command.option("--username <name>").action((opts) => { globalThis.__initRan = opts.username; });
+      }\n`,
+    );
+    const program = await buildProgram(dir);
+    await program.parseAsync(["node", "coach", "init", "--username", "Me"]);
+    expect((globalThis as { __initRan?: string }).__initRan).toBe("Me");
+    expect(process.exitCode).toBeUndefined();
+    expect(program.commands.find((c) => c.name() === "init")?.description()).toBe(
+      "Set up local config and the database",
+    );
+  });
+
+  it("keeps the stub when a command has no module", async () => {
+    dir = mkdtempSync(join(tmpdir(), "coach-commands-"));
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const program = await buildProgram(dir);
+    await program.parseAsync(["node", "coach", "init"]);
+    expect(process.exitCode).toBe(STUB_EXIT_CODE);
+    expect(stderr).toHaveBeenCalledWith("Not built yet: M1-01\n");
   });
 });

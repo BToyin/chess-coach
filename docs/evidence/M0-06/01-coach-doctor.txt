@@ -1,0 +1,5 @@
+$ coach doctor
+# commit: 7ac64a525d609a377da6853ce171d5ea0f8ece5f-dirty
+# exit code: 2
+
+Not built yet: no task owns "doctor" (spec section 12).

@@ -1,4 +1,4 @@
 # Demo commands for M0-06, run by `pnpm evidence M0-06` against the fixture database.
-# `coach` runs the CLI from source.
-coach --help
-coach report
+# `coach` runs the CLI from source. M1-00 replaced `coach --help` and the `coach report` stub,
+# whose output M1 tasks change, with a command no M1 task builds (M1-00 AC10).
+coach doctor

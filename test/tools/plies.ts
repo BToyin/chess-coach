@@ -7,16 +7,11 @@ import { makeFen } from "chessops/fen";
 import { parseComment, parsePgn, startingPosition } from "chessops/pgn";
 import { makeSanAndPlay, parseSan } from "chessops/san";
 import { makeUci } from "chessops/util";
+import { fenKey, standardUci } from "../../src/chess/notation.ts";
 import type { Color, FixtureGame, FixturePly } from "../../src/core/index.ts";
 
-/**
- * `fen_key` (spec 5): the first four FEN fields. chessops writes castling rights in KQkq
- * order and writes the en-passant square only when an en-passant capture is legal, which
- * are the two normalisations the spec asks for.
- */
-export function fenKey(fen: string): string {
-  return fen.split(" ").slice(0, 4).join(" ");
-}
+/** Re-exported for callers of the M0-05 tool; the helper now lives in `src/chess/notation.ts` (M1-00). */
+export { fenKey };
 
 export function pliesFromPgn(pgn: string): FixturePly[] {
   const game = parsePgn(pgn)[0];
@@ -34,7 +29,7 @@ export function pliesFromPgn(pgn: string): FixturePly[] {
     const fenBefore = makeFen(pos.toSetup());
     const move = parseSan(pos, node.data.san);
     if (!move) throw new Error(`Illegal move ${node.data.san} at ply ${index + 1}`);
-    const uci = makeUci(move);
+    const uci = standardUci(makeUci(move), fenBefore);
     const san = makeSanAndPlay(pos, move);
     const clock = clocks[index];
     return {

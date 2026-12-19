@@ -3,7 +3,8 @@
  * tables, so engine-lane tests (M1 lane B) can run without the PGN ingest from lane A.
  *
  * It fills only what a fixture determines. Columns that come from chess.com or from lane A's
- * clock rules get fixed values: `id` and `url` are `fixture:<name>`, times are 0, ratings are
+ * clock rules get fixed values: `id` and `url` are `fixture:<name>`, `end_time` is the fixture's
+ * dummy `endTime` (else 0), `fetched_at` is 0, ratings are
  * null, and `time_spent_ms` is null (unknown, spec 6.4).
  */
 
@@ -18,6 +19,7 @@ const fixtureGameSchema = z.object({
   name: z.string().regex(/^[a-z0-9-]+$/),
   description: z.string().min(1),
   myColor: color,
+  endTime: z.number().int().nonnegative().optional(),
   pgn: z.string().min(1),
   plies: z
     .array(
@@ -77,7 +79,7 @@ function toRow(fixture: FixtureGame) {
   return {
     id,
     url: id,
-    end_time: 0,
+    end_time: fixture.endTime ?? 0,
     time_class: timeClassOf(timeControl),
     time_control: timeControl,
     base_ms: baseMs,

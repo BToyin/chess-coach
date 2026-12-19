@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me stop blundering.**
 
 My chess.com rapid rating is about 836. At this level many games are decided by hanging a piece or missing a simple threat, so the coach focuses on that before openings or strategy. Clock management is a big issue for me too: some of my recent losses were tactical misses under time pressure, such as a missed skewer on my rook.
 
-> **Status:** Milestone 0 (foundations) is nearly done: the project setup, shared types, database schema, test games and agent rules exist, but no `coach` command works yet. Milestone 1 builds the first one. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestone 1 is in progress: it builds `coach init`, `sync`, `analyze` and `report --last`, the first commands that work. Milestone 0 (project setup, shared types, database schema, test games, agent rules and merge gates) is done. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 

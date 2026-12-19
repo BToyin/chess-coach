@@ -2,6 +2,7 @@
   "name": "rapid-01",
   "description": "Real rapid game (10+0), Me as white, won by resignation.",
   "myColor": "white",
+  "endTime": 1767355200000,
   "pgn": "[White \"Me\"]\n[Black \"Opponent\"]\n[Result \"1-0\"]\n[TimeControl \"600\"]\n[Termination \"Me won by resignation\"]\n\n1. e4 {[%clk 0:09:58.5]} 1... e5 {[%clk 0:09:58.7]} 2. Nf3 {[%clk 0:09:56.8]} 2... Nc6 {[%clk 0:09:57.6]} 3. Bc4 {[%clk 0:09:55]} 3... Bc5 {[%clk 0:09:51.2]} 4. c3 {[%clk 0:09:50.5]} 4... d6 {[%clk 0:09:44.1]} 5. d4 {[%clk 0:09:48.2]} 5... exd4 {[%clk 0:09:41.2]} 6. cxd4 {[%clk 0:09:43.7]} 6... Bb4+ {[%clk 0:09:39.7]} 7. Nc3 {[%clk 0:09:39.9]} 7... Bg4 {[%clk 0:09:35.2]} 8. d5 {[%clk 0:09:24.1]} 8... Ne5 {[%clk 0:09:12.7]} 9. Bb5+ {[%clk 0:09:11.7]} 9... c6 {[%clk 0:08:38.2]} 10. dxc6 {[%clk 0:09:06.4]} 10... bxc6 {[%clk 0:08:34.4]} 11. Ba4 {[%clk 0:09:03.6]} 11... Nd3+ {[%clk 0:08:04.7]} 12. Qxd3 {[%clk 0:08:54]} 12... Bxf3 {[%clk 0:07:53.7]} 13. Qxf3 {[%clk 0:08:43.8]} 13... Rc8 {[%clk 0:07:34.3]} 14. O-O {[%clk 0:08:36.1]} 14... Nf6 {[%clk 0:07:31.9]} 15. Bg5 {[%clk 0:08:29]} 15... O-O {[%clk 0:07:27.6]} 16. Bxf6 {[%clk 0:08:12]} 16... Qxf6 {[%clk 0:07:14.7]} 17. Qxf6 {[%clk 0:08:07.6]} 17... gxf6 {[%clk 0:07:12.5]} 18. Rad1 {[%clk 0:07:57.2]} 18... Bxc3 {[%clk 0:07:01.4]} 19. bxc3 {[%clk 0:07:53]} 19... Rfe8 {[%clk 0:06:55.7]} 20. Rxd6 {[%clk 0:07:42.6]} 20... Rxe4 {[%clk 0:06:44.7]} 1-0\n",
   "plies": [
     {
@@ -269,7 +270,7 @@
       "fenAfter": "2rqk1nr/p4ppp/2pp4/8/Bb2P3/2N2Q2/PP3PPP/R1B2RK1 b k - 2 14",
       "fenKeyBefore": "2rqk1nr/p4ppp/2pp4/8/Bb2P3/2N2Q2/PP3PPP/R1B1K2R w KQk -",
       "san": "O-O",
-      "uci": "e1h1",
+      "uci": "e1g1",
       "side": "white",
       "clockMsAfter": 516100,
       "clockKnown": true
@@ -299,7 +300,7 @@
       "fenAfter": "2rq1rk1/p4ppp/2pp1n2/6B1/Bb2P3/2N2Q2/PP3PPP/R4RK1 w - - 5 16",
       "fenKeyBefore": "2rqk2r/p4ppp/2pp1n2/6B1/Bb2P3/2N2Q2/PP3PPP/R4RK1 b k -",
       "san": "O-O",
-      "uci": "e8h8",
+      "uci": "e8g8",
       "side": "black",
       "clockMsAfter": 447600,
       "clockKnown": true

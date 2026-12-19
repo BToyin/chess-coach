@@ -119,6 +119,7 @@ The README proposed Python. This spec changes that to **TypeScript (Node.js LTS)
 src/
   core/        shared types, constants (piece values), error types       — Planner
   config/      config load/validate (~/.chess-coach/config.json)
+  chess/       notation helpers both lanes share: fen_key, standard UCI (M1-00)
   db/          connection, migrations/*.sql (Planner), one repository file per table
   data/        chess.com client, archive sync, PGN ingest
   engine/      UCI client, engine pool, eval cache
