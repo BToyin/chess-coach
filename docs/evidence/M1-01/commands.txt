@@ -1,0 +1,4 @@
+# M1-01: coach init. The fixture home already has a config, so init refuses without --force
+# before any chess.com request (no network). Other behaviour is proved by named tests.
+coach init --help
+coach init --username Me
