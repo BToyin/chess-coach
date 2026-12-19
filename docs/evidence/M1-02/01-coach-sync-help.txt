@@ -1,5 +1,5 @@
 $ coach sync --help
-# commit: c01c27556208101d0423e7b517e728840602e456
+# commit: ad00b14f5d2cb13d32873c2eb045fdd9cb438203
 # exit code: 0
 
 Usage: coach sync [options]
