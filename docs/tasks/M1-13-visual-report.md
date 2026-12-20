@@ -1,4 +1,4 @@
-# M1-12: Blunders on a board (visual report)
+# M1-13: Blunders on a board (visual report)
 
 | Field | Value |
 |---|---|
@@ -7,7 +7,7 @@
 | Lane | – (join) |
 | Tester | no |
 | Proposed risk | **medium** (it changes `src/cli/commands/report.ts` and `src/report/`, existing files from M1-07, spec 8.7) |
-| Depends on | M1-07 |
+| Depends on | M1-07, M1-12 (bound PVs) |
 | Owned paths | `src/report/board-page/`, `src/report/assets/`, `src/report/` (only to add the lines this page needs to the report data), `src/cli/commands/report.ts`, `src/cli/open-file.ts`, `README.md` |
 
 ## Goal
@@ -34,13 +34,13 @@ The page is **one self-contained HTML file** that the CLI writes and opens in th
 ## Evidence expected
 
 - Named tests for AC2, AC3, AC5 and AC6 that read the JSON embedded in the page for the fixture database (board states, arrows, SAN lines, numbers), and for AC7 and AC8 (no `http` URLs, two runs give identical bytes).
-- Generated transcript of `coach report --last --no-open` on the fixture database (last game: missed-rook-skewer), and the generated page itself committed as `docs/evidence/M1-12/last-game.html`, so the owner and Reviewer can open it.
+- Generated transcript of `coach report --last --no-open` on the fixture database (last game: missed-rook-skewer), and the generated page itself committed as `docs/evidence/M1-13/last-game.html`, so the owner and Reviewer can open it.
 - The owner opens the evidence page and says whether it is readable (owner check, part of the integration check).
 
 ## Notes
 
 - A clickable preview built from the M1-08 recordings of the missed-rook-skewer game shows the intended look; it is not code to copy.
-- Spec 15 question 18: the PV must come from the last info line **without** a `lowerbound` or `upperbound` flag. In the recording of the position after 28. Rd1 the final line is a lowerbound whose PV is only `Ba4+ Kc3`, which would cut the refutation before `Bxd1`.
+- Spec 15 question 18: M1-12 (bound PVs) must merge first; it keeps the full PV when the engine's last line is a bound. In the recording of the position after 28. Rd1 the final line is a lowerbound whose PV is only `Ba4+ Kc3`, which would cut the refutation before `Bxd1`.
 
 ## Out of scope
 
