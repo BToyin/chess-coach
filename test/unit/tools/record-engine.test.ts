@@ -266,7 +266,7 @@ describe("the recordings", () => {
     );
   });
 
-  it("AC5 confirmed-blunders.json covers every game and includes the missed-rook-skewer game", () => {
+  it("AC5 confirmed-blunders.json is owner-confirmed, equals the candidates and has ply 55 of the missed-rook-skewer game", () => {
     const confirmed = readJson("confirmed-blunders.json") as {
       confirmedByOwner: boolean;
       games: { game: string; blunders: { ply: number }[] }[];
@@ -274,12 +274,14 @@ describe("the recordings", () => {
     expect(confirmed.games.map((g) => g.game)).toEqual(games.map((g) => g.name));
     const skewer = confirmed.games.find((g) => g.game === "missed-rook-skewer");
     expect(skewer?.blunders.length).toBeGreaterThan(0);
-    if (!confirmed.confirmedByOwner) {
-      const candidates = blundersFile(games, store).games;
-      expect(confirmed.games.map((g) => g.blunders.map((b) => b.ply))).toEqual(
-        candidates.map((g) => g.blunders.map((b) => b.ply)),
-      );
-    }
+    // The owner confirmed 28. Red1 (ply 55) as the missed-rook-skewer entry (PR 19).
+    expect(skewer?.blunders.map((b) => b.ply)).toContain(55);
+    expect(confirmed.confirmedByOwner).toBe(true);
+    // Confirmed without changes, so the list equals the candidates.
+    const candidates = blundersFile(games, store).games;
+    expect(confirmed.games.map((g) => g.blunders.map((b) => b.ply))).toEqual(
+      candidates.map((g) => g.blunders.map((b) => b.ply)),
+    );
   });
 
   it("AC6 the engine fixtures hold FENs and engine output only and pass the privacy check", () => {
