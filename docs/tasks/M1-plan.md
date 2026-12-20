@@ -27,13 +27,14 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | 3B | [M1-06 Blunder detection + context tags](M1-06-blunder-detection.md) | Implementer · B | **yes** | medium | M1-05, M1-08 | – |
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
 | 4 | [M1-07 `coach report --last`](M1-07-report-last.md) | Implementer | no | low | Integration check | – |
-| 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-07 | Read the audit (about 1 session) |
+| 4b | [M1-12 Blunders on a board](M1-12-visual-report.md) | Implementer | no | medium | M1-07 | Open the evidence page and say if it is readable |
+| 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-12 | Read the audit (about 1 session) |
 
 ```
 M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ──────────────────┐
        │     │                                       │
        │     └──────────────┐ (config loader)        │
-       ├─ B: M1-04 ─────────┼→ M1-05 → M1-06 ────────┼→ integration check → M1-07 → M1-AUDIT
+       ├─ B: M1-04 ─────────┼→ M1-05 → M1-06 ────────┼→ integration check → M1-07 → M1-12 → M1-AUDIT
        └─ T: M1-08 ─────────┘                        │
 ```
 
@@ -48,6 +49,7 @@ Lanes A and B run at the same time (cap 2, spec 8.4). The one link between them:
 5. **Risk raised by the path floor (8.7):** M1-04 (everything under `src/engine/` is medium) and M1-03 (it changes `src/cli/commands/sync.ts`, an existing file from M1-02).
 6. **Medium-risk evidence before the classifier eval exists:** the determinism test and, from M1-06, the match against the confirmed blunder list (spec 8.7).
 7. **M1-08 is `risk:high`** although it only adds fixtures, so it can't auto-merge before the owner has confirmed the blunder list.
+8. **M1-12 added (spec v1.2.6, D21).** The owner can't follow a game from move names, so `coach report --last` also writes a self-contained HTML page with each blunder on a board and opens it in the browser. Stop point A includes it.
 
 ## Shared formats fixed by this plan
 
