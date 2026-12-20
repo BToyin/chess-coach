@@ -150,6 +150,36 @@ describe("AC2 conditional requests", () => {
     expect(gameIds()).not.toContain(uuid(2000));
   });
 
+  it("M1-11: a 304 after the month ended marks it complete, and changes nothing else", async () => {
+    // November is last fetched during November, then only ever answered with a 304.
+    const extra = variant(recordedGames("2026-11")[0] ?? {}, uuid(2001), {});
+    const server = fakeChessCom(routes([nov(), nov([...recordedGames("2026-11"), extra])]));
+    const run = (now: number) => runSync({}, deps(home, server.fetch, { now: () => now }).deps);
+    const novRow = () => archives().find((a) => a.url === NOV);
+
+    await run(Date.UTC(2026, 10, 30, 23)); // during November
+    const gamesBefore = allGames();
+    const rowBefore = novRow();
+    await run(Date.UTC(2026, 11, 1, 6)); // 304, but November may still gain games
+    expect(novRow()).toEqual(rowBefore);
+    expect(novRow()?.is_complete).toBe(0);
+
+    const after = Date.UTC(2026, 11, 1, 12); // November has ended everywhere
+    await run(after);
+    expect(novRow()).toMatchObject({
+      is_complete: 1,
+      fetched_at: after,
+      etag: NOV_HEADERS.ETag,
+      last_modified: NOV_HEADERS["Last-Modified"],
+    });
+    expect(allGames()).toEqual(gamesBefore);
+    expect(gameIds()).not.toContain(uuid(2001));
+
+    const before = server.requests.length;
+    await run(Date.UTC(2026, 11, 2));
+    expect(server.requests.slice(before).map((r) => r.url)).not.toContain(NOV);
+  });
+
   it("never requests a complete month again, whatever chess.com would answer", async () => {
     const server = fakeChessCom(
       routes([nov(), { status: 200, body: { games: [] }, headers: { ETag: 'W/"nov-2"' } }], dec()),
