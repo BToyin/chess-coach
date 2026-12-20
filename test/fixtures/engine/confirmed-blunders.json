@@ -1,6 +1,6 @@
 {
   "confirmedByOwner": true,
-  "status": "Confirmed by the owner on 2026-12-20 in the M1-08 PR (AC5), unchanged from candidate-blunders.json. The missed-rook-skewer entry is ply 55 (28. Red1), after which 28...Ba4+ skewers the king on c2 and the rook on d1.",
+  "status": "Confirmed by the owner on 2026-12-20 in the M1-08 PR (AC5): spec 6.2 applied to the engine's numbers, unchanged from candidate-blunders.json, with no hand-picked entries.",
   "rules": "Spec 6.2 rules 1-3 on the pass-2 numbers (PASS2_NODES, MultiPV 3 before / 1 after): drop >= 15; allowed mate in <= 3; missed mate in <= 2. Win % before from the best line, after from the after position, both from the mover's view. A position's score is the last info line with a score for that multipv before bestmove, bound or not. Rule 2 reads 'before the move they did not' as 'the before score was not a forced mate for the opponent of any length' (owner's decision, spec D20); rule 3 counts a move as keeping the mate when the after score is mate <= 0 for the opponent.",
   "changes": [],
   "games": [

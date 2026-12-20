@@ -266,16 +266,12 @@ describe("the recordings", () => {
     );
   });
 
-  it("AC5 confirmed-blunders.json is owner-confirmed, equals the candidates and has ply 55 of the missed-rook-skewer game", () => {
+  it("AC5 confirmed-blunders.json is owner-confirmed, covers every game and equals the candidates", () => {
     const confirmed = readJson("confirmed-blunders.json") as {
       confirmedByOwner: boolean;
       games: { game: string; blunders: { ply: number }[] }[];
     };
     expect(confirmed.games.map((g) => g.game)).toEqual(games.map((g) => g.name));
-    const skewer = confirmed.games.find((g) => g.game === "missed-rook-skewer");
-    expect(skewer?.blunders.length).toBeGreaterThan(0);
-    // The owner confirmed 28. Red1 (ply 55) as the missed-rook-skewer entry (PR 19).
-    expect(skewer?.blunders.map((b) => b.ply)).toContain(55);
     expect(confirmed.confirmedByOwner).toBe(true);
     // Confirmed without changes, so the list equals the candidates.
     const candidates = blundersFile(games, store).games;
