@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   parseBestmove,
@@ -117,5 +118,73 @@ describe("parseSearch", () => {
 
   it("gives no lines and no best move for empty output", () => {
     expect(parseSearch([])).toEqual({ bestUci: null, lines: [] });
+  });
+
+  describe("M1-12: PV of a final bound line", () => {
+    it("takes the PV from the last exact line when it starts with the same move", () => {
+      const result = parseSearch([
+        "info depth 20 multipv 1 score cp 150 nodes 900 pv d7a4 c2c3 a4d1 h2h3",
+        "info depth 21 multipv 1 score cp 133 lowerbound nodes 1000 pv d7a4 c2c3",
+        "bestmove d7a4 ponder c2c3",
+      ]);
+      expect(result.lines[0]).toMatchObject({ cp: 133, depth: 21, nodes: 1000 });
+      expect(result.lines[0]?.pvUci).toEqual(["d7a4", "c2c3", "a4d1", "h2h3"]);
+    });
+
+    it("keeps the bound line's PV when the engine changed its first move", () => {
+      const result = parseSearch([
+        "info depth 20 multipv 1 score cp 150 nodes 900 pv e2e4 e7e5 g1f3",
+        "info depth 21 multipv 1 score cp 160 upperbound nodes 1000 pv d2d4 d7d5",
+        "bestmove d2d4",
+      ]);
+      expect(result.lines[0]?.pvUci).toEqual(["d2d4", "d7d5"]);
+    });
+
+    it("keeps the bound line's PV when no exact line came before it", () => {
+      const result = parseSearch([
+        "info depth 21 multipv 1 score cp 160 lowerbound nodes 1000 pv d2d4 d7d5",
+        "bestmove d2d4",
+      ]);
+      expect(result.lines[0]?.pvUci).toEqual(["d2d4", "d7d5"]);
+    });
+
+    it("matches exact lines per MultiPV index", () => {
+      const result = parseSearch([
+        "info depth 20 multipv 1 score cp 50 nodes 900 pv e2e4 e7e5 g1f3",
+        "info depth 20 multipv 2 score cp 40 nodes 900 pv d2d4 d7d5 c2c4",
+        "info depth 21 multipv 1 score cp 55 lowerbound nodes 1000 pv e2e4 e7e5",
+        "info depth 21 multipv 2 score cp 30 upperbound nodes 1000 pv d2d4 g8f6",
+        "bestmove e2e4",
+      ]);
+      expect(result.lines.map((l) => l.pvUci.join(" "))).toEqual([
+        "e2e4 e7e5 g1f3",
+        "d2d4 d7d5 c2c4",
+      ]);
+    });
+
+    it("on the M1-08 recording after 28. Rd1, the refutation reaches Bxd1", () => {
+      const recordings = readFileSync("test/fixtures/engine/recordings.jsonl", "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { fen: string; nodes: number; lines: string[] });
+      const after = recordings.find(
+        (r) =>
+          r.fen.startsWith("3r4/pB1bk3/4p3/5p2/2p2Br1/6P1/P1K2P1P/R2R4 b") && r.nodes === 3000000,
+      );
+      expect(after?.lines.filter((l) => / pv /.test(l)).at(-1)).toMatch(
+        /lowerbound .* pv d7a4 c2c3$/,
+      );
+      const pv = parseSearch(after?.lines ?? []).lines[0]?.pvUci ?? [];
+      expect(pv.slice(0, 3)).toEqual(["d7a4", "c2c3", "a4d1"]);
+    });
+
+    it("an exact line is used as printed", () => {
+      const result = parseSearch([
+        "info depth 20 multipv 1 score cp 50 nodes 900 pv e2e4 e7e5 g1f3 b8c6",
+        "info depth 21 multipv 1 score cp 45 nodes 1000 pv e2e4 c7c5",
+        "bestmove e2e4",
+      ]);
+      expect(result.lines[0]?.pvUci).toEqual(["e2e4", "c7c5"]);
+    });
   });
 });
