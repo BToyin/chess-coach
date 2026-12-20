@@ -1,14 +1,14 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.4, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.5, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
 
 ## 1. Goal and success criteria
 
-**Product goal:** help one player (chess.com rapid, about 836) **stop blundering**. The coach reads finished games, finds the blunders, works out which kinds of blunder recur, and sets a short daily drill on the most common one. That can be a board pattern or a clock habit: the owner has found that time management is a big issue, and some recent losses were tactical misses made under time pressure (for example, a missed skewer on a rook).
+**Product goal:** help one player (chess.com rapid, about 836) **stop blundering**. The coach reads finished games, finds the blunders, works out which kinds of blunder recur, and sets a short daily drill on the most common one. That can be a board pattern or a clock habit: the owner has found that time management is a big issue, and some recent losses were tactical misses made under time pressure.
 
 **How we will know it works.** These are product KPIs reported by `coach stats`, not CI gates:
 
@@ -252,7 +252,7 @@ All thresholds live in `src/core/constants.ts` and can be overridden in config. 
 A user move is a **blunder** if any of these holds (pass-2 numbers):
 
 1. `drop ≥ BLUNDER_DROP` (default **15** win-percentage points). Because the curve flattens at both ends, moves in already lost or still clearly winning positions are mostly not flagged, which is what we want.
-2. **Allowed mate:** after the move, the opponent has mate in at most 3, and before the move they did not.
+2. **Allowed mate:** after the move, the opponent has mate in at most 3, and before the move they had no forced mate of any length (owner's decision, D20).
 3. **Missed mate:** before the move the user had mate in at most 2, and the move played does not keep a forced mate. This counts even when the drop is small, because failing to finish won games matters at this level. Config flag `COUNT_MISSED_MATE`, default on.
 
 Moves with `10 ≤ drop < 15` are stored as **mistakes** in `move_evals`. They are not drilled and not counted in KPIs, but may be shown in reports.
@@ -278,7 +278,7 @@ Implementation notes:
 - **SEE** is our own standard swap-list implementation over attack tables, with x-rays. It is heavily unit-tested (at least 30 hand-checked positions).
 - **Pin and skewer** use ray scans from sliding pieces through the first piece to a more (pin) or less (skewer) valuable piece behind it.
 - Unit tests for the classifier use **constructed FENs** with known answers. The golden set (section 10) measures accuracy on real games.
-- **The priority order is provisional.** It must be revisited using the golden-set confusion matrix (10.1), not only by tuning thresholds. The known weak spot is `missed_threat` sitting above `hanging_piece` and `allowed_tactic`. For example, a skewer on the user's rook: if the opponent's previous move set it up, should it count as a missed threat or an allowed tactic? Whichever label teaches the better habit wins, and the decision is recorded in an ADR. The owner's missed rook skewer is in the fixtures and the golden set for this reason. Every match is kept in `secondary_patterns`, so changing the order re-labels stored blunders without losing information. A priority-order change bumps `CLASSIFIER_VERSION` and is `risk:medium` with classifier eval evidence.
+- **The priority order is provisional.** It must be revisited using the golden-set confusion matrix (10.1), not only by tuning thresholds. The known weak spot is `missed_threat` sitting above `hanging_piece` and `allowed_tactic`. For example, a skewer on the user's rook: if the opponent's previous move set it up, should it count as a missed threat or an allowed tactic? Whichever label teaches the better habit wins, and the decision is recorded in an ADR. Every match is kept in `secondary_patterns`, so changing the order re-labels stored blunders without losing information. A priority-order change bumps `CLASSIFIER_VERSION` and is `risk:medium` with classifier eval evidence.
 
 ### 6.4 Context tags
 
@@ -332,7 +332,7 @@ A time theme is **eligible** when, in the window (clock-known moves only):
 2. the user made at least 30 moves under that condition (so the rate is not noise); and
 3. the **relative risk** is at least 2: blunders per move under the condition ÷ blunders per move outside it.
 
-**When a time theme beats a pattern theme.** Compute the time theme's **share**: recency-weighted blunders under the condition ÷ all recency-weighted clock-known blunders. If an eligible time theme has a share of **at least 40%**, it is the theme of the day. If both are eligible, the one with the larger share wins. Otherwise the pattern rule above applies. The reasoning: when 40% or more of the blunders happen under one clock condition, and that condition at least doubles the blunder rate, the clock cuts across all the patterns (the missed rook skewer under time pressure is one case), so it is the better single lever.
+**When a time theme beats a pattern theme.** Compute the time theme's **share**: recency-weighted blunders under the condition ÷ all recency-weighted clock-known blunders. If an eligible time theme has a share of **at least 40%**, it is the theme of the day. If both are eligible, the one with the larger share wins. Otherwise the pattern rule above applies. The reasoning: when 40% or more of the blunders happen under one clock condition, and that condition at least doubles the blunder rate, the clock cuts across all the patterns, so it is the better single lever.
 
 The CLI states the evidence, for example: "Time trouble: 7 of your last 15 blunders came with under a minute left, and you blunder 3× as often then." Rotation applies to time themes the same way.
 
@@ -682,7 +682,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 | M0-02 Library spike | Implementer | high | `docs/adr/001-chess-library.md` confirms that `chessops` (a) parses PGN with `[%clk]` comments, (b) exposes attacks per square and pinned pieces, (c) converts SAN and UCI. **Decides TypeScript or the Python fallback (3.1)**; the owner approves the decision. Also records the current Stockfish release, checked against its official site (3.2) |
 | M0-03 Contracts | Planner | high | `src/core/` types for Game, Ply, Eval, MoveEval, Blunder, Pattern, TimeTheme, Facts, DrillItem, SrsState, Config; constants; error types |
 | M0-04 Schema | Planner | high | Migrations create every table in section 5; the runner is idempotent; schema test passes; a fixture loader puts fixture games and plies into a test database (used by M1 lane B) |
-| M0-05 Fixtures | Tester | low | At least 10 real **rapid** PGNs from the owner's games with clocks, **anonymised per section 4**, **including the recent game with the missed rook skewer under time pressure**, plus at least one game without clock comments; 2 recorded chess.com archive JSON responses (anonymised the same way); the anonymising tool and the CI privacy test; 20 constructed FENs for SEE and motif tests with expected answers |
+| M0-05 Fixtures | Tester | low | At least 10 real **rapid** PGNs from the owner's games with clocks, **anonymised per section 4**, **including recent games lost under time pressure**, plus at least one game without clock comments; 2 recorded chess.com archive JSON responses (anonymised the same way); the anonymising tool and the CI privacy test; 20 constructed FENs for SEE and motif tests with expected answers |
 | M0-06 Agent setup | Planner | high | `CLAUDE.md`; `.claude/agents/*.md` for each role; `docs/agent-log.md` template (10.6); `.github/pull_request_template.md` (8.6); `pnpm evidence` command skeleton; README checked against this spec |
 | M0-07 Merge gates | Planner + owner | high | `evidence` and `risk` jobs and their scripts, with unit tests; `docs/adr/002-merge-gates.md`; the owner sets branch protection (8.8) and decides the agent identity question; a throwaway test PR shows each gate blocking a merge: missing evidence, a label below the path floor, a missing `reviewer/approved` status |
 
@@ -708,7 +708,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 | Task | Owner | Risk | Acceptance criteria (summary) |
 |---|---|---|---|
 | M2-01 SEE + attack utilities | Implementer; **Tester: yes** | medium | All fixture SEE positions correct, including x-rays and pins |
-| M2-02 Motif detectors | Implementer; **Tester: yes** | medium | Fork/pin/skewer/discovered fixtures correct, including the owner's missed rook skewer |
+| M2-02 Motif detectors | Implementer; **Tester: yes** | medium | Fork/pin/skewer/discovered fixtures correct |
 | M2-03 Classifier | Implementer; **Tester: yes** | medium | Section 6.3 priority order; classifies the blunders M1-06 stored as `unclassified` by bumping `CLASSIFIER_VERSION`, without re-running the engine (the section 6.4 context tags are built in M1-06); `facts` JSON matches the contract; meets the section 10.1 targets |
 | M2-04 Aggregation + theme | Implementer | medium | Section 6.5, including the time-management rule. Scenario tests: no games, 3 games, tie, rotation, a time theme beats a pattern, a pattern beats a time theme, clocks unknown |
 | M2-05 `coach report --patterns` + clock report | Implementer | low | Patterns × phase over the last 20 games. **Clock report (6.4):** blunders per 100 moves in each time bucket; fast-move vs other-move blunder rate; time-trouble blunder share and time-trouble games (section 1); median clock left at move 15. The chosen theme and why, including when a time theme won. Evidence: transcript on fixture data with hand-computed expected numbers |
@@ -760,7 +760,7 @@ There are two kinds: **product evals** (does the coach behave correctly?) and **
 
 ### 10.1 Blunder detection and classification
 
-- **Golden set A (owner's games), the ground truth:** at least 40 blunders and 40 non-blunder "near misses" (drop 8–14) from the owner's rapid games, including the missed rook skewer. Stored in `evals/golden/blunders.jsonl` as positions, moves and labels only, anonymised per section 4. Labelling has two steps, to avoid anchoring on the tool's answers:
+- **Golden set A (owner's games), the ground truth:** at least 40 blunders and 40 non-blunder "near misses" (drop 8–14) from the owner's rapid games. Stored in `evals/golden/blunders.jsonl` as positions, moves and labels only, anonymised per section 4. Labelling has two steps, to avoid anchoring on the tool's answers:
   1. **Blind labels first.** The owner labels at least 20 of the blunders before seeing any classifier output or engine numbers: only the board, the move played and the opponent's actual reply. The Tester labels all of them from deep engine lines (10M nodes) **without running the classifier**.
   2. **Adjudication.** Where the two disagree, the owner and Tester decide together, with the engine lines visible. The blind-vs-final agreement rate is reported as a measure of label noise.
 - **Golden set B (Lichess puzzles), a smoke test only:** about 300 puzzles. The puzzle's first move is a known blunder, and its themes suggest the expected pattern (mapping in section 6.6). The mapping from Lichess themes to our patterns is noisy, so set B is **not ground truth**: it catches regressions, and its failures are read, not trusted.
@@ -904,6 +904,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D17 | Explanation templates built in M3, before the LLM | Templates with the LLM in M4 | The drill has explanations even if S11 is cut |
 | D18 | Rapid games only by default | Rapid and blitz | Rapid is the habit being coached; blitz can be added in config |
 | D19 | Public repository with anonymised fixtures and a CI privacy test | Private repository (needs GitHub Pro for branch protection) | Branch protection is free on public repositories; anonymising keeps opponents' names out of a second public place |
+| D20 | Rule 2 (allowed mate) does not fire when the opponent already had a forced mate of any length before the move (M1-08) | Only a mate in at most 3 before the move blocks rule 2 | A move from an already lost position (0% to 0%) teaches nothing; the owner chose this reading |
 
 ---
 
@@ -942,6 +943,11 @@ Each question has an **assumed default**, used if the owner does not answer befo
 ---
 
 ## 16. Changelog
+
+**v1.2.5** (M1-08)
+
+- **No hand-picked blunders** (sections 1, 6.3, 6.5, 9, 10.1; M1-06, M1-08): the owner chose to let spec 6.2 and the engine decide what is a blunder. The spec no longer singles out the "missed rook skewer" game: the fixture list, the M2-02 fixtures and golden set A don't have to include any particular game or move. The fixture game keeps its file name.
+- **Rule 2 reading** (section 6.2, D20): "before the move they did not" means the opponent had no forced mate of any length before the move. Owner's decision in the M1-08 PR; M1-06 builds the detector to it.
 
 **v1.2.4** (M1-11)
 

@@ -24,7 +24,7 @@ About one session: review the candidate list (board, move played, numbers) and c
 - **AC2 Pass 1.** Every position (N+1 per game) of every fixture game in `test/fixtures/games/` is recorded at the pass-1 settings.
 - **AC3 Pass 2.** For each owner move whose pass-1 drop is at least `BLUNDER_DROP − PASS2_MARGIN`, or with a mate score in its pass-1 before or after position (the same rule as M1-05 AC2), the before position (MultiPV 3) and the after position are recorded at the pass-2 settings. The candidate list, with each drop, is in `test/fixtures/engine/candidates.json`.
 - **AC4 Candidate blunders.** From the pass-2 numbers, the Tester applies spec 6.2 rules 1–3 by hand calculation (not with M1-05 or M1-06 code) and writes the list with the rule that fired, win% before and after, and the move.
-- **AC5 Owner-confirmed.** The owner reviews the list in the PR. `test/fixtures/engine/confirmed-blunders.json` records the final list, which includes the missed rook skewer, and notes any entry the owner changed and why. The owner confirms in the PR and then approves it as a `risk:high` PR.
+- **AC5 Owner-confirmed.** `test/fixtures/engine/confirmed-blunders.json` records the final list: the AC4 list, which is spec 6.2 applied to the engine's numbers, with no hand-picked entries (owner's decision, spec changelog v1.2.5). It notes any entry the owner changed and why. The owner confirms in the PR and then approves it as a `risk:high` PR.
 - **AC6 Privacy.** The recordings hold FENs and engine output only; the privacy test passes.
 
 ## Evidence expected
