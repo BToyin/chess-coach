@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.3, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.5, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -212,7 +212,7 @@ Column lists are normative; the Planner writes the migration in M0. Types are SQ
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `archives` | `url` PK, `etag`, `last_modified`, `fetched_at`, `is_complete` | A month is complete once it is in the past and fetched after the month ended |
+| `archives` | `url` PK, `etag`, `last_modified`, `fetched_at`, `is_complete` | A month is complete once it is in the past and was fetched, or answered 304, after the month ended (M1-11; when a month ends: question 10) |
 | `games` | `id` (chess.com uuid) PK, `url`, `end_time`, `time_class`, `time_control`, `base_ms`, `increment_ms`, `rules`, `my_color`, `my_rating`, `opp_rating`, `result`, `termination`, `pgn`, `fetched_at` | Only `rules = 'chess'` and time classes from config. `base_ms` and `increment_ms` are parsed from `time_control` (for example `600+5`) and are null when it can't be parsed |
 | `plies` | (`game_id`, `ply`) PK, `fen_before`, `fen_after`, `fen_key_before`, `san`, `uci`, `side`, `clock_ms_after`, `clock_known`, `time_spent_ms`, `time_spent_approx`, `is_mine` | Clock fields follow the rules in section 6.4 |
 | `engine_configs` | `id` PK, `binary_version`, `nodes`, `threads`, `hash_mb`, `pass` | Part of the cache key |
@@ -931,15 +931,28 @@ Each question has an **assumed default**, used if the owner does not answer befo
 7. **Agent GitHub identity (new, needed in M0-07):** should the agents use a separate GitHub account, so the owner-only gates are enforced by GitHub rather than by convention (section 8.8)? Default: the agents use the owner's account, and the spec's audits carry more weight.
 8. **Puzzle bank (new, needed at the M3 plan):** build S10 in M3 or defer it? Default: decide at stop point B; if undecided, build it.
 9. **Stored PVs for re-classification (new, needed at the M2 plan):** `eval_cache` keeps one PV per position, but `missed_material` (6.3) compares the user's options against MultiPV lines. Should M2-03 re-run pass 2 for those, or should M1-05 keep all MultiPV lines? Default: the M2 plan decides; re-classifying the other patterns needs no engine run.
+10. **When a chess.com month ends (from M1-02):** chess.com files games by a US time zone, so M1-02 treats a month as ended 12 hours after midnight UTC on the 1st (`MONTH_END_MARGIN_MS` in `src/data/chesscom/archives.ts`). Should it move to `src/core/constants.ts`? Default: yes, when contracts next open (M2).
+11. **Unreadable chess.com games (from M1-02):** a game with a missing field, a PGN result other than `1-0`, `0-1` or `1/2-1/2`, or without the owner as a player is skipped and reported, and its month can still become complete, so it is never fetched again. Is a way to re-sync one month needed? Default: no, unless the audit finds skipped games.
+12. **chess.com client limits (from M1-01):** the client waits as long as `Retry-After` says, with no limit; `coach init --force` can't repair an invalid config field; and during `coach init` the not-found fix points to a config file that doesn't exist yet. Default, when contracts next open: if `Retry-After` is longer than a new constant `CHESSCOM_RETRY_AFTER_MAX_MS`, stop with `ChessComRateLimitedError` (never retry early); the invalid-field fix says "edit the field"; and the not-found fix during init says "check the username".
+13. **Clock gaps (from M1-03):** a missing clock comment on the opponent's move makes the owner's next time spent null, and when the base time is unknown the owner's first move has null time spent. Default: keep both; M2's clock measures skip nulls.
+14. **Ply numbering (from M1-03):** plies count from the first move in the PGN, so a game set up with Black to move would break "ply 1 is White's first move". Default: ignore, since chess.com rapid games start from the standard position.
+15. **Default engine path (from M1-01):** `coach init` uses `stockfish` on PATH, else `/usr/bin/stockfish`; the spec names none. Default: keep it.
+16. **Opponent's time spent (from M1-03):** time spent is null on the opponent's plies, since the spec defines it only for the owner. Default: keep it.
+17. **PGN with no moves (from M1-03):** a game whose PGN has a result but no moves stores no plies, isn't reported, and is read again on every sync. Default: keep it; revisit if the audit finds such games.
 
 ---
 
 ## 16. Changelog
 
-**v1.2.3** (M1-08)
+**v1.2.5** (M1-08)
 
 - **No hand-picked blunders** (sections 1, 6.3, 6.5, 9, 10.1; M1-06, M1-08): the owner chose to let spec 6.2 and the engine decide what is a blunder. The spec no longer singles out the "missed rook skewer" game: the fixture list, the M2-02 fixtures and golden set A don't have to include any particular game or move. The fixture game keeps its file name.
 - **Rule 2 reading** (section 6.2, D20): "before the move they did not" means the opponent had no forced mate of any length before the move. Owner's decision in the M1-08 PR; M1-06 builds the detector to it.
+
+**v1.2.4** (M1-11)
+
+- **Archives** (section 5): a 304 after the month ended marks the month complete. Owner's decision after PR 22.
+- **Open questions 10 to 17** from the M1-01, M1-02 and M1-03 PRs (section 15).
 
 **v1.2.2** (M1 plan)
 
