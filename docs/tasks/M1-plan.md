@@ -25,9 +25,9 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | 1T | [M1-08 Engine recordings + confirmed blunders](M1-08-engine-recordings.md) | Tester + owner | – | high | M1-00 | Confirm the blunder list (about 1 session) |
 | 2B | [M1-05 Eval pipeline](M1-05-eval-pipeline.md) | Implementer · B | no | medium | M1-04, M1-08, M1-01 | – |
 | 3B | [M1-06 Blunder detection + context tags](M1-06-blunder-detection.md) | Implementer · B | **yes** | medium | M1-05, M1-08 | – |
+| 3C | [M1-12 Keep the full PV after a bound](M1-12-bound-pv.md) | Planner · B | no | high | M1-04 | – |
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
 | 4 | [M1-07 `coach report --last`](M1-07-report-last.md) | Implementer | no | low | Integration check | – |
-| 3C | [M1-12 Keep the full PV after a bound](M1-12-bound-pv.md) | Planner · B | no | high | M1-04 | – |
 | 4b | [M1-13 Blunders on a board](M1-13-visual-report.md) | Implementer | no | high | M1-07, M1-12 | Open the evidence page on a computer and a phone-sized window, then approve (about 1 session) |
 | 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-13 | Read the audit (about 1 session) |
 
