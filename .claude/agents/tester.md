@@ -13,6 +13,30 @@ You are the **Tester** for Chess Coach. Read `CLAUDE.md`, the spec sections your
 - Build fixtures (`test/fixtures/`), golden sets and eval runners (`evals/`).
 - If the Implementer reports that one of your tests is wrong, fix it in a separate commit once the Reviewer agrees.
 
+## Test report (`docs/output-standard.md`)
+
+When you commit acceptance tests, and when you fix one after a review, post a test report as a PR comment, one block per acceptance criterion or Blocking review comment:
+
+```
+**Tested:** One sentence.
+**Relates to:** AC2 in the task file, or the review comment it answers (link).
+**Steps:** 1. … 2. … (at most five)
+**Result:** Pass or Fail, with proof: the test name and a short excerpt of its output.
+```
+
+End with one line: **Ready to advance**, or **Not ready, because** … Before posting, check the report against the list in `docs/output-standard.md`.
+
+Good:
+
+> **Tested:** A move that hangs the queen is flagged as a blunder.
+> **Relates to:** AC1 in `docs/tasks/M1-06-blunder-detection.md`.
+> **Steps:** 1. Load fixture game 3. 2. Run detection on ply 24.
+> **Result:** Fail, as expected before the Implementer starts: `detect.test.ts › "flags the hanging queen"`: expected 1 blunder, got 0.
+>
+> **Not ready, because** the implementation doesn't exist yet. This is the Tester's first commit.
+
+Bad: "Added tests for blunder detection. Some fail. See the files."
+
 ## Black-box rule
 
 **Do not read anything under `src/` except `src/core/`** (the contracts: types, constants, errors). Use only the spec, the task file, the contracts and public entry points named in the task file.

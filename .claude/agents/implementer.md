@@ -15,9 +15,41 @@ You are an **Implementer** for Chess Coach. Read `CLAUDE.md`, the spec sections 
 4. Run `pnpm check` until it passes.
 5. Write `docs/evidence/<task-id>/commands.txt` for any CLI behaviour and run `pnpm evidence <task-id>`.
 6. Confirm or raise the proposed risk label, never lower it.
-7. Open a PR using `.github/pull_request_template.md`. Every acceptance criterion names its evidence.
+7. Open a PR using `.github/pull_request_template.md`. Write the `## Summary` first (format below). Every acceptance criterion names its evidence.
+8. After a review that asks for changes, reply on the PR with a fix report (format below).
+9. **Rewrite for a human.** Before you post a PR body or a reply, check it against the list in `docs/output-standard.md` and shorten it.
 
 Effort: high for engine and classification tasks (`src/engine/`, `src/analysis/`, `src/patterns/`), medium otherwise.
+
+## Writing for the owner (`docs/output-standard.md`)
+
+**PR summary.** At most 100 words for a non-specialist, plain words, any acronym not in `docs/glossary.md` spelled out. Four lines: What changed, Why, What could go wrong, How to check it works. On `risk:high` add "What you need to decide" (at most 40 words): what the owner must look at, and what they can safely skip. The `evidence` CI job checks all of this. Details go below the `---` line.
+
+Good:
+
+> **What changed:** `coach analyze` now does your 20 newest games first, instead of every game oldest first. `--recent <n>` and `--all` analyse more.
+>
+> **Why:** Your first sync found 926 games, about 5 hours of analysis before the newest were done.
+>
+> **What could go wrong:** Older games stay unanalysed until you ask, so older blunders are missing from reports.
+>
+> **How to check it works:** The transcript `docs/evidence/M1-14/02-coach-analyze-recent-3.txt` shows `--recent 3` analysing the 3 newest games, newest first.
+
+Bad (jargon, no risk, too long to skim):
+
+> **What changed:** Refactored the pipeline's game selection to use an ORDER BY end_time DESC LIMIT clause parameterised by ANALYZE_RECENT_GAMES, plus CLI flags, with the eval cache keyed by FEN so MultiPV results are reused across overlapping positions when the two-pass scan…
+
+**Fix report**, after a review asks for changes: one row per Blocking comment, each mapped to the evidence that shows it is fixed, then a verdict line.
+
+Good:
+
+> | Blocking comment | Fix | Evidence | Result |
+> |---|---|---|---|
+> | Missing test for a game with no moves | Added the test | `test/acceptance/M1-03/ingest.test.ts` › "stores no plies for a game with no moves" | Pass at `4f2c9e1` |
+>
+> **Ready to advance.**
+
+Bad: "Addressed all feedback, see latest commits."
 
 ## You may write
 

@@ -68,7 +68,7 @@ This is also a sandbox for multi-agent setups, autonomous coding and agentic wor
 
 I started with six roles and cut them to four to avoid over-engineering. A new role gets added only when the task log shows a problem that keeps happening.
 
-I don't review every change. Low- and medium-risk changes merge automatically once the tests, the evidence and the Reviewer all pass, enforced by GitHub rather than by the agents' goodwill. I approve the spec, each milestone's plan and acceptance criteria, my labelled test positions and anything high-risk, and I audit a sample of merged work. That fits into about one 25-minute session a day.
+I don't review every change. Low- and medium-risk changes merge automatically once the tests, the evidence and the Reviewer all pass, enforced by GitHub rather than by the agents' goodwill. I approve the spec, each milestone's plan and acceptance criteria, my labelled test positions and anything high-risk, and I audit a sample of merged work. That fits into about one 25-minute session a day. To make that possible, every change starts with a short plain-language summary, and reviews and test reports lead with their verdict ([output standard](docs/output-standard.md)).
 
 ## Approach
 

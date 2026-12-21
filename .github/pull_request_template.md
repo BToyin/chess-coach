@@ -1,6 +1,22 @@
 **Task:** [M?-?? Title](docs/tasks/M?-??-slug.md) · **Risk:** risk:low | risk:medium | risk:high
 
-<!-- One paragraph: what this PR does. Spec 8.6 has the rules for evidence. -->
+## Summary
+
+<!-- For a non-specialist, at most 100 words in all (docs/output-standard.md). Plain words; spell out any acronym not in docs/glossary.md. -->
+
+**What changed:** Two or three sentences.
+
+**Why:** One or two sentences.
+
+**What could go wrong:** The risk, in plain words.
+
+**How to check it works:** The test, transcript or command that shows it.
+
+**What you need to decide:** risk:high only, at most 40 words: what the owner must look at, and what they can safely skip. Delete this line otherwise.
+
+---
+
+Details for those who want them:
 
 ## Acceptance criteria → evidence
 
