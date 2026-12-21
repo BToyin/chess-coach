@@ -1,0 +1,25 @@
+$ coach analyze --help
+# commit: 4fd78d5d42ed5522a97acd2415943d42ce1777ff
+# exit code: 0
+
+Usage: coach analyze [options]
+
+Analyse games with Stockfish and find blunders
+
+Options:
+  -h, --help  display help for command
+
+Evaluates every game that is not analysed yet with Stockfish (engine.path in
+~/.chess-coach/config.json), then stores, for each of your moves, your winning chances
+before and after it, how much they dropped, and the engine's best move.
+
+Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at your moves
+that lost a lot (or that had a forced mate on the board), before any of them can count as a
+blunder. Several engine processes share the work across games.
+
+Every engine result is saved by position, so a position is never evaluated twice. If the
+run is stopped, run it again: it carries on with the games that are left. When every game
+is analysed it prints "Nothing to analyse: every game is analysed already (0 engine calls)."
+
+Prints a progress bar while it runs (in a terminal), then the number of games and positions,
+how many came from the cache, and how many engine calls were made.
