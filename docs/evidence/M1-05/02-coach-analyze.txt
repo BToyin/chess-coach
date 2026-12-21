@@ -1,0 +1,7 @@
+$ coach analyze
+# commit: 4fd78d5d42ed5522a97acd2415943d42ce1777ff
+# exit code: 0
+
+Analysed 12 games.
+Positions: 919 (93 from the cache, 826 engine calls)
+Moves checked again in depth (pass 2): 68
