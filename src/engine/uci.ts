@@ -107,6 +107,14 @@ export function parseInfo(line: string): PvLine | null {
   return scored ? info : null;
 }
 
+/** True for an `info` line whose score is a `lowerbound` or `upperbound`. */
+function isBound(line: string): boolean {
+  const tokens = line.trim().split(/\s+/);
+  const pv = tokens.indexOf("pv");
+  const head = pv === -1 ? tokens : tokens.slice(0, pv);
+  return head.includes("lowerbound") || head.includes("upperbound");
+}
+
 /** The move of a `bestmove` line: null for `bestmove (none)`, undefined if not a bestmove line. */
 export function parseBestmove(line: string): Uci | null | undefined {
   const tokens = line.trim().split(/\s+/);
@@ -117,11 +125,17 @@ export function parseBestmove(line: string): Uci | null | undefined {
 
 /**
  * The result of one search from everything the engine printed for it, up to `bestmove`. The
- * final scored `info` line for each MultiPV index wins, bound or not, since that is the
- * engine's last word on the line when the node limit stopped it.
+ * final scored `info` line for each MultiPV index gives the score, depth and nodes, bound or
+ * not, since that is the engine's last word on the line when the node limit stopped it.
+ *
+ * A `lowerbound`/`upperbound` line's PV is often cut short (two plies), so when the final line
+ * is a bound, the PV comes from the last line without a bound for that index if it starts with
+ * the same move; otherwise the engine changed its mind and the bound line's PV is kept (M1-12,
+ * spec open question 18).
  */
 export function parseSearch(lines: readonly string[]): SearchResult {
   const byIndex = new Map<number, PvLine>();
+  const exactPv = new Map<number, Uci[]>();
   let bestUci: Uci | null = null;
   for (const line of lines) {
     const best = parseBestmove(line);
@@ -130,7 +144,16 @@ export function parseSearch(lines: readonly string[]): SearchResult {
       break;
     }
     const info = parseInfo(line);
-    if (info) byIndex.set(info.multipv, info);
+    if (!info) continue;
+    if (isBound(line)) {
+      const exact = exactPv.get(info.multipv);
+      if (exact && exact[0] === info.pvUci[0] && exact.length > info.pvUci.length) {
+        info.pvUci = exact;
+      }
+    } else {
+      exactPv.set(info.multipv, info.pvUci);
+    }
+    byIndex.set(info.multipv, info);
   }
   return { bestUci, lines: [...byIndex.values()].sort((a, b) => a.multipv - b.multipv) };
 }
