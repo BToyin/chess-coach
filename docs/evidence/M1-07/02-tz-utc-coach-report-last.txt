@@ -1,0 +1,6 @@
+$ TZ=UTC coach report --last
+# commit: 3a78383a36ff7edce024f79a80dd0130163bd81f
+# exit code: 0
+
+Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
+It is not analysed yet. Run "coach analyze", then this report again.
