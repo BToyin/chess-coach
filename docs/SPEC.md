@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.5, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.6, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -47,6 +47,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S12 | `coach stats`: KPIs from section 1, with ASCII sparklines | Sparklines **cuttable** (section 2.3) |
 | S13 | `coach today`: runs sync, analyze (new games only) and drill in one command | The daily habit command |
 | S14 | Feedback capture: thumbs up/down on each explanation and drill item | Shows whether the LLM layer earns its cost. **Cuttable** (section 2.3) |
+| S15 | **Blunders on a board:** `coach report --last` also writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app |
 
 ### 2.2 Out of scope for the MVP
 
@@ -55,7 +56,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | Any help during a live game | Fair-play rules. The coach reads finished games only (README) |
 | Openings and endgame theory | README; does not serve the blunder goal |
 | Playing against the user | README |
-| Web or mobile UI | CLI first (README). Mobile access is planned for the next version, and the MVP is structured so it can be added without a rewrite (section 14) |
+| A web app, local server or mobile UI | CLI first (README). The one exception is the static board page of S15, which the CLI writes and the browser only displays. Mobile access is planned for the next version, and the MVP is structured so it can be added without a rewrite (section 14) |
 | Other game sources (Lichess, over-the-board) | All of the owner's games are on chess.com |
 | Chess variants (960, bughouse...) and **daily** (correspondence) games | Different blunder dynamics; daily games have no meaningful clock |
 | Conversational "ask the coach" agent | See section 7.4 on why the MVP is a workflow, not an agent |
@@ -671,7 +672,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 
 **Stop points** (also in section 2.3):
 
-- **Stop point A, end of M1:** `coach sync && coach analyze && coach report --last` works on the owner's account. The owner uses it after their games for a week, then decides to continue to M2, change the plan, or stop. Nothing later starts before that decision.
+- **Stop point A, end of M1:** `coach sync && coach analyze && coach report --last` works on the owner's account, with the blunders shown on a board (M1-13). The owner uses it after their games for a week, then decides to continue to M2, change the plan, or stop. Nothing later starts before that decision.
 - **Stop point B, end of M2:** `coach report --patterns` shows blunder patterns and the clock report, and names the theme a drill would use. Useful on its own: it tells the owner what to watch for in games. The owner decides whether to build the drill.
 
 ### M0: Foundations (sequential; the human orchestrates)
@@ -699,9 +700,10 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 | M1-05 Eval pipeline | Implementer, lane B | medium | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games; replaces the section 11.1 timing estimates with measurements |
 | M1-06 Blunder detection + context tags | Implementer, lane B; **Tester: yes** | medium | Section 6.2 rules; on fixture games, matches the owner-confirmed list (M1-08); the section 6.4 context tags on every blunder (moved here from M2-03, because the `blunders` row needs them and the M1 report shows the clock); pattern `unclassified` under `CLASSIFIER_VERSION` 1 until M2-03 bumps it |
 | M1-07 `coach report --last` | Implementer, after both lanes | low | **Prints the three worst blunders of the most recent game**: board, move played, better move, win% before→after, refutation line, and the clock when each blunder was made. If there are no games: the friendly message from the README. Evidence: generated transcript on fixture data |
+| M1-13 Blunders on a board | Implementer, after M1-07 and M1-12 | high (the owner opens the page before approving; how it looks can't be fully verified by a Reviewer) | `coach report --last` also writes `~/.chess-coach/reports/last-game.html` and opens it: each blunder on a board from the owner's side, the played move and refutation, and the better move and engine line, stepped with buttons, arrow keys or the move list; win %, clock and time bucket beside the board. Self-contained, offline, byte-identical for the same data, no new dependency (S15, D21) |
 | M1-AUDIT | Reviewer | low | Section 8.9 |
 
-**M1 exit = stop point A:** `coach init && coach sync && coach analyze && coach report --last` works on the owner's account.
+**M1 exit = stop point A:** `coach init && coach sync && coach analyze && coach report --last` works on the owner's account and opens the board page (M1-13).
 
 ### M2: Patterns and clock (one Implementer lane; the Tester builds the golden set in parallel)
 
@@ -905,13 +907,14 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D18 | Rapid games only by default | Rapid and blitz | Rapid is the habit being coached; blitz can be added in config |
 | D19 | Public repository with anonymised fixtures and a CI privacy test | Private repository (needs GitHub Pro for branch protection) | Branch protection is free on public repositories; anonymising keeps opponents' names out of a second public place |
 | D20 | Rule 2 (allowed mate) does not fire when the opponent already had a forced mate of any length before the move (M1-08) | Only a mate in at most 3 before the move blocks rule 2 | A move from an already lost position (0% to 0%) teaches nothing; the owner chose this reading |
+| D21 | Blunders are shown on a board in a static HTML page that the CLI writes and opens in the browser (S15, M1-13) | A Unicode board in the terminal only; a local web server; a web app or PWA now | The owner needs to see the board, and a Unicode board in the terminal isn't enough. A static file needs no server, port or new dependency, works offline and can't leak data. The board and page code carry over to the PWA of section 14 |
 
 ---
 
 ## 14. After the MVP
 
 - **Conversational coach agent** using the deterministic core as tools (query blunders, run the engine, build a custom drill).
-- **Mobile access (owner priority for the next version).** The owner wants to use the coach from their phone: mainly the daily drill, plus reports and stats. The likely route is a small web app built as a PWA (installable on the phone's home screen), with a touch board and the same TypeScript code behind it. The engine analysis and database would run on a home computer or a small server, because a phone can't run native Stockfish in the background. **What the MVP must do now to keep this cheap:** keep all logic in `src/` modules that know nothing about the terminal. `src/cli/` only parses input and prints output. Drill sessions are driven by a function that takes an answer and returns the next state, not by a loop that reads from the keyboard.
+- **Mobile access (owner priority for the next version).** The S15 board page (M1-13) is a first step: its board drawing and line stepping can be reused by the PWA. The owner wants to use the coach from their phone: mainly the daily drill, plus reports and stats. The likely route is a small web app built as a PWA (installable on the phone's home screen), with a touch board and the same TypeScript code behind it. The engine analysis and database would run on a home computer or a small server, because a phone can't run native Stockfish in the background. **What the MVP must do now to keep this cheap:** keep all logic in `src/` modules that know nothing about the terminal. `src/cli/` only parses input and prints output. Drill sessions are driven by a function that takes an answer and returns the next state, not by a loop that reads from the keyboard.
 - Weekly LLM progress narrative; scheduled `coach today` with a notification.
 - Opening-phase blunder hotspots by opening name.
 - Adaptive thresholds as the rating rises.
@@ -940,9 +943,16 @@ Each question has an **assumed default**, used if the owner does not answer befo
 16. **Opponent's time spent (from M1-03):** time spent is null on the opponent's plies, since the spec defines it only for the owner. Default: keep it.
 17. **PGN with no moves (from M1-03):** a game whose PGN has a result but no moves stores no plies, isn't reported, and is read again on every sync. Default: keep it; revisit if the audit finds such games.
 
+18. **Truncated PVs (from the M1-13 preview):** the UCI client keeps the last scored `info` line, bound or not (M1-04). When that line is a `lowerbound` or `upperbound`, its PV is often only two plies. In the fixture recording of the position after 28. Rd1 in the missed-rook-skewer game, the last line's PV is `Ba4+ Kc3`, so the stored refutation stops before `Bxd1`, the move that wins the rook. That affects the report (M1-07, M1-13) and `piece_lost` and `material_lost` (M1-06). Decided: the score still comes from the last line; the PV comes from the last line **without** a bound for that MultiPV index, but only when that PV starts with the same move and is longer (otherwise the bound PV is kept, since the engine changed its mind). Fixed in `src/engine/uci.ts` by M1-12 (PR 26).
+
 ---
 
 ## 16. Changelog
+
+**v1.2.6** (visual report)
+
+- **Blunders on a board** (S15, sections 2.2, 9, 14; D21; task M1-13): `coach report --last` also writes a self-contained HTML page with the blunders on a board and opens it in the browser. Owner's request: the board can't be followed from move names alone. Stop point A now includes the page.
+- **Open question 18** on truncated PVs from bound `info` lines.
 
 **v1.2.5** (M1-08)
 
