@@ -4,20 +4,27 @@ import type { Database } from "better-sqlite3";
 import type { EnginePass, MoveEval } from "../../core/index.ts";
 
 /**
- * Games still to analyse, oldest first: those with an owner move that has no `move_evals` row.
- * A game is written in one transaction, so a game is either fully analysed or not at all.
+ * Games still to analyse, newest first: those with an owner move that has no `move_evals` row.
+ * With `recent`, only the `recent` most recent games (with owner moves) are considered, so the
+ * result is the ones among them not analysed yet (M1-14); without it, every game. A game is
+ * written in one transaction, so a game is either fully analysed or not at all.
  */
-export function gamesToAnalyse(db: Database): string[] {
+export function gamesToAnalyse(db: Database, recent?: number): string[] {
   return db
-    .prepare<[], { id: string }>(
-      `SELECT g.id FROM games g
+    .prepare<{ recent: number }, { id: string }>(
+      `WITH window AS (
+         SELECT g.id, g.end_time FROM games g
+         WHERE EXISTS (SELECT 1 FROM plies p WHERE p.game_id = g.id AND p.is_mine = 1)
+         ORDER BY g.end_time DESC, g.id DESC
+         LIMIT @recent)
+       SELECT w.id FROM window w
        WHERE EXISTS (
          SELECT 1 FROM plies p
          LEFT JOIN move_evals m ON m.game_id = p.game_id AND m.ply = p.ply
-         WHERE p.game_id = g.id AND p.is_mine = 1 AND m.ply IS NULL)
-       ORDER BY g.end_time, g.id`,
+         WHERE p.game_id = w.id AND p.is_mine = 1 AND m.ply IS NULL)
+       ORDER BY w.end_time DESC, w.id DESC`,
     )
-    .all()
+    .all({ recent: recent ?? -1 })
     .map((row) => row.id);
 }
 

@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.5, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.7, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -35,7 +35,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 |---|---|---|
 | S1 | `coach init`: set up config (chess.com username, time classes, engine path) | Interactive prompts or flags. Default time class: **rapid only** (blitz can be added in config later) |
 | S2 | `coach sync`: fetch finished games from the chess.com public API | Incremental, uses ETag/Last-Modified, standard chess only |
-| S3 | `coach analyze`: Stockfish evaluation of every position in every unanalysed game | Two-pass (cheap scan, then deep check), cached by FEN |
+| S3 | `coach analyze`: Stockfish evaluation of every position in the owner's 20 most recent games not analysed yet, newest first (`--recent <n>` for more, `--all` for every game; M1-14) | Two-pass (cheap scan, then deep check), cached by FEN |
 | S4 | Blunder detection on **the user's moves only** | Win-percentage drop model (section 6.2) |
 | S5 | Pattern classification into the README's five patterns, plus sub-tags | Deterministic rules (section 6.3) |
 | S6 | Context tags: game phase, piece moved, piece lost, clock left, time spent on the move | From PGN `[%clk]` comments |
@@ -836,7 +836,7 @@ Rough figures for a 4–8 core laptop. **M1-05 and M5-02 must replace them with 
 | Pass 2 | about 3–6 candidates per game × 2 positions × 3M nodes (about 2–3 s each) | about 15–30 s per game on one engine; **about 5–8 s with 4 engines** |
 | Drill item build | up to 24 candidates × 300k nodes, plus 1M-node re-checks (section 6.6) | about 5–10 s per item; only for new items. M3-02 measures it |
 | **New game, end to end** | | **about 10–20 s** |
-| **Backfill of 300 games** | | **about 60–90 min**, once; resumable |
+| **Backfill of 300 games** (`coach analyze --recent 300`) | | **about 60–90 min**, once; resumable |
 | Daily `coach today` (about 3–5 new games) | | **under 2 min**, mostly analysis |
 | `coach report`, `coach drill` start, answer grading | SQLite reads only | **under 1 s** |
 
@@ -943,6 +943,10 @@ Each question has an **assumed default**, used if the owner does not answer befo
 ---
 
 ## 16. Changelog
+
+**v1.2.7** (M1-14)
+
+- **`coach analyze` scope** (S3, section 11): newest first, and only the owner's `ANALYZE_RECENT_GAMES` (20) most recent games by default, with `--recent <n>` and `--all`. Owner's decision at the integration check, where a first sync found 926 games (about 4 to 5 hours to analyse oldest first). v1.2.6 is reserved for M1-13.
 
 **v1.2.5** (M1-08)
 
