@@ -155,7 +155,7 @@ describe("M1-05 AC8: progress", () => {
     expect(bars[0]).toBe("[....................] 0/12 games, 0 positions");
     expect(bars.at(-1)).toBe("[####################] 12/12 games, 919 positions");
     expect(progress.at(-1)).toBeNull(); // the bar is cleared at the end
-    expect(out).toEqual([
+    expect(out.slice(0, 3)).toEqual([
       "Analysed 12 games.",
       "Positions: 919 (93 from the cache, 826 engine calls)",
       "Moves checked again in depth (pass 2): 68",

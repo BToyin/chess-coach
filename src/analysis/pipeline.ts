@@ -7,16 +7,22 @@
  *   mate score before or after, the before position at `PASS2_NODES` with `PASS2_MULTIPV`
  *   lines and the after position at `PASS2_NODES`, MultiPV 1.
  *
+ * Each pass-2 move is checked with the blunder rules (spec 6.2), and each blunder is stored with
+ * its context tags (spec 6.4, M1-06).
+ *
  * Several games are in flight at once, so positions from different games share the engine
- * queue. Each engine result is cached as soon as it arrives, and each game's `move_evals` are
- * written in one transaction when the game is done, so an interrupted run loses no engine work
- * and a re-run analyses only what is left. Progress is reported as events; nothing is printed.
+ * queue. Each engine result is cached as soon as it arrives, and each game's `move_evals` and
+ * `blunders` are written in one transaction once the game and every game started before it
+ * are done. Games are therefore stored in queue order, so blunder row ids never depend on which
+ * engine process finished first (spec 10.1). An interrupted run loses no engine work and a
+ * re-run analyses only what is left. Progress is reported as events; nothing is printed.
  */
 
 import type { Database } from "better-sqlite3";
 import { fenKey } from "../chess/notation.ts";
 import {
   BLUNDER_DROP,
+  type DetectOptions,
   ENGINE_HASH_MB,
   ENGINE_THREADS,
   type EnginePass,
@@ -30,11 +36,15 @@ import {
   type Ply,
   type Thresholds,
 } from "../core/index.ts";
+import { gameTimeControl, insertBlunders, type NewBlunder } from "../db/repos/blunders.ts";
 import { engineConfigId } from "../db/repos/engine-configs.ts";
 import { getEval, putEval } from "../db/repos/eval-cache.ts";
 import { gamesToAnalyse, insertMoveEvals } from "../db/repos/move-evals.ts";
 import { getPlies } from "../db/repos/plies.ts";
 import type { SearchRequest, SearchResult } from "../engine/index.ts";
+import { blunderRecord } from "./blunder.ts";
+import { type ContextSettings, contextSettings, contextTags } from "./context.ts";
+import { detectBlunder, detectOptions } from "./detect.ts";
 import { sanOf } from "./san.ts";
 import { moveNumbers, needsPass2 } from "./win.ts";
 
@@ -66,6 +76,28 @@ export function analysisSettings(overrides: Partial<Thresholds> = {}): AnalysisS
   };
 }
 
+/** The blunder rules (spec 6.2) and clock thresholds (spec 6.4), with config overrides. */
+export interface DetectionSettings {
+  detect: DetectOptions;
+  context: ContextSettings;
+}
+
+export function detectionSettings(
+  overrides: Partial<Thresholds> = {},
+  countMissedMate?: boolean,
+): DetectionSettings {
+  return {
+    detect: detectOptions(overrides, countMissedMate),
+    context: contextSettings(overrides),
+  };
+}
+
+/** One blunder as the progress events name it. */
+export interface FoundBlunder {
+  ply: number;
+  san: string;
+}
+
 /** Running totals. A position is one evaluation the analysis needed; cached or not. */
 export interface AnalysisCounts {
   games: number;
@@ -82,12 +114,13 @@ export interface AnalysisCounts {
 export type AnalysisEvent =
   | { type: "start"; counts: AnalysisCounts }
   | { type: "position"; counts: AnalysisCounts }
-  | { type: "game"; gameId: string; counts: AnalysisCounts };
+  | { type: "game"; gameId: string; counts: AnalysisCounts; blunders: FoundBlunder[] };
 
 export interface AnalyzeOptions {
   db: Database;
   engine: Evaluator;
   settings?: AnalysisSettings;
+  detection?: DetectionSettings;
   onEvent?: (event: AnalysisEvent) => void;
 }
 
@@ -99,6 +132,7 @@ export interface AnalyzeOptions {
 export async function analyzeGames(options: AnalyzeOptions): Promise<AnalysisCounts> {
   const { db, engine } = options;
   const settings = options.settings ?? analysisSettings();
+  const detection = options.detection ?? detectionSettings();
   const emit = options.onEvent ?? (() => {});
   const queue = gamesToAnalyse(db);
   const counts: AnalysisCounts = {
@@ -154,43 +188,90 @@ export async function analyzeGames(options: AnalyzeOptions): Promise<AnalysisCou
     });
   }
 
-  async function ownerMove(ply: Ply, before: Eval, after: Eval): Promise<MoveEval> {
+  type Clock = { baseMs: number | null; incrementMs: number | null };
+  interface OwnerMove {
+    row: MoveEval;
+    blunder: NewBlunder | null;
+  }
+
+  async function ownerMove(ply: Ply, before: Eval, after: Eval, clock: Clock): Promise<OwnerMove> {
     const pass1 = moveNumbers(before, after);
-    if (!needsPass2(before, after, pass1, settings)) return moveEval(ply, before, after, 1);
+    if (!needsPass2(before, after, pass1, settings)) {
+      return { row: moveEval(ply, before, after, 1), blunder: null };
+    }
     counts.pass2Moves++;
     const [before2, after2] = await Promise.all([
       evaluate(ply.fenBefore, pass2Config, settings.pass2Nodes, settings.pass2MultiPv),
       evaluate(ply.fenAfter, pass2Config, settings.pass2Nodes, 1),
     ]);
-    return moveEval(ply, before2, after2, 2);
+    const row = moveEval(ply, before2, after2, 2);
+    const evidence = { uci: ply.uci, pass: 2, before: before2, after: after2 } as const;
+    if (detectBlunder(evidence, detection.detect) === null) return { row, blunder: null };
+    const tags = contextTags({ ply, ...clock, refutationUci: after2.pvUci }, detection.context);
+    return { row, blunder: blunderRecord(ply, row, tags) };
   }
 
-  async function analyseGame(gameId: string): Promise<void> {
+  async function analyseGame(gameId: string): Promise<OwnerMove[]> {
     const plies = getPlies(db, gameId);
+    const clock = gameTimeControl(db, gameId);
     const fens = [...plies.map((p) => p.fenBefore), ...plies.slice(-1).map((p) => p.fenAfter)];
     const pass1 = await Promise.all(
       fens.map((fen) => evaluate(fen, pass1Config, settings.pass1Nodes, 1)),
     );
-    const rows = await Promise.all(
+    return Promise.all(
       plies.flatMap((ply, i) => {
         const before = pass1[i];
         const after = pass1[i + 1];
-        return ply.isMine && before && after ? [ownerMove(ply, before, after)] : [];
+        return ply.isMine && before && after ? [ownerMove(ply, before, after, clock)] : [];
       }),
     );
-    insertMoveEvals(db, rows);
+  }
+
+  /** Stores one game's rows in one transaction and reports it. */
+  function store(gameId: string, moves: OwnerMove[]): void {
+    const blunders = moves.flatMap((m) => (m.blunder ? [m.blunder] : []));
+    db.transaction(() => {
+      insertMoveEvals(
+        db,
+        moves.map((m) => m.row),
+      );
+      insertBlunders(db, blunders);
+    })();
     counts.gamesDone++;
-    emit({ type: "game", gameId, counts: { ...counts } });
+    const found = blunders.map((b) => ({ ply: b.ply, san: b.facts.move.san }));
+    emit({ type: "game", gameId, counts: { ...counts }, blunders: found });
   }
 
   let failure: { error: unknown } | null = null;
+  /** Games in the order they were started, and each one's result once settled (null: failed). */
+  const started: string[] = [];
+  const settled = new Map<string, OwnerMove[] | null>();
+  let nextToStore = 0;
+  /** Stores every settled game whose predecessors are all settled, in the order started. */
+  function storeInOrder(): void {
+    for (let id = started[nextToStore]; id !== undefined && settled.has(id); ) {
+      const moves = settled.get(id);
+      nextToStore++;
+      if (moves) {
+        try {
+          store(id, moves);
+        } catch (error) {
+          failure ??= { error };
+        }
+      }
+      id = started[nextToStore];
+    }
+  }
   async function worker(): Promise<void> {
     for (let id = queue.shift(); id !== undefined && !failure; id = queue.shift()) {
+      started.push(id);
       try {
-        await analyseGame(id);
+        settled.set(id, await analyseGame(id));
       } catch (error) {
         failure ??= { error };
+        settled.set(id, null);
       }
+      storeInOrder();
     }
   }
   const inFlight = Math.max(1, Math.min(engine.size, queue.length));
