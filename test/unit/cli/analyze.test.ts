@@ -1,7 +1,13 @@
 import { rmSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeFixtureHome } from "../../../scripts/evidence.ts";
-import { analyzeCommand, progressLine, summaryLines } from "../../../src/cli/commands/analyze.ts";
+import {
+  analyzeCommand,
+  blunderLines,
+  moveLabel,
+  progressLine,
+  summaryLines,
+} from "../../../src/cli/commands/analyze.ts";
 import { EngineNotFoundError } from "../../../src/core/index.ts";
 
 const counts = {
@@ -32,6 +38,34 @@ describe("summaryLines", () => {
       "Analysed 1 game.",
       "Positions: 81 (3 from the cache, 78 engine calls)",
       "Moves checked again in depth (pass 2): 2",
+    ]);
+  });
+});
+
+describe("blunderLines", () => {
+  it("labels White's and Black's moves as in a game score", () => {
+    expect(moveLabel(55, "Red1")).toBe("28. Red1");
+    expect(moveLabel(32, "Na5")).toBe("16... Na5");
+  });
+
+  it("gives the total, then each game's count and moves, games with none included", () => {
+    expect(
+      blunderLines([
+        { gameId: "g1", blunders: [{ ply: 1, san: "f3" }] },
+        { gameId: "g2", blunders: [] },
+        {
+          gameId: "g3",
+          blunders: [
+            { ply: 4, san: "g5" },
+            { ply: 10, san: "Qxf2" },
+          ],
+        },
+      ]),
+    ).toEqual([
+      "Blunders found: 3",
+      "  g1: 1 blunder (1. f3)",
+      "  g2: 0 blunders",
+      "  g3: 2 blunders (2... g5, 5... Qxf2)",
     ]);
   });
 });

@@ -1,5 +1,5 @@
 $ coach analyze
-# commit: 4fd78d5d42ed5522a97acd2415943d42ce1777ff
+# commit: 3ba4092c67a4e5b93a3df0d68f2fc16fd4489a4d
 # exit code: 0
 
 Nothing to analyse: every game is analysed already (0 engine calls).

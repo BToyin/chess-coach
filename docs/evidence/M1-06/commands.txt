@@ -1,0 +1,10 @@
+# M1-06: blunder detection and context tags. The fixture database holds the 12 fixture games;
+# engine.path is the replay engine over the recorded Stockfish 19 output (M1-08), so runs are
+# deterministic. Detection (AC1 to AC5), the tags (AC6), the stored rows (AC7) and determinism
+# (AC8) are proved by named tests in test/acceptance/M1-06/; these transcripts show AC9.
+coach analyze --help
+# The first run analyses every game and lists the blunders found in each (27 in all, the
+# owner-confirmed list in test/fixtures/engine/confirmed-blunders.json). The second run finds
+# nothing left to analyse.
+coach analyze
+coach analyze
