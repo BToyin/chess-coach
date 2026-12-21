@@ -143,7 +143,7 @@ describe("M1-14 AC2: the most recent games only, 20 by default", () => {
     expect(nothingToAnalyse()).toBe(
       "Nothing to analyse: your 20 most recent games are analysed already (0 engine calls). Use --recent <n> or --all for older games.",
     );
-    expect(nothingToAnalyse({ recent: 1 })).toContain("your 1 most recent game are");
+    expect(nothingToAnalyse({ recent: 1 })).toContain("your most recent game is analysed already");
   });
 });
 
@@ -151,7 +151,17 @@ describe("M1-14 AC3: CLI options", () => {
   it("--recent takes a whole number of 1 or more", () => {
     expect(positiveInt("1")).toBe(1);
     expect(positiveInt("50")).toBe(50);
-    for (const bad of ["0", "-3", "2.5", "x", ""]) expect(() => positiveInt(bad)).toThrow();
+    for (const bad of ["0", "-3", "2.5", "x", "", "9223372036854775808"])
+      expect(() => positiveInt(bad)).toThrow();
+  });
+
+  it("--recent and --all can't be used together", async () => {
+    const program = await buildProgram();
+    program.exitOverride();
+    for (const cmd of program.commands) cmd.exitOverride().configureOutput({ writeErr: () => {} });
+    await expect(
+      program.parseAsync(["analyze", "--recent", "5", "--all"], { from: "user" }),
+    ).rejects.toThrow(/cannot be used with/);
   });
 
   it("the help documents --recent and --all", async () => {

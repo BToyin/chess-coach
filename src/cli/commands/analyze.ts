@@ -6,7 +6,7 @@
  */
 
 import { availableParallelism, homedir } from "node:os";
-import { type Command, InvalidArgumentError } from "commander";
+import { type Command, InvalidArgumentError, Option } from "commander";
 import {
   type AnalysisCounts,
   type AnalysisEvent,
@@ -60,7 +60,7 @@ export function nothingToAnalyse(scope: AnalyzeScope = {}): string {
   const recent = scopeRecent(scope);
   return recent === undefined
     ? "Nothing to analyse: every game is analysed already (0 engine calls)."
-    : `Nothing to analyse: your ${plural(recent, "most recent game")} are analysed already (0 engine calls). Use --recent <n> or --all for older games.`;
+    : `Nothing to analyse: ${recent === 1 ? "your most recent game is" : `your ${recent} most recent games are`} analysed already (0 engine calls). Use --recent <n> or --all for older games.`;
 }
 
 export const NOTHING_TO_ANALYSE = nothingToAnalyse();
@@ -174,7 +174,7 @@ export async function analyzeCommand(deps: AnalyzeDeps, scope: AnalyzeScope = {}
 /** Parses `--recent`: a whole number of at least 1. */
 export function positiveInt(value: string): number {
   const n = Number(value);
-  if (!/^\d+$/.test(value) || n < 1)
+  if (!/^\d+$/.test(value) || n < 1 || !Number.isSafeInteger(n))
     throw new InvalidArgumentError("Give a whole number of 1 or more.");
   return n;
 }
@@ -186,8 +186,9 @@ export function configure(command: Command): void {
       `
 Evaluates your ${ANALYZE_RECENT_GAMES} most recent games that are not analysed yet, newest first, with
 Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
-recent games instead, and --all at every game. It then stores, for each of your moves, your winning chances
-before and after it, how much they dropped, and the engine's best move.
+recent games instead, and --all at every game (use one or the other). It then stores, for
+each of your moves, your winning chances before and after it, how much they dropped, and the
+engine's best move.
 
 Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at your moves
 that lost a lot (or that had a forced mate on the board), before any of them can count as a
@@ -207,12 +208,15 @@ Prints a progress bar while it runs (in a terminal), then the number of games an
 how many came from the cache, and how many engine calls were made, then the blunders found
 in each game, with their moves.`,
     )
-    .option(
-      "--recent <n>",
-      `analyse your n most recent games (default ${ANALYZE_RECENT_GAMES})`,
-      positiveInt,
+    .addOption(
+      new Option(
+        "--recent <n>",
+        `analyse your n most recent games (default ${ANALYZE_RECENT_GAMES})`,
+      )
+        .argParser(positiveInt)
+        .conflicts("all"),
     )
-    .option("--all", "analyse every game, oldest included")
+    .addOption(new Option("--all", "analyse every game, oldest included").conflicts("recent"))
     .action(async (opts: { recent?: number; all?: boolean }) => {
       const progress = process.stderr.isTTY
         ? (line: string | null) => process.stderr.write(line === null ? "\r\x1b[K" : `\r${line}`)
