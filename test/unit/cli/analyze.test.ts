@@ -1,5 +1,8 @@
+import { rmSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { progressLine, summaryLines } from "../../../src/cli/commands/analyze.ts";
+import { makeFixtureHome } from "../../../scripts/evidence.ts";
+import { analyzeCommand, progressLine, summaryLines } from "../../../src/cli/commands/analyze.ts";
+import { EngineNotFoundError } from "../../../src/core/index.ts";
 
 const counts = {
   games: 4,
@@ -30,5 +33,27 @@ describe("summaryLines", () => {
       "Positions: 81 (3 from the cache, 78 engine calls)",
       "Moves checked again in depth (pass 2): 2",
     ]);
+  });
+});
+
+describe("analyzeCommand", () => {
+  it("prints an engine error with its fix and exits 1", async () => {
+    const home = makeFixtureHome();
+    try {
+      const err: string[] = [];
+      const code = await analyzeCommand({
+        home,
+        out: () => {},
+        err: (line) => err.push(line),
+        openEngine: () => Promise.reject(new EngineNotFoundError("/nowhere/stockfish")),
+      });
+      expect(code).toBe(1);
+      expect(err).toEqual([
+        "Error: Stockfish not found at /nowhere/stockfish",
+        "Fix: Install Stockfish and set engine.path in ~/.chess-coach/config.json.",
+      ]);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });
