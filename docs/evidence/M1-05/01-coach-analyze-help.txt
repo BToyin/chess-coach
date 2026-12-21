@@ -1,5 +1,5 @@
 $ coach analyze --help
-# commit: d34a8516e6769aa5767f40a8c5e6263d79a8ac13
+# commit: 712c85f5b2eb8227a5dfbfd2f9614eb6e1992bdd
 # exit code: 0
 
 Usage: coach analyze [options]
@@ -13,8 +13,9 @@ Options:
 
 Evaluates your 20 most recent games that are not analysed yet, newest first, with
 Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
-recent games instead, and --all at every game. It then stores, for each of your moves, your winning chances
-before and after it, how much they dropped, and the engine's best move.
+recent games instead, and --all at every game (use one or the other). It then stores, for
+each of your moves, your winning chances before and after it, how much they dropped, and the
+engine's best move.
 
 Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at your moves
 that lost a lot (or that had a forced mate on the board), before any of them can count as a
