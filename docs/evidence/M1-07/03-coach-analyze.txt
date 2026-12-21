@@ -1,5 +1,5 @@
 $ coach analyze
-# commit: 3a78383a36ff7edce024f79a80dd0130163bd81f
+# commit: 4f9748797d0b5ec51f2f3be73560fa7c452bcc12
 # exit code: 0
 
 Analysed 12 games.

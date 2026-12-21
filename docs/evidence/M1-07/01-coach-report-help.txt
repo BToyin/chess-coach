@@ -1,5 +1,5 @@
 $ coach report --help
-# commit: 3a78383a36ff7edce024f79a80dd0130163bd81f
+# commit: 4f9748797d0b5ec51f2f3be73560fa7c452bcc12
 # exit code: 0
 
 Usage: coach report [options]
@@ -8,6 +8,7 @@ Show blunders and patterns
 
 Options:
   --last      show the worst blunders of your most recent game
+  --no-open   write the board page but don't open it in the browser
   -h, --help  display help for command
 
 --last shows the 3 worst blunders of your most recent game, worst first: the
@@ -26,5 +27,16 @@ outlined, Black pieces filled), then:
 
 With fewer blunders it shows those and says the rest of the game had none. With no games
 yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach analyze".
+
+It also writes the same blunders on a board to one page,
+~/.chess-coach/reports/last-game.html, prints its path and opens it in your browser
+(--no-open writes it without opening it). For each blunder the page has two views:
+  What your move allowed   your move as a red arrow, then the opponent's punishing line
+                           (orange arrows; your best answers in blue)
+  The better move          the engine's best move as a green arrow, then its line
+Step through a line with the Previous and Next buttons, the left and right arrow keys, or
+by clicking a move. Beside the board: the move, the better move, your winning chances
+before and after (also as bars) and your clock. If the browser can't be opened, open the
+printed path yourself. The page works offline and holds no names, ratings or links.
 
 The report only reads your database: it never runs the engine or goes online.

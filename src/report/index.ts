@@ -1,4 +1,14 @@
 export {
+  ARROW_WORDS,
+  type Arrow,
+  type ArrowKind,
+  type BoardBlunder,
+  type BoardLine,
+  type BoardPageData,
+  type BoardStep,
+  boardPageData,
+} from "./board.ts";
+export {
   endingOf,
   type LastGameReport,
   lastGameReport,
@@ -8,3 +18,4 @@ export {
   type ReportGame,
   WORST_BLUNDERS,
 } from "./last.ts";
+export { clockText, clockWords, moveLabel, percent } from "./words.ts";

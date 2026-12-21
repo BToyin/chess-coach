@@ -1,0 +1,64 @@
+$ TZ=UTC coach report --last --no-open
+# commit: 4f9748797d0b5ec51f2f3be73560fa7c452bcc12
+# exit code: 0
+
+Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
+4 blunders in this game. The 3 worst, worst first:
+
+Blunder 1 of 3: 28. Red1
+
+    8 · · · ♜ · · · ·
+    7 ♟ ♗ · ♝ ♚ · · ·
+    6 · · · · ♟ · · ·
+    5 · · · · · ♟ · ·
+    4 · · ♟ · · ♗ ♜ ·
+    3 · · · · · · ♙ ·
+    2 ♙ · ♔ · · ♙ · ♙
+    1 ♖ · · · ♖ · · ·
+      a b c d e f g h
+
+  You played:    28. Red1
+  Better was:    28. a4
+  Win chance:    93% → 38%
+  It allowed:    28... Ba4+ 29. Kc3 Bxd1 30. h3
+  Your clock:    2:49 left (low)
+
+Blunder 2 of 3: 34. h4
+
+    8 · · · · · · · ·
+    7 ♟ ♗ · · ♚ · · ♜
+    6 · · · · · · · ·
+    5 · · · · ♗ ♟ · ·
+    4 · · ♔ · · · · ·
+    3 · · · · · · ♙ ♙
+    2 ♙ · · · · ♙ · ·
+    1 · · · ♝ · · · ·
+      a b c d e f g h
+
+  You played:    34. h4
+  Better was:    34. Bg2
+  Win chance:    51% → 9%
+  It allowed:    34... Ke6 35. Bf4 Rxb7 36. a4
+  Your clock:    1:11 left (low)
+
+Blunder 3 of 3: 4. Bc4
+
+    8 ♜ · ♝ ♛ ♚ ♝ · ♜
+    7 ♟ ♟ ♟ ♟ ♟ ♟ ♟ ·
+    6 · · ♞ · · ♞ · ·
+    5 · · · · · · · ♟
+    4 · · · ♙ ♙ · · ·
+    3 · · · · · ♘ · ·
+    2 ♙ ♙ ♙ · · ♙ ♙ ♙
+    1 ♖ ♘ ♗ ♕ ♔ ♗ · ♖
+      a b c d e f g h
+
+  You played:    4. Bc4
+  Better was:    4. d5
+  Win chance:    81% → 60%
+  It allowed:    4... Nxe4 5. d5 Nd6 6. Be2
+  Your clock:    9:41 left (comfortable)
+
+1 more blunder in this game is not shown.
+
+Board page: ~/.chess-coach/reports/last-game.html

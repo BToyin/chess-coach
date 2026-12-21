@@ -2,11 +2,13 @@
 # (latest end time) is missed-rook-skewer. engine.path is the replay engine over the recorded
 # Stockfish 19 output (M1-08), so runs are deterministic. The report logic (AC1 to AC5) is
 # proved by named tests in test/acceptance/M1-07/; these transcripts show the printed report.
+# Since M1-13 the report also writes a board page and opens it; --no-open keeps the browser
+# closed here.
 coach report --help
 # The game is named by when it ended, in the computer's time zone. TZ=UTC fixes the zone so
 # the transcript is the same on every machine.
 # Before analysis the report points to coach analyze (AC4).
-TZ=UTC coach report --last
+TZ=UTC coach report --last --no-open
 coach analyze
 # The three worst blunders of the last game, worst first (AC1, AC2).
-TZ=UTC coach report --last
+TZ=UTC coach report --last --no-open
