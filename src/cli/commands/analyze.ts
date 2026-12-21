@@ -1,0 +1,148 @@
+/**
+ * `coach analyze` (spec 2.1 S3, 6.1, M1-05): evaluates every game not analysed yet with
+ * Stockfish in two passes, and stores the numbers for each of the owner's moves. The work is
+ * done in `src/analysis/`; this file draws the progress bar and prints the summary.
+ */
+
+import { availableParallelism, homedir } from "node:os";
+import type { Command } from "commander";
+import {
+  type AnalysisCounts,
+  type AnalysisEvent,
+  analysisSettings,
+  analyzeGames,
+  type Evaluator,
+} from "../../analysis/index.ts";
+import { configPath, loadConfig } from "../../config/index.ts";
+import { CoachError, ENGINE_POOL_MAX } from "../../core/index.ts";
+import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
+import { gamesToAnalyse } from "../../db/repos/move-evals.ts";
+import { EnginePool, poolSize } from "../../engine/index.ts";
+
+/** An engine the command can close; `EnginePool` fits. */
+export interface ClosableEvaluator extends Evaluator {
+  close(): Promise<void>;
+}
+
+export interface AnalyzeDeps {
+  home: string;
+  out: (line: string) => void;
+  err: (line: string) => void;
+  /** Redraws the progress bar; left out when stderr is not a terminal. */
+  progress?: (line: string | null) => void;
+  /** Starts the engine; default an `EnginePool` on `engine.path`. */
+  openEngine?: (path: string, size: number) => Promise<ClosableEvaluator>;
+}
+
+export const NOTHING_TO_ANALYSE =
+  "Nothing to analyse: every game is analysed already (0 engine calls).";
+
+const BAR_WIDTH = 20;
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** The progress bar: games done out of the total, and positions so far. */
+export function progressLine(counts: AnalysisCounts, width = BAR_WIDTH): string {
+  const filled = counts.games === 0 ? width : Math.floor((width * counts.gamesDone) / counts.games);
+  const bar = `${"#".repeat(filled)}${".".repeat(width - filled)}`;
+  return `[${bar}] ${counts.gamesDone}/${plural(counts.games, "game")}, ${plural(counts.positions, "position")}`;
+}
+
+/** The summary printed when the run is done. */
+export function summaryLines(counts: AnalysisCounts): string[] {
+  return [
+    `Analysed ${plural(counts.gamesDone, "game")}.`,
+    `Positions: ${counts.positions} (${counts.cacheHits} from the cache, ${plural(counts.engineCalls, "engine call")})`,
+    `Moves checked again in depth (pass 2): ${counts.pass2Moves}`,
+  ];
+}
+
+function defaultOpenEngine(path: string, size: number): Promise<ClosableEvaluator> {
+  return EnginePool.open({ path, size });
+}
+
+/**
+ * Runs `coach analyze`. Returns the totals, or null when there was nothing to analyse (the
+ * engine is not started then).
+ *
+ * @throws a `CoachError` for config, engine or database errors; games finished before the
+ *   error are stored, and every engine result is cached, so a re-run resumes.
+ */
+export async function runAnalyze(deps: AnalyzeDeps): Promise<AnalysisCounts | null> {
+  const config = loadConfig(configPath(deps.home));
+  const thresholds = config.thresholds ?? {};
+  const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
+  try {
+    if (gamesToAnalyse(db).length === 0) {
+      deps.out(NOTHING_TO_ANALYSE);
+      return null;
+    }
+    const size = poolSize(availableParallelism(), thresholds.ENGINE_POOL_MAX ?? ENGINE_POOL_MAX);
+    const engine = await (deps.openEngine ?? defaultOpenEngine)(config.engine.path, size);
+    const onEvent = (event: AnalysisEvent) => deps.progress?.(progressLine(event.counts));
+    try {
+      const counts = await analyzeGames({
+        db,
+        engine,
+        settings: analysisSettings(thresholds),
+        onEvent,
+      });
+      deps.progress?.(null);
+      for (const line of summaryLines(counts)) deps.out(line);
+      return counts;
+    } finally {
+      deps.progress?.(null);
+      await engine.close();
+    }
+  } finally {
+    db.close();
+  }
+}
+
+/** Runs `coach analyze` and prints any error with its fix. Returns the exit code. */
+export async function analyzeCommand(deps: AnalyzeDeps): Promise<number> {
+  try {
+    await runAnalyze(deps);
+    return 0;
+  } catch (error) {
+    if (!(error instanceof CoachError)) throw error;
+    deps.err(`Error: ${error.message}`);
+    deps.err(`Fix: ${error.fix}`);
+    return 1;
+  }
+}
+
+export function configure(command: Command): void {
+  command
+    .addHelpText(
+      "after",
+      `
+Evaluates every game that is not analysed yet with Stockfish (engine.path in
+~/.chess-coach/config.json), then stores, for each of your moves, your winning chances
+before and after it, how much they dropped, and the engine's best move.
+
+Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at your moves
+that lost a lot (or that had a forced mate on the board), before any of them can count as a
+blunder. Several engine processes share the work across games.
+
+Every engine result is saved by position, so a position is never evaluated twice. If the
+run is stopped, run it again: it carries on with the games that are left. When every game
+is analysed it prints "${NOTHING_TO_ANALYSE}"
+
+Prints a progress bar while it runs (in a terminal), then the number of games and positions,
+how many came from the cache, and how many engine calls were made.`,
+    )
+    .action(async () => {
+      const progress = process.stderr.isTTY
+        ? (line: string | null) => process.stderr.write(line === null ? "\r\x1b[K" : `\r${line}`)
+        : undefined;
+      process.exitCode = await analyzeCommand({
+        home: homedir(),
+        out: (line) => process.stdout.write(`${line}\n`),
+        err: (line) => process.stderr.write(`${line}\n`),
+        ...(progress ? { progress } : {}),
+      });
+    });
+}
