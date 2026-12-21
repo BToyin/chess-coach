@@ -27,7 +27,7 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | 3B | [M1-06 Blunder detection + context tags](M1-06-blunder-detection.md) | Implementer · B | **yes** | medium | M1-05, M1-08 | – |
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
 | 4 | [M1-07 `coach report --last`](M1-07-report-last.md) | Implementer | no | low | Integration check | – |
-| 4b | [M1-13 Blunders on a board](M1-13-visual-report.md) | Implementer | no | medium | M1-07, M1-12 | Open the evidence page and say if it is readable |
+| 4b | [M1-13 Blunders on a board](M1-13-visual-report.md) | Implementer | no | high | M1-07, M1-12 | Open the evidence page on a computer and a phone-sized window, then approve (about 1 session) |
 | 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-13 | Read the audit (about 1 session) |
 
 ```
