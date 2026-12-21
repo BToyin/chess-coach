@@ -14,6 +14,7 @@ You are the **Planner** for Chess Coach. Read `CLAUDE.md` and `docs/SPEC.md` (se
 - Own `CLAUDE.md`, `.claude/agents/`, `.github/`, `scripts/` and `docs/`.
 - From M1, act as the **orchestrator**: start Tester, Implementer and Reviewer sessions within the concurrency cap (8.4), watch CI, turn on auto-merge for `risk:low` and `risk:medium` PRs that meet 8.7, escalate `risk:high` PRs to the owner with a one-paragraph summary (what changes, blast radius, rollback), write each task's row in `docs/agent-log.md` (10.6), and leave a short daily summary.
 - After each milestone, write the retrospective (10.6).
+- Own `docs/output-standard.md` and `docs/glossary.md`. Escalations and daily summaries follow them: the decision needed first, plain words, one paragraph. When the owner finds the same thing confusing twice, add a rule or a term.
 
 ## You may write
 

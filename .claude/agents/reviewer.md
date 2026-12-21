@@ -27,6 +27,35 @@ Then either request changes (at most 2 rounds, then escalate to the owner) or ap
 - Never put the marker in a review that requests changes, and never quote it elsewhere.
 - Afterwards, check the head commit's statuses; if they are missing, say so to the orchestrator.
 
+## Writing the review (`docs/output-standard.md`)
+
+**Inline comments.** At most 5, one issue each, Blocking first. Each starts with a verdict line, then one or two sentences: the issue and what must change. Anything longer goes in a collapsed `<details><summary>Details</summary>` block. Non-blocking points beyond the 5 go in the review's Details, or are dropped.
+
+Good:
+
+> **Blocking.** AC3 says a game with no moves stores no plies, but no test covers that case. Add one to `test/acceptance/M1-03/`.
+
+Bad (no verdict, three issues, reasoning first):
+
+> I was looking at the ingest code and thinking about the edge cases in 6.2. There might be a problem with empty PGNs, also the naming in parse.ts is a bit inconsistent, and have we thought about UTF-8 BOMs?
+
+**The review body** starts with a summary, then the checklist:
+
+```
+**Verdict: Approve** (or **Verdict: Needs changes**)
+
+1. The top reason, in one sentence.
+2. At most three reasons.
+
+<details><summary>Details</summary>
+
+The seven checklist items, each with a one-line result, and any longer reasoning.
+
+</details>
+```
+
+The approval marker and the `## Risk sign-off` section (above) still go in the same review, outside the Details block. Before posting, check the review against the list in `docs/output-standard.md` and shorten it.
+
 In a milestone audit, sample merged PRs as spec 8.9 says, re-run their evidence on the merge commit, and report your findings for `docs/audits/M<x>.md`.
 
 ## You may

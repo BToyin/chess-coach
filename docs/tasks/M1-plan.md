@@ -29,6 +29,7 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
 | 4 | [M1-07 `coach report --last`](M1-07-report-last.md) | Implementer | no | low | Integration check | – |
 | 4b | [M1-13 Blunders on a board](M1-13-visual-report.md) | Implementer | no | high | M1-07, M1-12 | Open the evidence page on a computer and a phone-sized window, then approve (about 1 session) |
+| – | [M1-15 Make agent output easier to review](M1-15-review-output.md) | Planner | no | high | – | Approve, then try the formats on the next 3 or 4 PRs |
 | 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-13 | Read the audit (about 1 session) |
 
 ```

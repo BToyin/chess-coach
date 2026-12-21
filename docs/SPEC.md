@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.7, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.8, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -470,7 +470,8 @@ Agents share state through the repository, not through chat:
 | `CLAUDE.md`: conventions, commands (`pnpm check`, `pnpm evidence`), definition of done, rules on owned paths, evidence and risk labels | Planner | Everyone (loaded automatically) |
 | `.claude/agents/<role>.md`: four files (planner, implementer, tester, reviewer) with the role prompt and tool limits (Reviewer: no Edit/Write; Tester: writes only under `test/` and `evals/`) | Planner | That agent |
 | `docs/tasks/M<x>-<nn>-<slug>.md`: goal, **owned paths**, **lane** (A or B, when the milestone has two), **Tester: yes/no**, **proposed risk label**, dependencies, **acceptance criteria in Given/When/Then form**, out of scope | Planner | Tester, Implementer, Reviewer |
-| `.github/pull_request_template.md`: the evidence pack layout (section 8.6) | Planner | Implementer, Reviewer |
+| `.github/pull_request_template.md`: the plain-language summary and the evidence pack layout (section 8.6) | Planner | Implementer, Reviewer |
+| `docs/output-standard.md` and `docs/glossary.md`: how agents write for the owner (PRs, reviews, test reports, escalations) and the terms they may use without spelling out | Planner | Everyone |
 | `docs/evidence/<task>/`: generated transcripts and eval output that the PR's evidence pack points to | Implementer | Reviewer, auditor, human |
 | `docs/audits/M<x>.md`: the milestone audit of merged PRs (section 8.9) | Reviewer | Human |
 | `docs/adr/NNN-*.md`: decisions made during the build | Any agent (proposed), human (accepted) | Everyone |
@@ -559,9 +560,13 @@ Two milestones split into two **lanes**: chains of tasks whose owned paths do no
 
 ### 8.6 Evidence pack
 
-Every PR body follows `.github/pull_request_template.md`:
+Every PR body follows `.github/pull_request_template.md`. It starts with a summary for a non-specialist (`docs/output-standard.md`): at most 100 words over four lines, plus a decision line of at most 40 words on `risk:high`. The evidence pack follows it:
 
 ```
+## Summary
+**What changed:** … **Why:** … **What could go wrong:** … **How to check it works:** …
+**What you need to decide:** …        (risk:high only)
+
 ## Acceptance criteria → evidence
 | AC | Evidence | Kind |
 |---|---|---|
@@ -626,7 +631,7 @@ Every task and PR carries exactly one of `risk:low`, `risk:medium` or `risk:high
 | Job | What it does | Why it is needed |
 |---|---|---|
 | `check` | Install, typecheck, lint, unit, acceptance and evidence-snapshot tests | Every merge gate depends on it |
-| `evidence` | `scripts/check-evidence.ts` reads the PR body and the task file: every acceptance criterion has a non-empty evidence cell, the required sections are present, and every file it names exists at the head commit | Auto-merge must not depend on agent goodwill |
+| `evidence` | `scripts/check-evidence.ts` reads the PR body and the task file: every acceptance criterion has a non-empty evidence cell, the required sections are present, every file it names exists at the head commit, and the summary has its lines within the word limits (M1-15). Acronyms that are neither in the glossary nor spelled out are warnings only | Auto-merge must not depend on agent goodwill |
 | `risk` | `scripts/risk-floor.ts` computes the path floor (8.7) from the diff. It fails if the label is below the floor; if the effective risk is high and the owner has not approved; or if the risk is medium and `reviewer/risk-signoff` is missing | Same |
 
 The `evidence` and `risk` jobs exist only to enforce amendment-level rules mechanically; M0-07 records that need in an ADR. **Nothing else** (build matrices, caching layers beyond the package manager's built-in cache, more workflows, release automation) without a measured need in `docs/agent-log.md` and an ADR. There is no Stockfish job: tests and evidence transcripts reach the engine through the replay engine (M1-04), which answers from recorded Stockfish output (M1-08). The real engine is tested locally and by the owner's M1 integration check. The PR that creates the workflow is `risk:high` (the human approves it once), and so is every later change to it.
@@ -948,6 +953,10 @@ Each question has an **assumed default**, used if the owner does not answer befo
 ---
 
 ## 16. Changelog
+
+**v1.2.8** (M1-15)
+
+- **Agent output for the owner** (sections 8.2, 8.6, 8.8): a new output standard and glossary. Every PR starts with a plain-language summary that the `evidence` job checks; reviews start with a verdict and at most three reasons, and comments are marked Blocking or Non-blocking; Tester and fix reports map each criterion or blocker to its evidence and end with "Ready to advance" or "Not ready, because …". Owner's request: agent output was hard to review.
 
 **v1.2.7** (M1-14)
 

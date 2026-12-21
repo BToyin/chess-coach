@@ -30,6 +30,13 @@ Read this first, then `docs/SPEC.md` (the spec wins over everything else here) a
 4. New behaviour is documented in the README or the CLI help.
 5. No `TODO` without a task reference, e.g. `TODO(M2-03)`.
 
+## Writing for the owner (`docs/output-standard.md`)
+
+- Everything a person reads (PR bodies, reviews, test reports, escalations) follows `docs/output-standard.md`: the point first, plain words, short sentences, hard length limits.
+- Spell out any acronym not in `docs/glossary.md` on first use, or avoid it.
+- Every PR starts with a `## Summary` of at most 100 words: What changed, Why, What could go wrong, How to check it works; on `risk:high`, also What you need to decide. The `evidence` CI job checks it.
+- Before posting, rewrite for a human: check your output against the standard's list and shorten it.
+
 ## Evidence (spec 8.6)
 
 - Backend logic is proved by named tests or eval output, never by a transcript alone. "Covered by unit tests" doesn't count: name the test.
