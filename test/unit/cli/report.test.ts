@@ -141,17 +141,22 @@ describe("reportLines", () => {
 });
 
 describe("reportCommand", () => {
-  it("asks for a report when --last is not given, exit code 1", () => {
+  it("asks for a report when --last is not given, exit code 1", async () => {
     const err: string[] = [];
-    expect(reportCommand({ home: "/nowhere", out: () => {}, err: (l) => err.push(l) }, {})).toBe(1);
+    expect(
+      await reportCommand({ home: "/nowhere", out: () => {}, err: (l) => err.push(l) }, {}),
+    ).toBe(1);
     expect(err).toEqual([CHOOSE_REPORT]);
   });
 
-  it("prints the error and its fix when there is no config", () => {
+  it("prints the error and its fix when there is no config", async () => {
     const home = mkdtempSync(join(tmpdir(), "coach-report-"));
     try {
       const err: string[] = [];
-      const code = reportCommand({ home, out: () => {}, err: (l) => err.push(l) }, { last: true });
+      const code = await reportCommand(
+        { home, out: () => {}, err: (l) => err.push(l) },
+        { last: true },
+      );
       expect(code).toBe(1);
       expect(err[0]).toMatch(/^Error: No config file at /);
       expect(err[1]).toBe('Fix: Run "coach init" to create it.');

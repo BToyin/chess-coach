@@ -5,12 +5,17 @@
  * file only words and prints it.
  */
 
+import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { dirname, join, sep } from "node:path";
 import type { Command } from "commander";
 import { configPath, loadConfig } from "../../config/index.ts";
-import { CoachError, REFUTATION_MAX_PLIES, type TimeBucket } from "../../core/index.ts";
+import { CoachError, REFUTATION_MAX_PLIES } from "../../core/index.ts";
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
+import { renderBoardPage } from "../../report/board-page/index.ts";
 import {
+  boardPageData,
+  clockWords,
   type LastGameReport,
   lastGameReport,
   type ReportBlunder,
@@ -18,7 +23,10 @@ import {
   WORST_BLUNDERS,
 } from "../../report/index.ts";
 import { renderBoard } from "../board.ts";
+import { openInBrowser } from "../open-file.ts";
 import { moveLabel } from "./analyze.ts";
+
+export { clockText, clockWords } from "../../report/index.ts";
 
 export interface ReportDeps {
   home: string;
@@ -26,19 +34,21 @@ export interface ReportDeps {
   err: (line: string) => void;
   /** IANA time zone for the game's date; default the system's. */
   timeZone?: string;
+  /** Starts the browser on the board page; default `openInBrowser` (M1-13). */
+  openFile?: (path: string) => Promise<void>;
 }
+
+/** Where the board page is written, under the home folder (M1-13 AC1). */
+export const PAGE_PATH = [".chess-coach", "reports", "last-game.html"] as const;
+
+export const BROWSER_FAILED =
+  "Couldn't open your browser. Open the board page above in your browser yourself.";
 
 export const NO_GAMES =
   'No games yet. Run "coach sync" to download your games from chess.com, then "coach analyze".';
 
 /** The usage line printed when `coach report` is run without choosing a report. */
 export const CHOOSE_REPORT = 'Choose a report: "coach report --last" shows your last game.';
-
-const BUCKET_WORDS: Readonly<Record<Exclude<TimeBucket, "unknown">, string>> = {
-  time_trouble: "time trouble",
-  low: "low",
-  comfortable: "comfortable",
-};
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -84,8 +94,16 @@ export function resultWords(game: Pick<ReportGame, "outcome" | "ending">): strin
  * colour and the result. Never the opponent, ratings, the chess.com link or the internal id.
  */
 export function gameLine(game: ReportGame, timeZone?: string): string {
+  return `${gameTime(game.endTime, timeZone)}, ${gameSummary(game)}`;
+}
+
+/**
+ * The game without when it ended: "rapid 10 min, you played White, you lost on time". The
+ * board page uses this, so the same database always gives the same page (M1-13 AC8).
+ */
+export function gameSummary(game: ReportGame): string {
   const colour = game.myColor === "white" ? "White" : "Black";
-  return `${gameTime(game.endTime, timeZone)}, ${game.timeClass} ${timeControlWords(game)}, you played ${colour}, ${resultWords(game)}`;
+  return `${game.timeClass} ${timeControlWords(game)}, you played ${colour}, ${resultWords(game)}`;
 }
 
 /** A line of moves numbered as in a game score, starting at `firstPly`: "28... Ba4+ 29. Kc3". */
@@ -96,21 +114,6 @@ export function numberedLine(firstPly: number, sans: readonly string[]): string 
       return ply % 2 === 1 || i === 0 ? moveLabel(ply, san) : san;
     })
     .join(" ");
-}
-
-/** A clock as h:mm:ss or m:ss, whole seconds rounded down. */
-export function clockText(ms: number): string {
-  const total = Math.floor(ms / 1000);
-  const s = String(total % 60).padStart(2, "0");
-  const m = Math.floor(total / 60) % 60;
-  const h = Math.floor(total / 3600);
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
-}
-
-/** The owner's clock after the move and its time bucket, or "clock unknown". */
-export function clockWords(blunder: Pick<ReportBlunder, "clockMs" | "timeBucket">): string {
-  if (blunder.clockMs === null || blunder.timeBucket === "unknown") return "clock unknown";
-  return `${clockText(blunder.clockMs)} left (${BUCKET_WORDS[blunder.timeBucket]})`;
 }
 
 const percent = (win: number) => `${Math.round(win)}%`;
@@ -167,39 +170,81 @@ export function reportLines(report: LastGameReport, timeZone?: string): string[]
   ];
 }
 
-/** Runs `coach report --last`: reads the database and prints the report. */
+/** A path with the home folder shown as `~`, so printed paths don't depend on it. */
+export function tildePath(path: string, home: string): string {
+  return path === home || path.startsWith(`${home}${sep}`) ? `~${path.slice(home.length)}` : path;
+}
+
+/** The board page's path under `home`. */
+export function pagePath(home: string): string {
+  return join(home, ...PAGE_PATH);
+}
+
+/**
+ * Runs `coach report --last`: reads the database and prints the report. When the last game
+ * is analysed it also writes the board page and prints its path (M1-13 AC1, AC6). The page
+ * is not opened here: `reportCommand` does that.
+ */
 export function runReportLast(deps: ReportDeps): LastGameReport {
+  return runReport(deps).report;
+}
+
+function runReport(deps: ReportDeps): { report: LastGameReport; page: string | null } {
   const config = loadConfig(configPath(deps.home));
   const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
   try {
     const report = lastGameReport(db);
     for (const line of reportLines(report, deps.timeZone)) deps.out(line);
-    return report;
+    const data = boardPageData(db, report);
+    if (!data || report.kind !== "analysed") return { report, page: null };
+    const page = pagePath(deps.home);
+    mkdirSync(dirname(page), { recursive: true });
+    writeFileSync(page, renderBoardPage({ game: gameSummary(report.game), data }));
+    deps.out("");
+    deps.out(`Board page: ${tildePath(page, deps.home)}`);
+    return { report, page };
   } finally {
     db.close();
   }
 }
 
-/** Runs `coach report` and prints any error with its fix. Returns the exit code. */
-export function reportCommand(deps: ReportDeps, opts: { last?: boolean }): number {
+/**
+ * Runs `coach report` and prints any error with its fix. Returns the exit code. With `open`
+ * (the default) the board page is opened in the browser; if that fails the command still
+ * succeeds, and the printed path is the way to the page.
+ */
+export async function reportCommand(
+  deps: ReportDeps,
+  opts: { last?: boolean; open?: boolean },
+): Promise<number> {
   if (!opts.last) {
     deps.err(CHOOSE_REPORT);
     return 1;
   }
+  let page: string | null;
   try {
-    runReportLast(deps);
-    return 0;
+    page = runReport(deps).page;
   } catch (error) {
     if (!(error instanceof CoachError)) throw error;
     deps.err(`Error: ${error.message}`);
     deps.err(`Fix: ${error.fix}`);
     return 1;
   }
+  if (page && opts.open !== false) {
+    deps.out("Opening it in your browser.");
+    try {
+      await (deps.openFile ?? openInBrowser)(page);
+    } catch {
+      deps.err(BROWSER_FAILED);
+    }
+  }
+  return 0;
 }
 
 export function configure(command: Command): void {
   command
     .option("--last", "show the worst blunders of your most recent game")
+    .option("--no-open", "write the board page but don't open it in the browser")
     .addHelpText(
       "after",
       `
@@ -220,10 +265,21 @@ outlined, Black pieces filled), then:
 With fewer blunders it shows those and says the rest of the game had none. With no games
 yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach analyze".
 
+It also writes the same blunders on a board to one page,
+~/.chess-coach/reports/last-game.html, prints its path and opens it in your browser
+(--no-open writes it without opening it). For each blunder the page has two views:
+  What your move allowed   your move as a red arrow, then the opponent's punishing line
+                           (orange arrows; your best answers in blue)
+  The better move          the engine's best move as a green arrow, then its line
+Step through a line with the Previous and Next buttons, the left and right arrow keys, or
+by clicking a move. Beside the board: the move, the better move, your winning chances
+before and after (also as bars) and your clock. If the browser can't be opened, open the
+printed path yourself. The page works offline and holds no names, ratings or links.
+
 The report only reads your database: it never runs the engine or goes online.`,
     )
-    .action((opts: { last?: boolean }) => {
-      process.exitCode = reportCommand(
+    .action(async (opts: { last?: boolean; open?: boolean }) => {
+      process.exitCode = await reportCommand(
         {
           home: homedir(),
           out: (line) => process.stdout.write(`${line}\n`),

@@ -1,0 +1,15 @@
+# M1-13: blunders on a board. The fixture database holds the 12 fixture games; its last game
+# (latest end time) is missed-rook-skewer. engine.path is the replay engine over the recorded
+# Stockfish output (M1-08), so runs are deterministic. The page logic (AC1 to AC12) is proved by
+# named tests in test/acceptance/M1-13/; these transcripts show what the CLI prints.
+# The help describes the page and --no-open (AC12).
+coach report --help
+# Before analysis there is nothing to draw: the M1-07 message, and no page (AC6).
+TZ=UTC coach report --last --no-open
+test -e ~/.chess-coach/reports/last-game.html && echo "page written" || echo "no page"
+coach analyze
+# The M1-07 text report as before, then the page path with the home folder as ~ (AC1).
+# --no-open keeps the browser closed here; the page itself is docs/evidence/M1-13/last-game.html,
+# which a test compares byte for byte with the page the CLI writes.
+TZ=UTC coach report --last --no-open
+test -e ~/.chess-coach/reports/last-game.html && echo "page written" || echo "no page"
