@@ -47,7 +47,7 @@ The page is **one self-contained HTML file** that the CLI writes and opens in th
 ## Notes
 
 - A clickable preview built from the M1-08 recordings of the missed-rook-skewer game shows the intended look; it is not code to copy.
-- Spec 15 question 18: M1-12 (bound PVs, PR 26) must merge first; it keeps the full PV when the engine's last line is a bound. In the recording of the position after 28. Rd1 the final line is a lowerbound whose PV is only `Ba4+ Kc3`, which would cut the refutation before `Bxd1`.
+- Spec 15 question 18: M1-12 (bound PVs, PR 26, merged) keeps the full PV when the engine's last line is a bound. In the recording of the position after 28. Rd1 the final line is a lowerbound whose PV is only `Ba4+ Kc3`, which would cut the refutation before `Bxd1`.
 
 ## Out of scope
 
