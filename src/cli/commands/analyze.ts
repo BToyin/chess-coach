@@ -1,7 +1,8 @@
 /**
- * `coach analyze` (spec 2.1 S3, 6.1, M1-05): evaluates every game not analysed yet with
- * Stockfish in two passes, and stores the numbers for each of the owner's moves. The work is
- * done in `src/analysis/`; this file draws the progress bar and prints the summary.
+ * `coach analyze` (spec 2.1 S3, 6.1, 6.2, M1-05, M1-06): evaluates every game not analysed yet
+ * with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
+ * stores the owner's blunders. The work is done in `src/analysis/`; this file draws the
+ * progress bar and prints the summary and the blunders found in each game.
  */
 
 import { availableParallelism, homedir } from "node:os";
@@ -11,10 +12,18 @@ import {
   type AnalysisEvent,
   analysisSettings,
   analyzeGames,
+  detectionSettings,
   type Evaluator,
+  type FoundBlunder,
 } from "../../analysis/index.ts";
 import { configPath, loadConfig } from "../../config/index.ts";
-import { CoachError, ENGINE_POOL_MAX } from "../../core/index.ts";
+import {
+  ALLOWED_MATE_MAX,
+  BLUNDER_DROP,
+  CoachError,
+  ENGINE_POOL_MAX,
+  MISSED_MATE_MAX,
+} from "../../core/index.ts";
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
 import { gamesToAnalyse } from "../../db/repos/move-evals.ts";
 import { EnginePool, poolSize } from "../../engine/index.ts";
@@ -59,6 +68,25 @@ export function summaryLines(counts: AnalysisCounts): string[] {
   ];
 }
 
+/** A move as a reader finds it in the game score: `28. Red1` or `16... Na5`. */
+export function moveLabel(ply: number, san: string): string {
+  return ply % 2 === 1 ? `${(ply + 1) / 2}. ${san}` : `${ply / 2}... ${san}`;
+}
+
+/** The blunders found, game by game in the order analysed (M1-06 AC9). */
+export function blunderLines(
+  games: readonly { gameId: string; blunders: FoundBlunder[] }[],
+): string[] {
+  const total = games.reduce((n, g) => n + g.blunders.length, 0);
+  return [
+    `Blunders found: ${total}`,
+    ...games.map(({ gameId, blunders }) => {
+      const moves = blunders.map((b) => moveLabel(b.ply, b.san)).join(", ");
+      return `  ${gameId}: ${plural(blunders.length, "blunder")}${moves ? ` (${moves})` : ""}`;
+    }),
+  ];
+}
+
 function defaultOpenEngine(path: string, size: number): Promise<ClosableEvaluator> {
   return EnginePool.open({ path, size });
 }
@@ -81,16 +109,21 @@ export async function runAnalyze(deps: AnalyzeDeps): Promise<AnalysisCounts | nu
     }
     const size = poolSize(availableParallelism(), thresholds.ENGINE_POOL_MAX ?? ENGINE_POOL_MAX);
     const engine = await (deps.openEngine ?? defaultOpenEngine)(config.engine.path, size);
-    const onEvent = (event: AnalysisEvent) => deps.progress?.(progressLine(event.counts));
+    const games: { gameId: string; blunders: FoundBlunder[] }[] = [];
+    const onEvent = (event: AnalysisEvent) => {
+      if (event.type === "game") games.push({ gameId: event.gameId, blunders: event.blunders });
+      deps.progress?.(progressLine(event.counts));
+    };
     try {
       const counts = await analyzeGames({
         db,
         engine,
         settings: analysisSettings(thresholds),
+        detection: detectionSettings(thresholds, config.countMissedMate),
         onEvent,
       });
       deps.progress?.(null);
-      for (const line of summaryLines(counts)) deps.out(line);
+      for (const line of [...summaryLines(counts), ...blunderLines(games)]) deps.out(line);
       return counts;
     } finally {
       deps.progress?.(null);
@@ -127,12 +160,19 @@ Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at
 that lost a lot (or that had a forced mate on the board), before any of them can count as a
 blunder. Several engine processes share the work across games.
 
+Each of your moves checked in pass 2 is a blunder if your winning chances dropped by at
+least ${BLUNDER_DROP} points, or it allowed a mate in ${ALLOWED_MATE_MAX} or less when you were not already getting mated,
+or it missed your own mate in ${MISSED_MATE_MAX} or less ("countMissedMate": false in the config stops
+counting those). Each blunder is stored with the game phase, the piece you moved, the first
+piece of yours the engine's reply wins, your clock and its time bucket.
+
 Every engine result is saved by position, so a position is never evaluated twice. If the
 run is stopped, run it again: it carries on with the games that are left. When every game
 is analysed it prints "${NOTHING_TO_ANALYSE}"
 
 Prints a progress bar while it runs (in a terminal), then the number of games and positions,
-how many came from the cache, and how many engine calls were made.`,
+how many came from the cache, and how many engine calls were made, then the blunders found
+in each game, with their moves.`,
     )
     .action(async () => {
       const progress = process.stderr.isTTY
