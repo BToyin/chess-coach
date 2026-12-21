@@ -1,0 +1,11 @@
+$ coach analyze --recent 3
+# commit: d34a8516e6769aa5767f40a8c5e6263d79a8ac13
+# exit code: 0
+
+Analysed 3 games.
+Positions: 313 (7 from the cache, 306 engine calls)
+Moves checked again in depth (pass 2): 29
+Blunders found: 10
+  fixture:missed-rook-skewer: 4 blunders (4. Bc4, 5. Ne5, 28. Red1, 34. h4)
+  fixture:rapid-10: 2 blunders (7. Nc3, 19. Bxf6)
+  fixture:rapid-09: 4 blunders (11... e6, 17... Bxa1, 18... bxc4, 19... Kg7)

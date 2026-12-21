@@ -9,7 +9,7 @@ My chess.com rapid rating is about 836. At this level many games are decided by 
 ## What it will do
 
 1. **Fetch** my finished games from chess.com through its public API.
-2. **Analyse** every move I made with a chess engine (Stockfish).
+2. **Analyse** every move I made in my recent games (the last 20 by default) with a chess engine (Stockfish).
 3. **Detect blunders**: moves that sharply reduce my chance of winning or drawing.
 4. **Find patterns** across games, not just single mistakes.
 5. **Set a daily drill**: a short set of positions aimed at my most frequent pattern.

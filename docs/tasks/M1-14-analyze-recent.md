@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **high**: the spec, a task file and `src/core/constants.ts` (spec 8.7) |
 | Depends on | M1-06 |
-| Owned paths | `src/core/constants.ts` (one new constant), `src/db/repos/move-evals.ts`, `src/analysis/pipeline.ts`, `src/cli/commands/analyze.ts`, `docs/evidence/M1-05/`, `docs/evidence/M1-06/`, `docs/evidence/M1-14/`, `docs/SPEC.md`, `docs/tasks/M1-14-analyze-recent.md` |
+| Owned paths | `README.md` (one line), `src/core/constants.ts` (one new constant), `src/db/repos/move-evals.ts`, `src/analysis/pipeline.ts`, `src/cli/commands/analyze.ts`, `docs/evidence/M1-05/`, `docs/evidence/M1-06/`, `docs/evidence/M1-14/`, `docs/SPEC.md`, `docs/tasks/M1-14-analyze-recent.md` |
 
 ## Goal
 

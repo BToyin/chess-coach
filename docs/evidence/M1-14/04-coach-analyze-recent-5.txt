@@ -1,0 +1,10 @@
+$ coach analyze --recent 5
+# commit: d34a8516e6769aa5767f40a8c5e6263d79a8ac13
+# exit code: 0
+
+Analysed 2 games.
+Positions: 241 (15 from the cache, 226 engine calls)
+Moves checked again in depth (pass 2): 15
+Blunders found: 7
+  fixture:rapid-08: 3 blunders (17. Bc4, 18. Bd2, 19. f3)
+  fixture:rapid-07: 4 blunders (12... c5, 13... a5, 50... Kg6, 56... f4)

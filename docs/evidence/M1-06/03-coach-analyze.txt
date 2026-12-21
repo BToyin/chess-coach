@@ -1,5 +1,5 @@
 $ coach analyze
-# commit: 3ba4092c67a4e5b93a3df0d68f2fc16fd4489a4d
+# commit: d34a8516e6769aa5767f40a8c5e6263d79a8ac13
 # exit code: 0
 
-Nothing to analyse: every game is analysed already (0 engine calls).
+Nothing to analyse: your 20 most recent games are analysed already (0 engine calls). Use --recent <n> or --all for older games.
