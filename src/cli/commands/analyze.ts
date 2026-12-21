@@ -1,12 +1,12 @@
 /**
- * `coach analyze` (spec 2.1 S3, 6.1, 6.2, M1-05, M1-06): evaluates every game not analysed yet
- * with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
+ * `coach analyze` (spec 2.1 S3, 6.1, 6.2, M1-05, M1-06, M1-14): evaluates the owner's most
+ * recent games not analysed yet, newest first, with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
  * stores the owner's blunders. The work is done in `src/analysis/`; this file draws the
  * progress bar and prints the summary and the blunders found in each game.
  */
 
 import { availableParallelism, homedir } from "node:os";
-import type { Command } from "commander";
+import { type Command, InvalidArgumentError, Option } from "commander";
 import {
   type AnalysisCounts,
   type AnalysisEvent,
@@ -19,6 +19,7 @@ import {
 import { configPath, loadConfig } from "../../config/index.ts";
 import {
   ALLOWED_MATE_MAX,
+  ANALYZE_RECENT_GAMES,
   BLUNDER_DROP,
   CoachError,
   ENGINE_POOL_MAX,
@@ -43,8 +44,26 @@ export interface AnalyzeDeps {
   openEngine?: (path: string, size: number) => Promise<ClosableEvaluator>;
 }
 
-export const NOTHING_TO_ANALYSE =
-  "Nothing to analyse: every game is analysed already (0 engine calls).";
+/** Which games to analyse: the `recent` most recent (default `ANALYZE_RECENT_GAMES`), or all. */
+export interface AnalyzeScope {
+  recent?: number;
+  all?: boolean;
+}
+
+/** The number of recent games to consider, or undefined for every game. */
+export function scopeRecent(scope: AnalyzeScope = {}): number | undefined {
+  return scope.all ? undefined : (scope.recent ?? ANALYZE_RECENT_GAMES);
+}
+
+/** Printed when there is nothing to do; names the window so older games aren't a surprise. */
+export function nothingToAnalyse(scope: AnalyzeScope = {}): string {
+  const recent = scopeRecent(scope);
+  return recent === undefined
+    ? "Nothing to analyse: every game is analysed already (0 engine calls)."
+    : `Nothing to analyse: ${recent === 1 ? "your most recent game is" : `your ${recent} most recent games are`} analysed already (0 engine calls). Use --recent <n> or --all for older games.`;
+}
+
+export const NOTHING_TO_ANALYSE = nothingToAnalyse();
 
 const BAR_WIDTH = 20;
 
@@ -98,13 +117,17 @@ function defaultOpenEngine(path: string, size: number): Promise<ClosableEvaluato
  * @throws a `CoachError` for config, engine or database errors; games finished before the
  *   error are stored, and every engine result is cached, so a re-run resumes.
  */
-export async function runAnalyze(deps: AnalyzeDeps): Promise<AnalysisCounts | null> {
+export async function runAnalyze(
+  deps: AnalyzeDeps,
+  scope: AnalyzeScope = {},
+): Promise<AnalysisCounts | null> {
+  const recent = scopeRecent(scope);
   const config = loadConfig(configPath(deps.home));
   const thresholds = config.thresholds ?? {};
   const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
   try {
-    if (gamesToAnalyse(db).length === 0) {
-      deps.out(NOTHING_TO_ANALYSE);
+    if (gamesToAnalyse(db, recent).length === 0) {
+      deps.out(nothingToAnalyse(scope));
       return null;
     }
     const size = poolSize(availableParallelism(), thresholds.ENGINE_POOL_MAX ?? ENGINE_POOL_MAX);
@@ -121,6 +144,7 @@ export async function runAnalyze(deps: AnalyzeDeps): Promise<AnalysisCounts | nu
         settings: analysisSettings(thresholds),
         detection: detectionSettings(thresholds, config.countMissedMate),
         onEvent,
+        ...(recent === undefined ? {} : { recent }),
       });
       deps.progress?.(null);
       for (const line of [...summaryLines(counts), ...blunderLines(games)]) deps.out(line);
@@ -135,9 +159,9 @@ export async function runAnalyze(deps: AnalyzeDeps): Promise<AnalysisCounts | nu
 }
 
 /** Runs `coach analyze` and prints any error with its fix. Returns the exit code. */
-export async function analyzeCommand(deps: AnalyzeDeps): Promise<number> {
+export async function analyzeCommand(deps: AnalyzeDeps, scope: AnalyzeScope = {}): Promise<number> {
   try {
-    await runAnalyze(deps);
+    await runAnalyze(deps, scope);
     return 0;
   } catch (error) {
     if (!(error instanceof CoachError)) throw error;
@@ -147,14 +171,24 @@ export async function analyzeCommand(deps: AnalyzeDeps): Promise<number> {
   }
 }
 
+/** Parses `--recent`: a whole number of at least 1. */
+export function positiveInt(value: string): number {
+  const n = Number(value);
+  if (!/^\d+$/.test(value) || n < 1 || !Number.isSafeInteger(n))
+    throw new InvalidArgumentError("Give a whole number of 1 or more.");
+  return n;
+}
+
 export function configure(command: Command): void {
   command
     .addHelpText(
       "after",
       `
-Evaluates every game that is not analysed yet with Stockfish (engine.path in
-~/.chess-coach/config.json), then stores, for each of your moves, your winning chances
-before and after it, how much they dropped, and the engine's best move.
+Evaluates your ${ANALYZE_RECENT_GAMES} most recent games that are not analysed yet, newest first, with
+Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
+recent games instead, and --all at every game (use one or the other). It then stores, for
+each of your moves, your winning chances before and after it, how much they dropped, and the
+engine's best move.
 
 Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at your moves
 that lost a lot (or that had a forced mate on the board), before any of them can count as a
@@ -167,22 +201,37 @@ counting those). Each blunder is stored with the game phase, the piece you moved
 piece of yours the engine's reply wins, your clock and its time bucket.
 
 Every engine result is saved by position, so a position is never evaluated twice. If the
-run is stopped, run it again: it carries on with the games that are left. When every game
-is analysed it prints "${NOTHING_TO_ANALYSE}"
+run is stopped, run it again: it carries on with the games that are left. When those games
+are all analysed it prints "${NOTHING_TO_ANALYSE}"
 
 Prints a progress bar while it runs (in a terminal), then the number of games and positions,
 how many came from the cache, and how many engine calls were made, then the blunders found
 in each game, with their moves.`,
     )
-    .action(async () => {
+    .addOption(
+      new Option(
+        "--recent <n>",
+        `analyse your n most recent games (default ${ANALYZE_RECENT_GAMES})`,
+      )
+        .argParser(positiveInt)
+        .conflicts("all"),
+    )
+    .addOption(new Option("--all", "analyse every game, oldest included").conflicts("recent"))
+    .action(async (opts: { recent?: number; all?: boolean }) => {
       const progress = process.stderr.isTTY
         ? (line: string | null) => process.stderr.write(line === null ? "\r\x1b[K" : `\r${line}`)
         : undefined;
-      process.exitCode = await analyzeCommand({
-        home: homedir(),
-        out: (line) => process.stdout.write(`${line}\n`),
-        err: (line) => process.stderr.write(`${line}\n`),
-        ...(progress ? { progress } : {}),
-      });
+      process.exitCode = await analyzeCommand(
+        {
+          home: homedir(),
+          out: (line) => process.stdout.write(`${line}\n`),
+          err: (line) => process.stderr.write(`${line}\n`),
+          ...(progress ? { progress } : {}),
+        },
+        {
+          ...(opts.recent === undefined ? {} : { recent: opts.recent }),
+          ...(opts.all ? { all: true } : {}),
+        },
+      );
     });
 }

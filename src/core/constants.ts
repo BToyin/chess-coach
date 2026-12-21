@@ -104,6 +104,9 @@ export const CLOCK_MEASURE_MOVE = 15;
 /** The refutation in the facts bundle has at most this many plies. */
 export const REFUTATION_MAX_PLIES = 4;
 
+/** `coach analyze` looks at the owner's most recent games only, this many by default (M1-14). */
+export const ANALYZE_RECENT_GAMES = 20;
+
 // ── Aggregation and theme selection (spec 6.5) ──────────────────────────────
 
 /** Window: the last N analysed games. */

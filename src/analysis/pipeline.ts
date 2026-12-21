@@ -122,10 +122,12 @@ export interface AnalyzeOptions {
   settings?: AnalysisSettings;
   detection?: DetectionSettings;
   onEvent?: (event: AnalysisEvent) => void;
+  /** Only the owner's `recent` most recent games (M1-14); every game when left out. */
+  recent?: number;
 }
 
 /**
- * Analyses every game in `gamesToAnalyse` and returns the totals. If a search fails, no new
+ * Analyses every game in `gamesToAnalyse`, newest first, and returns the totals. If a search fails, no new
  * game is started, the games in flight finish or fail, and the first error is thrown; what
  * was done before it is kept.
  */
@@ -134,7 +136,7 @@ export async function analyzeGames(options: AnalyzeOptions): Promise<AnalysisCou
   const settings = options.settings ?? analysisSettings();
   const detection = options.detection ?? detectionSettings();
   const emit = options.onEvent ?? (() => {});
-  const queue = gamesToAnalyse(db);
+  const queue = gamesToAnalyse(db, options.recent);
   const counts: AnalysisCounts = {
     games: queue.length,
     gamesDone: 0,
