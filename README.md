@@ -74,12 +74,12 @@ I don't review every change. Low- and medium-risk changes merge automatically on
 
 - TypeScript on Node.js, with `chessops` for the chess rules and a local Stockfish for analysis. I first planned Python; I switched because I read TypeScript best, and I read the code when I approve plans and audit merged work.
 - SQLite for games, blunders and drill history
-- A command-line interface first
+- A command-line interface first, with the blunders shown on a board in a page it opens in the browser
 - Code and the engine decide everything that has a right answer. An LLM only writes the plain-English explanations, and the coach works without it.
 
 ## First milestone
 
-Fetch my games and print the three worst blunders from the most recent one. Then I use it for a week before deciding on the rest. A second stop point comes after the pattern and clock report.
+Fetch my games and show the three worst blunders from the most recent one, on a board in my browser: the move I played, how it gets punished, and the better move, which I can step through move by move. Then I use it for a week before deciding on the rest. A second stop point comes after the pattern and clock report.
 
 ## Development
 

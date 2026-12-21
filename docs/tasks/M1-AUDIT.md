@@ -7,7 +7,7 @@
 | Lane | – |
 | Tester | no |
 | Proposed risk | **low** |
-| Depends on | Every other M1 task merged |
+| Depends on | Every other M1 task merged (including M1-13) |
 | Owned paths | `docs/audits/M1.md` |
 
 ## Goal
