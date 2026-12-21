@@ -1,0 +1,30 @@
+$ coach report --help
+# commit: 3a78383a36ff7edce024f79a80dd0130163bd81f
+# exit code: 0
+
+Usage: coach report [options]
+
+Show blunders and patterns
+
+Options:
+  --last      show the worst blunders of your most recent game
+  -h, --help  display help for command
+
+--last shows the 3 worst blunders of your most recent game, worst first: the
+ones where your winning chances dropped the most. The game is named by when it ended (in
+your computer's time zone), its time control, your colour and the result.
+
+For each blunder it shows the board before your move, from your side (White pieces are
+outlined, Black pieces filled), then:
+  You played   the move number and the move
+  Better was   the engine's best move in that position
+  Win chance   your winning chances before → after the move, in %
+  It allowed   how the opponent punishes it: the engine's line, its first 4 moves
+               (theirs and yours)
+  Your clock   your clock after the move and its time bucket (time trouble, low or
+               comfortable), or "clock unknown" when the game has no clock times
+
+With fewer blunders it shows those and says the rest of the game had none. With no games
+yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach analyze".
+
+The report only reads your database: it never runs the engine or goes online.
