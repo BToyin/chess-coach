@@ -28,7 +28,17 @@ describe("M1-04 AC2: parsing recorded output", () => {
   it("reads cp, depth, nodes and PV from the final line, ignoring info string lines", () => {
     expect(parseSearch(output(E4_FEN, 1500, 1))).toEqual({
       bestUci: "c7c5",
-      lines: [{ multipv: 1, cp: -21, mate: null, depth: 6, nodes: 1500, pvUci: ["c7c5", "g1f3"] }],
+      lines: [
+        {
+          multipv: 1,
+          cp: -21,
+          mate: null,
+          depth: 6,
+          nodes: 1500,
+          // M1-12: the final line is a bound, so the PV is the last exact line's.
+          pvUci: ["c7c5", "g1f3", "b8c6", "b1c3", "d7d6"],
+        },
+      ],
     });
   });
 
@@ -38,7 +48,7 @@ describe("M1-04 AC2: parsing recorded output", () => {
     expect(result.lines.map((l) => [l.multipv, l.cp, l.depth, l.nodes, l.pvUci.join(" ")])).toEqual(
       [
         [1, -19, 5, 3000, "c7c5 d2d4 c5d4 d1d4 b8c6"],
-        [2, -37, 5, 3000, "c7c6 d2d4"],
+        [2, -37, 5, 3000, "c7c6 d2d4 d7d5 e4d5 c6d5 g1f3"], // M1-12: PV of the last exact line
         [3, -42, 4, 3000, "e7e5 g1f3 b8c6 c2c3"],
       ],
     );
