@@ -27,7 +27,7 @@ import { analyzeGames } from "../../../src/analysis/index.ts";
 import {
   BROWSER_FAILED,
   blunderLines,
-  gameSummary,
+  gameLine,
   NO_GAMES,
   reportCommand,
   reportLines,
@@ -86,7 +86,7 @@ function page(db: Database): { html: string; data: BoardPageData; report: LastGa
   const report = analysed(lastGameReport(db));
   const data = boardPageData(db, report);
   if (!data) throw new Error("no page data");
-  const html = renderBoardPage({ game: gameSummary(report.game), data });
+  const html = renderBoardPage({ game: gameLine(report.game, "UTC"), data });
   return { html, data: embeddedData(html), report };
 }
 
@@ -511,7 +511,7 @@ describe("M1-13 AC6: fewer, none, nothing to show", () => {
     const data = boardPageData(db, report);
     expect(data?.blunders).toEqual([]);
     if (!data) throw new Error("no page data");
-    const html = renderBoardPage({ game: gameSummary(report.game), data });
+    const html = renderBoardPage({ game: gameLine(report.game, "UTC"), data });
     expect(html).toContain("<p>The game had no blunders.</p>");
     expect(html).not.toContain('id="board"');
     expect(html).not.toContain("<script");
@@ -588,6 +588,11 @@ describe("M1-13 AC8: self-contained and deterministic", () => {
     for (const [, target] of html.matchAll(/\bhref\s*=\s*["']([^"']*)/gi)) {
       expect(target).toMatch(/^#/);
     }
+  });
+
+  it("names the game by when it ended, never by the time the page was made", async () => {
+    const { html } = page(await analysedDb(["missed-rook-skewer"]));
+    expect(html).toContain("2026-01-31 12:00, rapid 10 min, you played White, you lost on time.");
   });
 
   it("rendering twice gives identical bytes", async () => {

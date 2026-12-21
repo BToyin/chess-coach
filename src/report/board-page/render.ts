@@ -14,7 +14,11 @@ import { PIECES_CREDIT, pieceSymbols } from "./pieces.ts";
 import { step } from "./step.ts";
 
 export interface BoardPageInput {
-  /** The game in words, without its date: "rapid 10 min, you played White, you lost on time". */
+  /**
+   * The game in words, with when it ended: "2026-01-31 12:00, rapid 10 min, you played White,
+   * you lost on time". It is the game's own end time, never the time the page was made, so the
+   * same database (in the same time zone) always gives the same page (M1-13 AC8).
+   */
   game: string;
   /** With no blunders the page says so and draws no board (AC6). */
   data: BoardPageData;

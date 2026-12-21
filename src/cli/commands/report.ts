@@ -98,8 +98,7 @@ export function gameLine(game: ReportGame, timeZone?: string): string {
 }
 
 /**
- * The game without when it ended: "rapid 10 min, you played White, you lost on time". The
- * board page uses this, so the same database always gives the same page (M1-13 AC8).
+ * The game without when it ended: "rapid 10 min, you played White, you lost on time".
  */
 export function gameSummary(game: ReportGame): string {
   const colour = game.myColor === "white" ? "White" : "Black";
@@ -199,7 +198,7 @@ function runReport(deps: ReportDeps): { report: LastGameReport; page: string | n
     if (!data || report.kind !== "analysed") return { report, page: null };
     const page = pagePath(deps.home);
     mkdirSync(dirname(page), { recursive: true });
-    writeFileSync(page, renderBoardPage({ game: gameSummary(report.game), data }));
+    writeFileSync(page, renderBoardPage({ game: gameLine(report.game, deps.timeZone), data }));
     deps.out("");
     deps.out(`Board page: ${tildePath(page, deps.home)}`);
     return { report, page };
