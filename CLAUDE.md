@@ -36,6 +36,7 @@ Read this first, then `docs/SPEC.md` (the spec wins over everything else here) a
 - Spell out any acronym not in `docs/glossary.md` on first use, or avoid it.
 - Every PR starts with a `## Summary` of at most 100 words: What changed, Why, What could go wrong, How to check it works; on `risk:high`, also What you need to decide. The `evidence` CI job checks it.
 - Before posting, rewrite for a human: check your output against the standard's list and shorten it.
+- **Every default you assume is shown to the owner** where they will read it (PR summary or decision line, review, or reply), with what happens if they don't answer. Recording it only in spec 15 is not enough (output standard rule 7).
 
 ## Evidence (spec 8.6)
 

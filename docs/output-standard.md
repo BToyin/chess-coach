@@ -31,6 +31,7 @@ Role formats, with a good and a bad example of each, are in `.claude/agents/<rol
    ```
 
 6. **One issue per comment, sorted by importance.** Blocking first.
+7. **Show every assumed default to the owner.** When you assume a default for anything the spec or task file leaves open, list it where the owner will read it: in the PR's "What you need to decide" or Summary, in the review, or in the reply. Say what you assumed, what happens if the owner doesn't answer, and when the answer is needed. Record it in spec section 15 too. A default only in the spec, or only in a folded Details section, doesn't count. (Owner's request, 2026-12-22.)
 
 ## Rewrite for a human (the last step, every time)
 
