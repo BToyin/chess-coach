@@ -1,0 +1,15 @@
+$ TZ=UTC coach analyze --all
+# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+# exit code: 0
+
+Analysed 7 games.
+Positions: 365 (71 from the cache, 294 engine calls)
+Moves checked again in depth (pass 2): 24
+Blunders found: 10
+  2026-01-07 12:00, rapid 10 min, you played White, you won, game abandoned: 2 blunders (3. Bc4, 9. a3)
+  2026-01-06 12:00, rapid 10 min, you played White, you lost by checkmate: 3 blunders (10. Bd2, 15. Ba5, 22. fxe5)
+  2026-01-05 12:00, rapid 10 min, you played White, you won by resignation: 1 blunder (11. Bf4)
+  2026-01-04 12:00, rapid 10 min, you played Black, you won by resignation: 1 blunder (26... Be6)
+  2026-01-03 12:00, rapid 10 min, you played Black, you won by checkmate: 1 blunder (16... Na5)
+  2026-01-02 13:00, rapid 10 min, you played White, you won by resignation: 1 blunder (9. Bb5+)
+  2026-01-02 12:00, rapid 10 min, you played White, you won by resignation: 1 blunder (9. Bb5+)

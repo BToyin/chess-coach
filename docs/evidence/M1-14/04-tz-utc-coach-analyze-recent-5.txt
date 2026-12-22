@@ -1,0 +1,10 @@
+$ TZ=UTC coach analyze --recent 5
+# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+# exit code: 0
+
+Analysed 2 games.
+Positions: 241 (15 from the cache, 226 engine calls)
+Moves checked again in depth (pass 2): 15
+Blunders found: 7
+  2026-01-09 12:00, rapid 10 min, you played White, you lost on time: 3 blunders (17. Bc4, 18. Bd2, 19. f3)
+  2026-01-08 12:00, rapid 10 min, you played Black, you lost by checkmate: 4 blunders (12... c5, 13... a5, 50... Kg6, 56... f4)

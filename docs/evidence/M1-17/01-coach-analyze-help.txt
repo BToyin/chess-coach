@@ -1,0 +1,37 @@
+$ coach analyze --help
+# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+# exit code: 0
+
+Usage: coach analyze [options]
+
+Analyse games with Stockfish and find blunders
+
+Options:
+  --recent <n>  analyse your n most recent games (default 20)
+  --all         analyse every game, oldest included
+  -h, --help    display help for command
+
+Evaluates your 20 most recent games that are not analysed yet, newest first, with
+Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
+recent games instead, and --all at every game (use one or the other). It then stores, for
+each of your moves, your winning chances before and after it, how much they dropped, and the
+engine's best move.
+
+Pass 1 looks at every position of a game quickly. Pass 2 looks again, deeper, at your moves
+that lost a lot (or that had a forced mate on the board), before any of them can count as a
+blunder. Several engine processes share the work across games.
+
+Each of your moves checked in pass 2 is a blunder if your winning chances dropped by at
+least 15 points, or it allowed a mate in 3 or less when you were not already getting mated,
+or it missed your own mate in 2 or less ("countMissedMate": false in the config stops
+counting those). Each blunder is stored with the game phase, the piece you moved, the first
+piece of yours the engine's reply wins, your clock and its time bucket.
+
+Every engine result is saved by position, so a position is never evaluated twice. If the
+run is stopped, run it again: it carries on with the games that are left. When those games
+are all analysed it prints "Nothing to analyse: your 20 most recent games are analysed already (0 engine calls). Use --recent <n> or --all for older games."
+
+Prints a progress bar while it runs (in a terminal), then the number of games and positions,
+how many came from the cache, and how many engine calls were made, then the blunders found
+in each game, with their moves. Each game is named as in "coach report --last": when it
+ended (in your computer's time zone), its time control, your colour and the result.
