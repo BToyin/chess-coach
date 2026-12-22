@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **high**: the spec and task files (spec 8.7) |
 | Depends on | M1-AUDIT (PR 33) |
-| Owned paths | `docs/SPEC.md`, `docs/agent-log.md`, `docs/tasks/M1-plan.md`, `docs/tasks/M1-13-visual-report.md`, `docs/tasks/M1-16-m1-followups.md`, `docs/tasks/M1-17-analyze-dates-homebrew.md` |
+| Owned paths | `docs/SPEC.md`, `docs/agent-log.md`, `docs/tasks/M1-plan.md`, `docs/tasks/M1-13-visual-report.md`, `docs/tasks/M1-16-m1-followups.md`, `docs/tasks/M1-17-analyze-dates-homebrew.md`, `docs/output-standard.md` and `CLAUDE.md` (one rule each, AC8) |
 
 ## Goal
 
@@ -23,10 +23,11 @@ Close the loose ends of M1 in one Planner PR: record the owner's choice to show 
 - **AC5 Open questions and decisions.** Given the M1 PRs, then spec 15 records, as open where the owner hasn't decided: the 20-game window and `coach today` (from M1-14); M1-05's questions A to D (PR 27); M1-06's six implementation choices (PR 28); the gap between the measured and the owner's timings; and the engine-not-found fix text in the frozen `src/core/errors.ts`.
 - **AC6 Audit sampling.** Given the M1 audit's third follow-up, then spec 8.9 says an audit task file picks its sample by each PR's final label ("every PR whose final label is `risk:medium`"), never by naming tasks.
 - **AC7 M1-17 planned.** Given the owner's requests after the first real run, then `docs/tasks/M1-17-analyze-dates-homebrew.md` exists with goal, owned paths, lane, Tester, proposed risk, dependencies, Given/When/Then criteria, evidence expected, out of scope and rollback, and says how the macOS install hint is shown without editing `src/core/`.
+- **AC8 Defaults shown to the owner.** Given the owner's request on 2026-12-22 ("From now on, I want any defaults assumed to be mentioned to me"), then `docs/output-standard.md` has a rule that every assumed default is shown where the owner reads it (with what happens if they don't answer and when it is needed), and `CLAUDE.md` points to it.
 
 ## Evidence expected
 
-- AC1, AC3 to AC7: the diffs of the files above.
+- AC1, AC3 to AC8: the diffs of the files above.
 - AC2: the spec 11.1 diff, and the measurement (machine, command, per-search log summary) in the PR's Details.
 - `pnpm check` passes; the PR body passes `node scripts/check-evidence.ts`.
 
