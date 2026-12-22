@@ -2,7 +2,8 @@
  * `coach analyze` (spec 2.1 S3, 6.1, 6.2, M1-05, M1-06, M1-14): evaluates the owner's most
  * recent games not analysed yet, newest first, with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
  * stores the owner's blunders. The work is done in `src/analysis/`; this file draws the
- * progress bar and prints the summary and the blunders found in each game.
+ * progress bar and prints the summary and the blunders found in each game, each game named
+ * the way `coach report --last` names it (M1-17).
  */
 
 import { availableParallelism, homedir } from "node:os";
@@ -28,6 +29,9 @@ import {
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
 import { gamesToAnalyse } from "../../db/repos/move-evals.ts";
 import { EnginePool, poolSize } from "../../engine/index.ts";
+import { reportGameById } from "../../report/last.ts";
+import { gameLine } from "../../report/words.ts";
+import { installHint } from "../install-hint.ts";
 
 /** An engine the command can close; `EnginePool` fits. */
 export interface ClosableEvaluator extends Evaluator {
@@ -42,6 +46,10 @@ export interface AnalyzeDeps {
   progress?: (line: string | null) => void;
   /** Starts the engine; default an `EnginePool` on `engine.path`. */
   openEngine?: (path: string, size: number) => Promise<ClosableEvaluator>;
+  /** IANA time zone for the games' dates; default the system's. */
+  timeZone?: string;
+  /** The operating system, for the install hint; default `process.platform`. */
+  platform?: NodeJS.Platform;
 }
 
 /** Which games to analyse: the `recent` most recent (default `ANALYZE_RECENT_GAMES`), or all. */
@@ -92,19 +100,25 @@ export function moveLabel(ply: number, san: string): string {
   return ply % 2 === 1 ? `${(ply + 1) / 2}. ${san}` : `${ply / 2}... ${san}`;
 }
 
-/** The blunders found, game by game in the order analysed (M1-06 AC9). */
+/**
+ * The blunders found, game by game in the order analysed (M1-06 AC9). Each game is given by
+ * its name (`gameLine`, M1-17), never its id.
+ */
 export function blunderLines(
-  games: readonly { gameId: string; blunders: FoundBlunder[] }[],
+  games: readonly { name: string; blunders: readonly Pick<FoundBlunder, "ply" | "san">[] }[],
 ): string[] {
   const total = games.reduce((n, g) => n + g.blunders.length, 0);
   return [
     `Blunders found: ${total}`,
-    ...games.map(({ gameId, blunders }) => {
+    ...games.map(({ name, blunders }) => {
       const moves = blunders.map((b) => moveLabel(b.ply, b.san)).join(", ");
-      return `  ${gameId}: ${plural(blunders.length, "blunder")}${moves ? ` (${moves})` : ""}`;
+      return `  ${name}: ${plural(blunders.length, "blunder")}${moves ? ` (${moves})` : ""}`;
     }),
   ];
 }
+
+/** Printed for a game that is no longer stored; it can't happen in one run, but never the id. */
+export const UNKNOWN_GAME = "a game no longer in the database";
 
 function defaultOpenEngine(path: string, size: number): Promise<ClosableEvaluator> {
   return EnginePool.open({ path, size });
@@ -147,7 +161,11 @@ export async function runAnalyze(
         ...(recent === undefined ? {} : { recent }),
       });
       deps.progress?.(null);
-      for (const line of [...summaryLines(counts), ...blunderLines(games)]) deps.out(line);
+      const named = games.map(({ gameId, blunders }) => {
+        const game = reportGameById(db, gameId);
+        return { name: game ? gameLine(game, deps.timeZone) : UNKNOWN_GAME, blunders };
+      });
+      for (const line of [...summaryLines(counts), ...blunderLines(named)]) deps.out(line);
       return counts;
     } finally {
       deps.progress?.(null);
@@ -167,6 +185,8 @@ export async function analyzeCommand(deps: AnalyzeDeps, scope: AnalyzeScope = {}
     if (!(error instanceof CoachError)) throw error;
     deps.err(`Error: ${error.message}`);
     deps.err(`Fix: ${error.fix}`);
+    const hint = installHint(error, deps.platform);
+    if (hint) deps.err(hint);
     return 1;
   }
 }
@@ -206,7 +226,8 @@ are all analysed it prints "${NOTHING_TO_ANALYSE}"
 
 Prints a progress bar while it runs (in a terminal), then the number of games and positions,
 how many came from the cache, and how many engine calls were made, then the blunders found
-in each game, with their moves.`,
+in each game, with their moves. Each game is named as in "coach report --last": when it
+ended (in your computer's time zone), its time control, your colour and the result.`,
     )
     .addOption(
       new Option(

@@ -3,8 +3,9 @@
 # deterministic. Detection (AC1 to AC5), the tags (AC6), the stored rows (AC7) and determinism
 # (AC8) are proved by named tests in test/acceptance/M1-06/; these transcripts show AC9.
 coach analyze --help
+# Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
 # The first run analyses every game and lists the blunders found in each (27 in all, the
 # owner-confirmed list in test/fixtures/engine/confirmed-blunders.json). The second run finds
 # nothing left to analyse.
-coach analyze
-coach analyze
+TZ=UTC coach analyze
+TZ=UTC coach analyze

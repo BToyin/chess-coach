@@ -24,7 +24,12 @@ import {
 } from "../../../src/core/index.ts";
 import { ChessComClient } from "../../../src/data/chesscom/http.ts";
 import { openDatabase } from "../../../src/db/index.ts";
-import { deps, fakeFetch, tempHome } from "./helpers.ts";
+import { deps as baseDeps, fakeFetch, tempHome } from "./helpers.ts";
+
+// M1-17 AC9: the operating system is passed in, so Homebrew's folders on a Mac don't change
+// what these tests check.
+const deps: typeof baseDeps = (home, overrides = {}) =>
+  baseDeps(home, { platform: "linux", ...overrides });
 
 let home: string;
 let cleanup: () => void;

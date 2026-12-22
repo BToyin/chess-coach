@@ -9,6 +9,6 @@ coach report --help
 # the transcript is the same on every machine.
 # Before analysis the report points to coach analyze (AC4).
 TZ=UTC coach report --last --no-open
-coach analyze
+TZ=UTC coach analyze
 # The three worst blunders of the last game, worst first (AC1, AC2).
 TZ=UTC coach report --last --no-open

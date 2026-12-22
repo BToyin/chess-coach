@@ -2,7 +2,8 @@
 # replay engine over the recorded Stockfish 19 output (M1-08), so runs are deterministic.
 # The pipeline's logic (AC1 to AC8) is proved by named tests in test/acceptance/M1-05/.
 coach analyze --help
+# Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
 # The same home is kept between commands: the first run analyses every game, the second
 # finds nothing left and makes no engine calls.
-coach analyze
-coach analyze
+TZ=UTC coach analyze
+TZ=UTC coach analyze

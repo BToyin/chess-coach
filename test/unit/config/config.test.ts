@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { isExecutableFile } from "../../../src/config/file.ts";
 import {
   DEFAULT_LLM,
   defaultEnginePath,
@@ -84,11 +85,23 @@ describe("defaultEnginePath", () => {
     mkdirSync(b);
     writeFileSync(join(a, "stockfish"), "", { mode: 0o644 });
     writeFileSync(join(b, "stockfish"), "", { mode: 0o755 });
-    expect(defaultEnginePath(`${a}:${b}`)).toBe(join(b, "stockfish"));
+    expect(defaultEnginePath(`${a}:${b}`, { platform: "linux" })).toBe(join(b, "stockfish"));
   });
 
   it("falls back when PATH has no stockfish", () => {
-    expect(defaultEnginePath("")).toBe(FALLBACK_ENGINE_PATH);
-    expect(defaultEnginePath(undefined)).toBe(FALLBACK_ENGINE_PATH);
+    expect(defaultEnginePath("", { platform: "linux" })).toBe(FALLBACK_ENGINE_PATH);
+    expect(defaultEnginePath(undefined, { platform: "linux", isExecutable: () => false })).toBe(
+      FALLBACK_ENGINE_PATH,
+    );
+  });
+
+  it("isExecutableFile is false for a folder, a missing file and a file without x", () => {
+    const f = join(dir, "sf");
+    writeFileSync(f, "", { mode: 0o644 });
+    expect(isExecutableFile(f)).toBe(false);
+    chmodSync(f, 0o755);
+    expect(isExecutableFile(f)).toBe(true);
+    expect(isExecutableFile(dir)).toBe(false);
+    expect(isExecutableFile(join(dir, "missing"))).toBe(false);
   });
 });

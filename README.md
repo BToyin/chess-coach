@@ -89,8 +89,10 @@ The commands that work so far, in the order you run them:
 |---|---|
 | `coach init` | Asks for your chess.com username and sets up `~/.chess-coach/` |
 | `coach sync` | Downloads your new finished games from chess.com |
-| `coach analyze` | Checks your 20 most recent games with Stockfish and finds your blunders (`--recent <n>` or `--all` for more) |
+| `coach analyze` | Checks your 20 most recent games with Stockfish and lists the blunders in each, games named by date and time, time control, your colour and the result (`--recent <n>` or `--all` for more) |
 | `coach report --last` | Shows the 3 worst blunders of your most recent game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
+
+`coach init` looks for Stockfish first as `stockfish` on your PATH, then on macOS where Homebrew puts it (`brew install stockfish`): `/opt/homebrew/bin/stockfish` on Apple Silicon, then `/usr/local/bin/stockfish` on Intel. If your config already has an engine path that works, it is kept; if it doesn't, `coach init --force` replaces it with the one found. On macOS, when `coach analyze` can't find Stockfish it says to run `brew install stockfish`, then `coach init --force`.
 
 `coach report --last` names the game by when it ended, its time control, your colour and the result. For each blunder it shows the board before your move, from your side, then the move you played, the better move, your winning chances before and after (in %), how the opponent punishes it (the first 4 moves of the engine's line, theirs and yours), and your clock after the move with its time bucket (time trouble, low or comfortable), or "clock unknown". With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
 
