@@ -965,7 +965,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 23. **Timings with Stockfish 19 (from M1-05, question D).** M1-05 measured with Stockfish 16. Answered: M1-16 measured with Stockfish 19 (section 11.1).
 24. **Implementation choices in M1-06 (PR 28).** Built as listed; each stays unless the owner says otherwise:
     - The phase of a capture move is measured on the position before the move, the one the owner decided in.
-    - `coach analyze` named each game by its internal id. **Decided** by the owner after the first real run: name it by date, time control, colour and result, as `coach report --last` does (M1-17).
+    - `coach analyze` named each game by its internal id. After the first real run the owner said the ids "aren't super useful". M1-17 proposes naming each game as `coach report --last` does (date, time control, colour and result); the owner confirms the wording in M1-17's PR.
     - `facts.attacked` and `facts.attacker` are null for unclassified blunders; M2-03 fills them.
     - `piece_moved` on a promotion is `pawn`, the piece on the from-square.
     - `analyzeGames` stores the blunders in the same transaction as the game's `move_evals`, so analysis and detection resume together and row ids stay the same between runs.
