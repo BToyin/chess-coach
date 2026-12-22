@@ -9,6 +9,7 @@ import type { Database } from "better-sqlite3";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Facts } from "../../../src/core/index.ts";
 import { CLASSIFIER_VERSION, PIECE_VALUES, REFUTATION_MAX_PLIES } from "../../../src/core/index.ts";
+import { linesNamed, nameIn } from "../M1-17/helpers.ts";
 import {
   type AnalyzeRun,
   analyzedHome,
@@ -365,10 +366,10 @@ describe("M1-06 AC7: stored row", () => {
 
 describe("M1-06 AC9: output", () => {
   it("coach analyze reports the number of blunders found in each game", () => {
+    // Each game's line is found by its name (M1-17 AC1), in this process's time zone.
     for (const g of confirmed) {
-      const id = new RegExp(`${gameId(g.game)}(?![\\w-])`);
       const n = g.blunders.length;
-      const lines = run.out.filter((l) => id.test(l));
+      const lines = linesNamed(run.out, nameIn(g.game));
       expect(lines, `${g.game}: ${run.out.join("\n")}`).toHaveLength(1);
       expect(lines[0], g.game).toMatch(new RegExp(`\\b${n} blunders?\\b`));
     }
