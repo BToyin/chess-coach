@@ -1,5 +1,5 @@
 $ coach analyze --help
-# commit: 712c85f5b2eb8227a5dfbfd2f9614eb6e1992bdd
+# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
 # exit code: 0
 
 Usage: coach analyze [options]
@@ -33,4 +33,5 @@ are all analysed it prints "Nothing to analyse: your 20 most recent games are an
 
 Prints a progress bar while it runs (in a terminal), then the number of games and positions,
 how many came from the cache, and how many engine calls were made, then the blunders found
-in each game, with their moves.
+in each game, with their moves. Each game is named as in "coach report --last": when it
+ended (in your computer's time zone), its time control, your colour and the result.

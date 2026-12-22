@@ -1,6 +1,14 @@
 /** Reading and writing `~/.chess-coach/config.json` (spec 5, 12). */
 
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { type Config, ConfigInvalidError, ConfigMissingError } from "../core/index.ts";
@@ -15,21 +23,57 @@ export function configPath(home: string = homedir()): string {
 export const FALLBACK_ENGINE_PATH = "/usr/bin/stockfish";
 
 /**
- * The default engine path offered by `coach init`: the first executable `stockfish` on PATH
- * (where `brew` and `apt` put it), otherwise `FALLBACK_ENGINE_PATH`.
+ * Where Homebrew installs Stockfish on macOS (`brew install stockfish`), in the order checked:
+ * Apple Silicon (`/opt/homebrew`), then Intel (`/usr/local`).
  */
-export function defaultEnginePath(pathEnv: string | undefined = process.env.PATH): string {
-  for (const dir of (pathEnv ?? "").split(delimiter)) {
-    if (!dir) continue;
-    const candidate = join(dir, "stockfish");
-    try {
-      accessSync(candidate, constants.X_OK);
-      return candidate;
-    } catch {
-      // not here; keep looking
-    }
+export const HOMEBREW_ENGINE_PATHS = [
+  "/opt/homebrew/bin/stockfish",
+  "/usr/local/bin/stockfish",
+] as const;
+
+/** Where to look for Stockfish. Every field is passed in by tests (M1-17 AC9). */
+export interface EngineSearch {
+  /** The operating system; default `process.platform`. */
+  platform?: NodeJS.Platform;
+  /** True when `path` is an executable file; default a real file check. */
+  isExecutable?: (path: string) => boolean;
+}
+
+/** True when `path` is a file this process may run. */
+export function isExecutableFile(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
-  return FALLBACK_ENGINE_PATH;
+}
+
+/**
+ * Stockfish on this computer: the first executable `stockfish` on PATH, else on macOS the
+ * Homebrew one (`HOMEBREW_ENGINE_PATHS`); undefined if none is found.
+ */
+export function findEngine(
+  pathEnv: string | undefined = process.env.PATH,
+  search: EngineSearch = {},
+): string | undefined {
+  const isExecutable = search.isExecutable ?? isExecutableFile;
+  for (const dir of (pathEnv ?? "").split(delimiter)) {
+    if (dir && isExecutable(join(dir, "stockfish"))) return join(dir, "stockfish");
+  }
+  if ((search.platform ?? process.platform) !== "darwin") return undefined;
+  return HOMEBREW_ENGINE_PATHS.find((path) => isExecutable(path));
+}
+
+/**
+ * The default engine path offered by `coach init`: the Stockfish `findEngine` finds (on PATH,
+ * then Homebrew on macOS), otherwise `FALLBACK_ENGINE_PATH`.
+ */
+export function defaultEnginePath(
+  pathEnv: string | undefined = process.env.PATH,
+  search: EngineSearch = {},
+): string {
+  return findEngine(pathEnv, search) ?? FALLBACK_ENGINE_PATH;
 }
 
 /**

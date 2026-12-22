@@ -22,11 +22,20 @@ import {
   type ReportGame,
   WORST_BLUNDERS,
 } from "../../report/index.ts";
+import { gameLine } from "../../report/words.ts";
 import { renderBoard } from "../board.ts";
 import { openInBrowser } from "../open-file.ts";
 import { moveLabel } from "./analyze.ts";
 
 export { clockText, clockWords } from "../../report/index.ts";
+// The game wording lives in src/report/words.ts so `coach analyze` uses it too (M1-17 AC3).
+export {
+  gameLine,
+  gameSummary,
+  gameTime,
+  resultWords,
+  timeControlWords,
+} from "../../report/words.ts";
 
 export interface ReportDeps {
   home: string;
@@ -52,57 +61,6 @@ export const CHOOSE_REPORT = 'Choose a report: "coach report --last" shows your 
 
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
-/** When the game ended, as `YYYY-MM-DD HH:MM` in `timeZone` (default the system's). */
-export function gameTime(endTime: number, timeZone?: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    ...(timeZone === undefined ? {} : { timeZone }),
-  }).formatToParts(endTime);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`;
-}
-
-/** Seconds as "45 s", or whole minutes as "10 min". */
-function duration(ms: number): string {
-  return ms % 60_000 === 0 ? `${ms / 60_000} min` : `${ms / 1000} s`;
-}
-
-/** The time control in words: "10 min", "15 min + 10 s", or chess.com's text if unparsed. */
-export function timeControlWords(game: Pick<ReportGame, "baseMs" | "incrementMs" | "timeControl">) {
-  if (game.baseMs === null) return game.timeControl;
-  const increment = game.incrementMs ? ` + ${game.incrementMs / 1000} s` : "";
-  return `${duration(game.baseMs)}${increment}`;
-}
-
-/** The result from the owner's side: "you lost on time", "a draw by agreement". */
-export function resultWords(game: Pick<ReportGame, "outcome" | "ending">): string {
-  const base = game.outcome === "drawn" ? "a draw" : `you ${game.outcome}`;
-  if (game.ending === null) return base;
-  return game.ending === "game abandoned" ? `${base}, game abandoned` : `${base} ${game.ending}`;
-}
-
-/**
- * The game as a person recognises it: when it ended, its time class and control, the owner's
- * colour and the result. Never the opponent, ratings, the chess.com link or the internal id.
- */
-export function gameLine(game: ReportGame, timeZone?: string): string {
-  return `${gameTime(game.endTime, timeZone)}, ${gameSummary(game)}`;
-}
-
-/**
- * The game without when it ended: "rapid 10 min, you played White, you lost on time".
- */
-export function gameSummary(game: ReportGame): string {
-  const colour = game.myColor === "white" ? "White" : "Black";
-  return `${game.timeClass} ${timeControlWords(game)}, you played ${colour}, ${resultWords(game)}`;
 }
 
 /** A line of moves numbered as in a game score, starting at `firstPly`: "28... Ba4+ 29. Kc3". */
