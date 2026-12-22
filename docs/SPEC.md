@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.9, Milestone 1 done (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.10, Milestone 1 done (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -34,8 +34,8 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | # | Capability | Notes |
 |---|---|---|
 | S1 | `coach init`: set up config (chess.com username, time classes, engine path) | Interactive prompts or flags. Default time class: **rapid only** (blitz can be added in config later) |
-| S2 | `coach sync`: fetch finished games from the chess.com public API | Incremental, uses ETag/Last-Modified, standard chess only |
-| S3 | `coach analyze`: Stockfish evaluation of every position in the owner's 20 most recent games not analysed yet, newest first (`--recent <n>` for more, `--all` for every game; M1-14) | Two-pass (cheap scan, then deep check), cached by FEN |
+| S2 | `coach sync`: fetch finished games from the chess.com public API | Incremental, uses ETag/Last-Modified, standard chess only. `coach analyze` runs the same download first (S3, M1-19); `coach sync` stays as its own command, to download without analysing |
+| S3 | `coach analyze`: first downloads new games from chess.com, as `coach sync` does (M1-19), then runs a Stockfish evaluation of every position in the owner's 20 most recent games not analysed yet, newest first (`--recent <n>` for more, `--all` for every game; M1-14) | Two-pass (cheap scan, then deep check), cached by FEN. If the download fails (offline, chess.com down or rate-limiting), it warns and analyses the games already saved; `--no-sync` skips the download (M1-19) |
 | S4 | Blunder detection on **the user's moves only** | Win-percentage drop model (section 6.2) |
 | S5 | Pattern classification into the README's five patterns, plus sub-tags | Deterministic rules (section 6.3) |
 | S6 | Context tags: game phase, piece moved, piece lost, clock left, time spent on the move | From PGN `[%clk]` comments |
@@ -45,7 +45,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S10 | Puzzle bank: import a filtered subset of the Lichess puzzle database (CC0) | A free public download of positions, not a game source: the owner's games come only from chess.com. Fills drills when there are too few of the user's own positions, and serves the no-games fallback. **Cuttable** (section 2.3) |
 | S11 | Plain-English explanation of each blunder (LLM, optional) | Grounded in computed facts, checked by a validator, with a template fallback. **Cuttable** (section 2.3) |
 | S12 | `coach stats`: KPIs from section 1, with ASCII sparklines | Sparklines **cuttable** (section 2.3) |
-| S13 | `coach today`: runs sync, analyze (new games only) and drill in one command | The daily habit command |
+| S13 | `coach today`: runs analyze (new games only; it downloads them first, M1-19) and drill in one command | The daily habit command. It doesn't call sync separately, because analyze already downloads |
 | S14 | Feedback capture: thumbs up/down on each explanation and drill item | Shows whether the LLM layer earns its cost. **Cuttable** (section 2.3) |
 | S15 | **Blunders on a board:** `coach report --last` also writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move. The page names the game by when it ended, the only date on it (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app |
 
@@ -196,7 +196,7 @@ Folders without an owner above are written by Implementer sessions; each task fi
 
 - **Every step is idempotent and resumable.** Each table records which version of the engine config or classifier produced a row. Re-running only fills gaps. Bumping `CLASSIFIER_VERSION` re-classifies stored evaluations without re-running the engine.
 - **Interactive commands never wait on the engine or the LLM.** `analyze` does the heavy work ahead of time. `drill` and `report` read from SQLite. One exception: a drill answer outside the precomputed candidate moves is evaluated on the spot (section 6.6, under 1 s).
-- **The only network calls are** chess.com (sync), the Anthropic API (explanations, when enabled) and the one-off Lichess puzzle download. Everything else works offline.
+- **The only network calls are** chess.com (`coach sync`, and the download `coach analyze` runs first), the Anthropic API (explanations, when enabled) and the one-off Lichess puzzle download. Everything else works offline.
 - **No terminal code outside `src/cli/`.** Every other module returns data and never prints or reads input, so a mobile front-end can reuse it later (section 14).
 - **Privacy:** data stays local in `~/.chess-coach/` (configurable). LLM requests contain FEN, moves and computed facts only, never usernames, opponent names or game URLs.
 - **The repository is public.** Nothing committed may identify the owner's opponents or link to specific games. The rules:
@@ -643,7 +643,7 @@ The `evidence` and `risk` jobs exist only to enforce amendment-level rules mecha
 - Force pushes and branch deletion blocked; GitHub auto-merge enabled.
 - Commit statuses belong to a commit, so a new push clears `reviewer/approved` and the Reviewer must check again.
 
-**Agent identity.** Mechanical enforcement of the owner-only gates needs the agents to act on GitHub as a **different identity from the owner**, such as a separate bot account connected to Claude. Then "owner approval" is a review from the owner's own login, a `CODEOWNERS` file can require it on the high-risk paths, and the `risk` job can tell who removed a label. If the agents use the owner's account, every check still runs, but GitHub cannot tell an agent's approval or label change from the owner's, so the owner-only gates rest on convention plus audits. Decided in M0-07 (section 15).
+**Agent identity.** Mechanical enforcement of the owner-only gates needs the agents to act on GitHub as a **different identity from the owner**, such as a separate bot account connected to Claude. Then "owner approval" is a review from the owner's own login, a `CODEOWNERS` file can require it on the high-risk paths, and the `risk` job can tell who removed a label. If the agents use the owner's account, every check still runs, but GitHub cannot tell an agent's approval or label change from the owner's, so the owner-only gates rest on convention plus audits. The owner decided on 2026-12-22: no separate account, so the agents use the owner's account (question 7, ADR 002).
 
 ### 8.9 Revertability and audits
 
@@ -677,7 +677,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 
 **Stop points** (also in section 2.3):
 
-- **Stop point A, end of M1:** `coach sync && coach analyze && coach report --last` works on the owner's account, with the blunders shown on a board (M1-13). The owner uses it after their games for a week, then decides to continue to M2, change the plan, or stop. Nothing later starts before that decision.
+- **Stop point A, end of M1:** `coach sync && coach analyze && coach report --last` works on the owner's account (since M1-19, `coach analyze && coach report --last` is enough, because analyze downloads new games first), with the blunders shown on a board (M1-13). The owner uses it after their games for a week, then decides to continue to M2, change the plan, or stop. Nothing later starts before that decision.
 - **Stop point B, end of M2:** `coach report --patterns` shows blunder patterns and the clock report, and names the theme a drill would use. Useful on its own: it tells the owner what to watch for in games. The owner decides whether to build the drill.
 
 ### M0: Foundations (sequential; the human orchestrates)
@@ -754,7 +754,7 @@ If S11 is cut, M4-01 keeps only the Stockfish check, and M4-02 to M4-04 are skip
 
 | Task | Owner | Risk | Acceptance criteria (summary) |
 |---|---|---|---|
-| M5-01 `coach today` | Implementer | low | Sync, analyze new games, drill; under 2 minutes total on a normal day (section 11) |
+| M5-01 `coach today` | Implementer | low | Analyze new games (which downloads them first, M1-19; no separate sync call), then drill; under 2 minutes total on a normal day (section 11) |
 | M5-02 Performance pass | Implementer | medium | Backfill of 300 games within the section 11 budget; measured numbers recorded |
 | M5-03 Docs + eval report | Planner | low | README usage; `evals/REPORT.md` with the latest numbers |
 | M5-AUDIT | Reviewer | low | Section 8.9 |
@@ -844,7 +844,7 @@ Measured by M1-16 on 2026-12-22 with Stockfish 19, replacing the first estimates
 | Pass 1 | 694 searches at 300k nodes, about 58 per game | **0.30–0.31 s** per search; about 17–18 s per game on one engine, **about 6 s with 3 engines** |
 | Pass 2 | 132 searches at 3M nodes: 66 moves, each with the position before (MultiPV 3) and after (MultiPV 1) | **2.1–2.2 s** (MultiPV 3) and **1.8–1.9 s** (MultiPV 1) per search; about 22–23 s per game on one engine, **about 7–8 s with 3 engines** |
 | **New game, end to end** | wall clock, 3 engines | **13–14 s per game** (159 s and 164 s for the 12 games) |
-| **Owner's first real run** (2026-12-21) | 20 of the owner's games on their Mac; core count and Stockfish version not recorded | **about 10–15 min**, so 30–45 s per game: about 2 to 3.5 times the container's figure (question 2) |
+| **Owner's first real run** (2026-12-21) | 20 of the owner's games on a MacBook Air (2020): Apple M1 (4 performance and 4 efficiency cores, no fan), 8 GB memory, Stockfish 19, so a pool of 4 engines | **about 10–15 min**, so 30–45 s per game: about 2 to 3.5 times the container's figure (question 2) |
 
 From these, for planning:
 
@@ -939,42 +939,56 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 Each question has an **assumed default**, used if the owner does not answer before it is needed.
 
 1. **chess.com username.** No default is possible: `coach init` asks for it. (Time classes are decided: rapid only; blitz can be added in config later.)
-2. **Machine: OS and core count.** Default: a macOS or Linux laptop with at least 4 cores, so an engine pool of 3. Affects the section 11 figures. **From M1:** the owner uses a Mac. Still open: its chip (Apple Silicon or Intel), core count and Stockfish version (`stockfish`, then `uci`, prints it). The owner's first real run took 30–45 s per game, about 2 to 3.5 times the cloud measurement in 11.1. Possible causes, not yet checked: fewer engines, an older Stockfish, or longer games with more pass-2 moves. Default: M5-02 measures on the owner's machine; until then, plan with the owner's figures in 11.1.
-3. **LLM:** keep Opus 5.5 as the default, or let the explanation eval (10.4) decide between Opus 5.5 and Haiku 5.5? Is there a monthly budget cap? Default: the eval decides; cap $5 a month.
-4. **Golden-set labelling time:** about 4 owner sessions in M2, including the blind labels (section 9.0). Default: accepted.
-5. **Data location:** `~/.chess-coach/` or the repository's git-ignored `data/` folder? Default: `~/.chess-coach/`.
-6. **Implementer model:** Default: Opus 5.5 for all M1 sessions, then one `risk:low` M2 task on Sonnet 5.5 for comparison.
-7. **Agent GitHub identity (new, needed in M0-07):** should the agents use a separate GitHub account, so the owner-only gates are enforced by GitHub rather than by convention (section 8.8)? Default: the agents use the owner's account, and the spec's audits carry more weight.
-8. **Puzzle bank (new, needed at the M3 plan):** build S10 in M3 or defer it? Default: decide at stop point B; if undecided, build it.
-9. **Stored PVs for re-classification (new, needed at the M2 plan):** `eval_cache` keeps one PV per position, but `missed_material` (6.3) compares the user's options against MultiPV lines. Should M2-03 re-run pass 2 for those, or should M1-05 keep all MultiPV lines? Default: the M2 plan decides; re-classifying the other patterns needs no engine run.
-10. **When a chess.com month ends (from M1-02):** chess.com files games by a US time zone, so M1-02 treats a month as ended 12 hours after midnight UTC on the 1st (`MONTH_END_MARGIN_MS` in `src/data/chesscom/archives.ts`). Should it move to `src/core/constants.ts`? Default: yes, when contracts next open (M2).
-11. **Unreadable chess.com games (from M1-02):** a game with a missing field, a PGN result other than `1-0`, `0-1` or `1/2-1/2`, or without the owner as a player is skipped and reported, and its month can still become complete, so it is never fetched again. Is a way to re-sync one month needed? Default: no, unless the audit finds skipped games.
-12. **chess.com client limits (from M1-01):** the client waits as long as `Retry-After` says, with no limit; `coach init --force` can't repair an invalid config field; and during `coach init` the not-found fix points to a config file that doesn't exist yet. Default, when contracts next open: if `Retry-After` is longer than a new constant `CHESSCOM_RETRY_AFTER_MAX_MS`, stop with `ChessComRateLimitedError` (never retry early); the invalid-field fix says "edit the field"; and the not-found fix during init says "check the username".
-13. **Clock gaps (from M1-03):** a missing clock comment on the opponent's move makes the owner's next time spent null, and when the base time is unknown the owner's first move has null time spent. Default: keep both; M2's clock measures skip nulls.
-14. **Ply numbering (from M1-03):** plies count from the first move in the PGN, so a game set up with Black to move would break "ply 1 is White's first move". Default: ignore, since chess.com rapid games start from the standard position.
-15. **Default engine path (from M1-01):** `coach init` uses `stockfish` on PATH, else `/usr/bin/stockfish`; the spec names none. Default: keep it.
-16. **Opponent's time spent (from M1-03):** time spent is null on the opponent's plies, since the spec defines it only for the owner. Default: keep it.
-17. **PGN with no moves (from M1-03):** a game whose PGN has a result but no moves stores no plies, isn't reported, and is read again on every sync. Default: keep it; revisit if the audit finds such games.
+2. **Machine: OS and core count.** **Answered by the owner on 2026-12-22:** a MacBook Air (2020) with an Apple M1 chip and 8 GB of memory, running Stockfish 19 (owner: "Stockfish 19 by the Stockfish developers"). The M1 has 8 cores (4 performance and 4 efficiency) and no fan, so the pool is `min(cores − 1, ENGINE_POOL_MAX)` = 4 engines. The owner's first real run took 30–45 s per game, about 2 to 3.5 times the 11.1 measurement. The engine version is the same as in 11.1, so it isn't the cause. **Likely cause, not measured:** 4 engines at full load for minutes on a fanless laptop, which slows its chip down when it gets hot (throttling), with some engines possibly on the slower efficiency cores. Longer games with more pass-2 moves may add to it. Memory isn't the limit (4 engines × 64 MB hash). The engine count stays at 4 until M5-02 measures on the owner's Mac (for example 3 engines against 4); until then, plan with the owner's figures in 11.1.
+3. **LLM:** keep Opus 5.5 as the default, or let the explanation eval (10.4) decide between Opus 5.5 and Haiku 5.5? Is there a monthly budget cap? Default: the eval decides; cap $5 a month. **Still open on 2026-12-22;** needed at the M4 plan.
+4. **Golden-set labelling time:** about 4 owner sessions in M2, including the blind labels (section 9.0). Default: accepted. **Still open on 2026-12-22;** needed at the M2 plan.
+5. **Data location:** `~/.chess-coach/` or the repository's git-ignored `data/` folder? Default: `~/.chess-coach/`. **Accepted by the owner on 2026-12-22.**
+6. **Implementer model:** Default: Opus 5.5 for all M1 sessions, then one `risk:low` M2 task on Sonnet 5.5 for comparison. **Still open on 2026-12-22;** needed at the M2 plan.
+7. **Agent GitHub identity (new, needed in M0-07):** should the agents use a separate GitHub account, so the owner-only gates are enforced by GitHub rather than by convention (section 8.8)? **Answered by the owner on 2026-12-22:** no separate account (owner: "no separate account for agents"). The agents use the owner's account, so the owner-only gates rest on convention and the audits (section 8.8, ADR 002).
+8. **Puzzle bank (new, needed at the M3 plan):** build S10 in M3 or defer it? Default: decide at stop point B; if undecided, build it. **Still open on 2026-12-22.**
+9. **Stored PVs for re-classification (new, needed at the M2 plan):** `eval_cache` keeps one PV per position, but `missed_material` (6.3) compares the user's options against MultiPV lines. Should M2-03 re-run pass 2 for those, or should M1-05 keep all MultiPV lines? Default: the M2 plan decides; re-classifying the other patterns needs no engine run. **Accepted by the owner on 2026-12-22.**
+10. **When a chess.com month ends (from M1-02):** chess.com files games by a US time zone, so M1-02 treats a month as ended 12 hours after midnight UTC on the 1st (`MONTH_END_MARGIN_MS` in `src/data/chesscom/archives.ts`). Should it move to `src/core/constants.ts`? Default: yes, when contracts next open (M2). **Accepted by the owner on 2026-12-22.**
+11. **Unreadable chess.com games (from M1-02):** a game with a missing field, a PGN result other than `1-0`, `0-1` or `1/2-1/2`, or without the owner as a player is skipped and reported, and its month can still become complete, so it is never fetched again. Is a way to re-sync one month needed? Default: no, unless the audit finds skipped games. **Accepted by the owner on 2026-12-22.**
+12. **chess.com client limits (from M1-01):** the client waits as long as `Retry-After` says, with no limit; `coach init --force` can't repair an invalid config field; and during `coach init` the not-found fix points to a config file that doesn't exist yet. Default, when contracts next open: if `Retry-After` is longer than a new constant `CHESSCOM_RETRY_AFTER_MAX_MS`, stop with `ChessComRateLimitedError` (never retry early); the invalid-field fix says "edit the field"; and the not-found fix during init says "check the username". **Accepted by the owner on 2026-12-22.**
+13. **Clock gaps (from M1-03):** a missing clock comment on the opponent's move makes the owner's next time spent null, and when the base time is unknown the owner's first move has null time spent. Default: keep both; M2's clock measures skip nulls. **Accepted by the owner on 2026-12-22.**
+14. **Ply numbering (from M1-03):** plies count from the first move in the PGN, so a game set up with Black to move would break "ply 1 is White's first move". Default: ignore, since chess.com rapid games start from the standard position. **Accepted by the owner on 2026-12-22.**
+15. **Default engine path (from M1-01):** `coach init` uses `stockfish` on PATH, else `/usr/bin/stockfish`; the spec names none. Default: keep it. **Accepted by the owner on 2026-12-22** (M1-17 adds the Homebrew folders on macOS).
+16. **Opponent's time spent (from M1-03):** time spent is null on the opponent's plies, since the spec defines it only for the owner. Default: keep it. **Accepted by the owner on 2026-12-22.**
+17. **PGN with no moves (from M1-03):** a game whose PGN has a result but no moves stores no plies, isn't reported, and is read again on every sync. Default: keep it; revisit if the audit finds such games. **Accepted by the owner on 2026-12-22.**
 
 18. **Truncated PVs (from the M1-13 preview):** the UCI client keeps the last scored `info` line, bound or not (M1-04). When that line is a `lowerbound` or `upperbound`, its PV is often only two plies. In the fixture recording of the position after 28. Rd1 in the missed-rook-skewer game, the last line's PV is `Ba4+ Kc3`, so the stored refutation stops before `Bxd1`, the move that wins the rook. That affects the report (M1-07, M1-13) and `piece_lost` and `material_lost` (M1-06). Decided: the score still comes from the last line; the PV comes from the last line **without** a bound for that MultiPV index, but only when that PV starts with the same move and is longer (otherwise the bound PV is kept, since the engine changed its mind). Fixed in `src/engine/uci.ts` by M1-12 (PR 26).
 
-19. **Games the 20-game window skips (from M1-14).** `coach analyze` looks only at the owner's `ANALYZE_RECENT_GAMES` (20) most recent games. The window counts games already analysed, so analysis never reaches further back on its own: once those 20 are done, a run analyses only games played since. If more than 20 games are played between two runs, the oldest of the new ones are skipped unless `--recent <n>` or `--all` is used. S13 `coach today` (M5-01) runs "analyze (new games only)": should it analyse every game since the last run, keep the window, or keep it and say how many games it skipped? **No default yet: the owner decides at the M5 plan.** Until then, `coach analyze --recent <n>` covers a busy week.
-20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Not decided by the owner.**
-21. **Games in flight (from M1-05, question B).** As many games are analysed at once as there are engine processes; the spec says only that positions are queued across games. Built this way, and the Reviewer agreed. Default: keep it.
-22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Not decided by the owner.**
+19. **Games the 20-game window skips (from M1-14).** `coach analyze` looks only at the owner's `ANALYZE_RECENT_GAMES` (20) most recent games. The window counts games already analysed, so analysis never reaches further back on its own: once those 20 are done, a run analyses only games played since. If more than 20 games are played between two runs, the oldest of the new ones are skipped unless `--recent <n>` or `--all` is used. S13 `coach today` (M5-01) runs "analyze (new games only)": should it analyse every game since the last run, keep the window, or keep it and say how many games it skipped? **No default yet: the owner decides at the M5 plan. Still open on 2026-12-22.** Until then, `coach analyze --recent <n>` covers a busy week. Since M1-19, `coach analyze` downloads new games first, so the window counts them too.
+20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Accepted by the owner on 2026-12-22:** decided with question 9 when contracts open for M2.
+21. **Games in flight (from M1-05, question B).** As many games are analysed at once as there are engine processes; the spec says only that positions are queued across games. Built this way, and the Reviewer agreed. Default: keep it. **Accepted by the owner on 2026-12-22.**
+22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Accepted by the owner on 2026-12-22.**
 23. **Timings with Stockfish 19 (from M1-05, question D).** M1-05 measured with Stockfish 16. Answered: M1-16 measured with Stockfish 19 (section 11.1).
-24. **Implementation choices in M1-06 (PR 28).** Built as listed; each stays unless the owner says otherwise:
+24. **Implementation choices in M1-06 (PR 28).** Built as listed; each stays unless the owner says otherwise. **All accepted by the owner on 2026-12-22:**
     - The phase of a capture move is measured on the position before the move, the one the owner decided in.
-    - `coach analyze` named each game by its internal id. After the first real run the owner said the ids "aren't super useful". M1-17 proposes naming each game as `coach report --last` does (date, time control, colour and result); the owner confirms the wording in M1-17's PR.
+    - `coach analyze` named each game by its internal id. After the first real run the owner said the ids "aren't super useful". M1-17 names each game as `coach report --last` does (date, time control, colour and result). **The owner accepted this on 2026-12-22** (owner: "default is fine").
     - `facts.attacked` and `facts.attacker` are null for unclassified blunders; M2-03 fills them.
     - `piece_moved` on a promotion is `pawn`, the piece on the from-square.
     - `analyzeGames` stores the blunders in the same transaction as the game's `move_evals`, so analysis and detection resume together and row ids stay the same between runs.
     - `contextTags(input)` matches the contract; an optional second argument carries the config's clock-tag overrides (`TIME_TROUBLE_*`, `LOW_TIME_*`, `FAST_MOVE_MS`).
-25. **Engine-not-found fix on macOS (from planning M1-17).** The fix text ("Install Stockfish and set engine.path …") is part of `EngineNotFoundError` in `src/core/errors.ts`, a contract. M1-17 adds a macOS line (`brew install stockfish`) where the CLI prints the error, without changing `src/core/`. Default: move the hint into the error's fix when contracts open for M2.
+25. **Engine-not-found fix on macOS (from planning M1-17).** The fix text ("Install Stockfish and set engine.path …") is part of `EngineNotFoundError` in `src/core/errors.ts`, a contract. M1-17 adds a macOS line (`brew install stockfish`) where the CLI prints the error, without changing `src/core/`. Default: move the hint into the error's fix when contracts open for M2. **Accepted by the owner on 2026-12-22.**
+26. **When to plan Milestone 2 (from M1-16).** **Answered by the owner on 2026-12-22** (owner: "default is fine"): the Planner plans M2 after the M1 follow-ups (M1-17 to M1-19). Planning isn't starting: M2 work starts only when the owner approves the M2 plan PR (gate 1, section 8.3).
+27. **`coach analyze` downloads new games first (M1-19).** **Asked by the owner on 2026-12-22:** "Yes, I think so. Running Coach Analyze without first running Coach Sync is pretty much useless if Coach Analyze doesn't automatically pull the latest games." Shown to the owner the same day: if the download fails (offline, chess.com down), analyze warns and carries on with the games already saved; `coach sync` stays as its own command. Defaults the Planner added in M1-19, each built as listed unless the owner says otherwise before M1-19's PR merges:
+    - Rate-limiting (chess.com keeps answering "too many requests") is treated like being offline: a warning, then the games already saved.
+    - A username chess.com doesn't know stops analyze with the error and its fix, exit code 1, and nothing analysed; the message points to `--no-sync` for the games already saved. Config and database errors stop it as now.
+    - When only the download failed and the analysis worked, the exit code is 0.
+    - The download prints one line (`Checked chess.com: 2 new games.`), not `coach sync`'s line per month; unreadable games are counted, never named by id. In a terminal, the progress line says `Checking chess.com for new games…` while it waits.
+    - `--no-sync` skips the download. Evidence transcripts use it, so they stay offline and deterministic; the download is proved by named tests with a fake chess.com.
+    - `coach today` (M5-01) runs analyze, which downloads, and doesn't call sync separately.
 
 ---
 
 ## 16. Changelog
+
+**v1.2.10** (M1-18, the owner's answers on 2026-12-22)
+
+- **`coach analyze` downloads new games first** (S2, S3, S13, sections 4, 9.0, 9 M5-01; question 27; task M1-19): owner's request, since analysing without syncing first missed the latest games. If the download fails it warns and analyses the games already saved; `--no-sync` skips it; `coach sync` stays; `coach today` no longer calls sync separately.
+- **Owner's answers** (section 15): question 2 (MacBook Air M1, 8 GB, Stockfish 19; the slower speed is likely the fanless chip running 4 engines, not measured; the engine count stays at 4 until M5-02), question 7 (no separate account for agents; section 8.8), question 24's game names (as `coach report --last`), question 26 (M2 is planned after the M1 follow-ups), and every technical default accepted: questions 5, 9 to 17, 20 to 22, 24 and 25. Still open: 3, 4, 6, 8 and 19.
+- **Section 11.1:** the owner's machine for the first real run.
 
 **v1.2.9** (M1-16, after the M1 audit)
 

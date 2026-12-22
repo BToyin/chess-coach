@@ -37,6 +37,8 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 | 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-13 | Read the audit (about 1 session) |
 | 6 | [M1-16 M1 follow-ups](M1-16-m1-followups.md) | Planner | no | high | M1-AUDIT | Approve; answer the open questions when convenient |
 | 7 | [M1-17 Game names in `coach analyze`; find a Homebrew Stockfish](M1-17-analyze-dates-homebrew.md) | Tester (one test), then Implementer | yes (one test) | medium | M1-16 | – |
+| 8 | [M1-18 Owner's answers; plan `coach analyze` downloading first](M1-18-owner-answers-sync-first.md) | Planner | no | high | M1-16 | Check the recorded answers and M1-19's defaults, then approve |
+| 9 | [M1-19 `coach analyze` downloads new games first](M1-19-analyze-syncs-first.md) | Implementer | no | medium | M1-17, M1-18 | – |
 
 ```
 M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ──────────────────┐
@@ -48,7 +50,7 @@ M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ───────────�
 
 Lanes A and B run at the same time (cap 2, spec 8.4). The one link between them: `coach analyze` (M1-05) loads the config, so it waits for M1-01, the first and smallest lane A task. M1-08 is a Tester session alongside them. M1-06's Tester commits its failing acceptance tests first (spec 8.3).
 
-Rows without an order number (M1-09, M1-10, M1-15) are process fixes outside the lanes. M1-11, M1-12 and M1-14 are fixes inside a lane; M1-16 and M1-17 are follow-ups after the audit, before the owner's week of use at stop point A.
+Rows without an order number (M1-09, M1-10, M1-15) are process fixes outside the lanes. M1-11, M1-12 and M1-14 are fixes inside a lane; M1-16 to M1-19 are follow-ups after the audit, before the owner's week of use at stop point A.
 
 ## Changes from the spec's M1 table (spec v1.2.2)
 
