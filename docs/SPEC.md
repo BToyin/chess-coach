@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.2.8, ready for Milestone 1 (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.2.9, Milestone 1 done (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -47,7 +47,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S12 | `coach stats`: KPIs from section 1, with ASCII sparklines | Sparklines **cuttable** (section 2.3) |
 | S13 | `coach today`: runs sync, analyze (new games only) and drill in one command | The daily habit command |
 | S14 | Feedback capture: thumbs up/down on each explanation and drill item | Shows whether the LLM layer earns its cost. **Cuttable** (section 2.3) |
-| S15 | **Blunders on a board:** `coach report --last` also writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app |
+| S15 | **Blunders on a board:** `coach report --last` also writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move. The page names the game by when it ended, the only date on it (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app |
 
 ### 2.2 Out of scope for the MVP
 
@@ -650,7 +650,7 @@ The `evidence` and `risk` jobs exist only to enforce amendment-level rules mecha
 - **Small PRs and squash merges** make every task one commit on `master`, so `git revert <sha>` is the rollback. `risk:high` PRs state their own rollback plan (for example, a migration ships with a backup step).
 - **Merged branches are deleted.** The squash commit on `master` holds the work, so a task branch is deleted as soon as its PR merges. The owner turns on GitHub's "Automatically delete head branches" setting; agents never change repository settings (8.8).
 - **The agent log** records, for every PR: proposed and final risk label, whether it was auto-merged or human-approved, review rounds, evidence quality from the audit, and defects found later.
-- **Milestone audit (`Mx-AUDIT` task).** A fresh Reviewer session takes a random sample of the milestone's auto-merged PRs: at least 3 or 25%, whichever is larger, and every `risk:medium` PR. It re-runs their evidence commands on the merge commit, checks that the evidence still proves each criterion, and writes `docs/audits/M<x>.md` with a pass or fail per PR. The human reads it and checks one PR end to end (about one 25-minute session).
+- **Milestone audit (`Mx-AUDIT` task).** A fresh Reviewer session takes a random sample of the milestone's auto-merged PRs: at least 3 or 25%, whichever is larger, and every `risk:medium` PR. It re-runs their evidence commands on the merge commit, checks that the evidence still proves each criterion, and writes `docs/audits/M<x>.md` with a pass or fail per PR. The audit task file picks the sample by each PR's **final** label on GitHub ("every PR whose final label is `risk:medium`"), never by naming tasks, because labels can be raised after the plan (M1 audit). The human reads it and checks one PR end to end (about one 25-minute session).
 - **A failed audit** means the PR is reverted or fixed by a new task, the concurrency cap drops to 1 (8.4), and the cause goes into `CLAUDE.md` or the agent definitions.
 
 ---
@@ -705,7 +705,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 | M1-05 Eval pipeline | Implementer, lane B | medium | Two-pass evaluation per section 6.1; uses the cache (a re-run makes 0 engine calls); progress bar; works on any number of new games; replaces the section 11.1 timing estimates with measurements |
 | M1-06 Blunder detection + context tags | Implementer, lane B; **Tester: yes** | medium | Section 6.2 rules; on fixture games, matches the owner-confirmed list (M1-08); the section 6.4 context tags on every blunder (moved here from M2-03, because the `blunders` row needs them and the M1 report shows the clock); pattern `unclassified` under `CLASSIFIER_VERSION` 1 until M2-03 bumps it |
 | M1-07 `coach report --last` | Implementer, after both lanes | low | **Prints the three worst blunders of the most recent game**: board, move played, better move, win% before→after, refutation line, and the clock when each blunder was made. If there are no games: the friendly message from the README. Evidence: generated transcript on fixture data |
-| M1-13 Blunders on a board | Implementer, after M1-07 and M1-12 | high (the owner opens the page before approving; how it looks can't be fully verified by a Reviewer) | `coach report --last` also writes `~/.chess-coach/reports/last-game.html` and opens it: each blunder on a board from the owner's side, the played move and refutation, and the better move and engine line, stepped with buttons, arrow keys or the move list; win %, clock and time bucket beside the board. Self-contained, offline, byte-identical for the same data, no new dependency (S15, D21) |
+| M1-13 Blunders on a board | Implementer, after M1-07 and M1-12 | high (the owner opens the page before approving; how it looks can't be fully verified by a Reviewer) | `coach report --last` also writes `~/.chess-coach/reports/last-game.html` and opens it: each blunder on a board from the owner's side, the played move and refutation, and the better move and engine line, stepped with buttons, arrow keys or the move list; win %, clock and time bucket beside the board. Self-contained, offline, byte-identical for the same database and time zone (the only date on the page is when the game ended), no new dependency (S15, D21) |
 | M1-AUDIT | Reviewer | low | Section 8.9 |
 
 **M1 exit = stop point A:** `coach init && coach sync && coach analyze && coach report --last` works on the owner's account and opens the board page (M1-13).
@@ -835,17 +835,25 @@ After each milestone, the Planner writes a short retrospective: which role bound
 
 ### 11.1 Engine (local; time, not money)
 
-Rough figures for a 4–8 core laptop. **M1-05 and M5-02 must replace them with measurements.**
+Measured by M1-16 on 2026-12-22 with Stockfish 19, replacing the first estimates. M5-02 measures again on the owner's machine.
 
-| Step | Work | Estimate |
+**Method.** `coach analyze` with the default config (single-threaded engines, 64 MB hash, 300k nodes in pass 1, 3M in pass 2, a pool of `min(cores − 1, 4)` engines) on a fresh copy of the fixture database: the 12 fixture games. The engine was the real Stockfish 19 (`id name Stockfish 19`), not the replay engine. The machine was a cloud container with 4 CPUs (Intel Xeon @ 2.30 GHz), so the pool had 3 engines. A small proxy between the pipeline and each engine process timed every search from `go` to `bestmove`. Two runs; the figures give both. Both runs found the 27 owner-confirmed blunders. (M1-05 measured about 19 s per game with Stockfish 16 on the same kind of machine.)
+
+| Step | Work (12 fixture games) | Measured |
 |---|---|---|
-| Pass 1 | about 80 positions per game × 300k nodes (about 0.2–0.3 s each) | about 20 s per game on one engine; **about 6 s with 4 engines** |
-| Pass 2 | about 3–6 candidates per game × 2 positions × 3M nodes (about 2–3 s each) | about 15–30 s per game on one engine; **about 5–8 s with 4 engines** |
-| Drill item build | up to 24 candidates × 300k nodes, plus 1M-node re-checks (section 6.6) | about 5–10 s per item; only for new items. M3-02 measures it |
-| **New game, end to end** | | **about 10–20 s** |
-| **Backfill of 300 games** (`coach analyze --recent 300`) | | **about 60–90 min**, once; resumable |
-| Daily `coach today` (about 3–5 new games) | | **under 2 min**, mostly analysis |
-| `coach report`, `coach drill` start, answer grading | SQLite reads only | **under 1 s** |
+| Pass 1 | 694 searches at 300k nodes, about 58 per game | **0.30–0.31 s** per search; about 17–18 s per game on one engine, **about 6 s with 3 engines** |
+| Pass 2 | 132 searches at 3M nodes: 66 moves, each with the position before (MultiPV 3) and after (MultiPV 1) | **2.1–2.2 s** (MultiPV 3) and **1.8–1.9 s** (MultiPV 1) per search; about 22–23 s per game on one engine, **about 7–8 s with 3 engines** |
+| **New game, end to end** | wall clock, 3 engines | **13–14 s per game** (159 s and 164 s for the 12 games) |
+| **Owner's first real run** (2026-12-21) | 20 of the owner's games on their Mac; core count and Stockfish version not recorded | **about 10–15 min**, so 30–45 s per game: about 2 to 3.5 times the container's figure (question 2) |
+
+From these, for planning:
+
+| Step | Work | Expected |
+|---|---|---|
+| Drill item build | up to 24 candidates × 300k nodes, plus 1M-node re-checks (section 6.6) | about 5–10 s per item (estimate; only for new items). M3-02 measures it |
+| **Backfill of 300 games** (`coach analyze --recent 300`) | | about 65–70 min at the container's rate; **about 2.5–4 hours** at the owner's first-run rate. Once; resumable |
+| Daily `coach today` (about 3–5 new games) | | about 1 min at the container's rate; **1.5–4 min** at the owner's rate, so M5-01's "under 2 minutes" may not hold (question 2) |
+| `coach report`, `coach drill` start, answer grading | SQLite reads only | **under 1 s** (estimate) |
 
 Knobs, in order: node counts (pass 1 matters most), pool size, and skipping pass 2 for moves in positions already decided (win before < 5 or > 95).
 
@@ -931,7 +939,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 Each question has an **assumed default**, used if the owner does not answer before it is needed.
 
 1. **chess.com username.** No default is possible: `coach init` asks for it. (Time classes are decided: rapid only; blitz can be added in config later.)
-2. **Machine: OS and core count.** Default: a macOS or Linux laptop with at least 4 cores, so an engine pool of 3. Affects the section 11 figures.
+2. **Machine: OS and core count.** Default: a macOS or Linux laptop with at least 4 cores, so an engine pool of 3. Affects the section 11 figures. **From M1:** the owner uses a Mac. Still open: its chip (Apple Silicon or Intel), core count and Stockfish version (`stockfish`, then `uci`, prints it). The owner's first real run took 30–45 s per game, about 2 to 3.5 times the cloud measurement in 11.1. Possible causes, not yet checked: fewer engines, an older Stockfish, or longer games with more pass-2 moves. Default: M5-02 measures on the owner's machine; until then, plan with the owner's figures in 11.1.
 3. **LLM:** keep Opus 5.5 as the default, or let the explanation eval (10.4) decide between Opus 5.5 and Haiku 5.5? Is there a monthly budget cap? Default: the eval decides; cap $5 a month.
 4. **Golden-set labelling time:** about 4 owner sessions in M2, including the blind labels (section 9.0). Default: accepted.
 5. **Data location:** `~/.chess-coach/` or the repository's git-ignored `data/` folder? Default: `~/.chess-coach/`.
@@ -950,9 +958,30 @@ Each question has an **assumed default**, used if the owner does not answer befo
 
 18. **Truncated PVs (from the M1-13 preview):** the UCI client keeps the last scored `info` line, bound or not (M1-04). When that line is a `lowerbound` or `upperbound`, its PV is often only two plies. In the fixture recording of the position after 28. Rd1 in the missed-rook-skewer game, the last line's PV is `Ba4+ Kc3`, so the stored refutation stops before `Bxd1`, the move that wins the rook. That affects the report (M1-07, M1-13) and `piece_lost` and `material_lost` (M1-06). Decided: the score still comes from the last line; the PV comes from the last line **without** a bound for that MultiPV index, but only when that PV starts with the same move and is longer (otherwise the bound PV is kept, since the engine changed its mind). Fixed in `src/engine/uci.ts` by M1-12 (PR 26).
 
+19. **Games the 20-game window skips (from M1-14).** `coach analyze` looks only at the owner's `ANALYZE_RECENT_GAMES` (20) most recent games. The window counts games already analysed, so analysis never reaches further back on its own: once those 20 are done, a run analyses only games played since. If more than 20 games are played between two runs, the oldest of the new ones are skipped unless `--recent <n>` or `--all` is used. S13 `coach today` (M5-01) runs "analyze (new games only)": should it analyse every game since the last run, keep the window, or keep it and say how many games it skipped? **No default yet: the owner decides at the M5 plan.** Until then, `coach analyze --recent <n>` covers a busy week.
+20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Not decided by the owner.**
+21. **Games in flight (from M1-05, question B).** As many games are analysed at once as there are engine processes; the spec says only that positions are queued across games. Built this way, and the Reviewer agreed. Default: keep it.
+22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Not decided by the owner.**
+23. **Timings with Stockfish 19 (from M1-05, question D).** M1-05 measured with Stockfish 16. Answered: M1-16 measured with Stockfish 19 (section 11.1).
+24. **Implementation choices in M1-06 (PR 28).** Built as listed; each stays unless the owner says otherwise:
+    - The phase of a capture move is measured on the position before the move, the one the owner decided in.
+    - `coach analyze` named each game by its internal id. **Decided** by the owner after the first real run: name it by date, time control, colour and result, as `coach report --last` does (M1-17).
+    - `facts.attacked` and `facts.attacker` are null for unclassified blunders; M2-03 fills them.
+    - `piece_moved` on a promotion is `pawn`, the piece on the from-square.
+    - `analyzeGames` stores the blunders in the same transaction as the game's `move_evals`, so analysis and detection resume together and row ids stay the same between runs.
+    - `contextTags(input)` matches the contract; an optional second argument carries the config's clock-tag overrides (`TIME_TROUBLE_*`, `LOW_TIME_*`, `FAST_MOVE_MS`).
+25. **Engine-not-found fix on macOS (from planning M1-17).** The fix text ("Install Stockfish and set engine.path …") is part of `EngineNotFoundError` in `src/core/errors.ts`, a contract. M1-17 adds a macOS line (`brew install stockfish`) where the CLI prints the error, without changing `src/core/`. Default: move the hint into the error's fix when contracts open for M2.
+
 ---
 
 ## 16. Changelog
+
+**v1.2.9** (M1-16, after the M1 audit)
+
+- **Date on the board page** (S15, section 9 M1-13): the page names the game by when it ended, and that is the only date on it; it is byte-identical for the same database and time zone. Owner's choice on 2026-12-21, recorded in PR 32.
+- **Engine timings measured** (section 11.1): Stockfish 19 on the fixture games in a 4-CPU container, 13–14 s per game end to end with 3 engines, replacing the estimates; the owner's first real run took 30–45 s per game on their Mac.
+- **Audit sampling** (section 8.9): audit task files pick the sample by each PR's final label, not by task name (M1 audit, follow-up 3).
+- **Open questions 19 to 25** (section 15), and question 2 updated: the 20-game window and `coach today`, M1-05's questions A to D, M1-06's implementation choices, and the engine-not-found hint on macOS. M1-17 is planned (game names in `coach analyze`, finding a Homebrew Stockfish).
 
 **v1.2.8** (M1-15)
 

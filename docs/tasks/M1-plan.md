@@ -17,20 +17,26 @@ Stop point A (spec 2.3): `coach init && coach sync && coach analyze && coach rep
 
 | Order | Task | Role · lane | Tester | Risk | Depends on | Owner input |
 |---|---|---|---|---|---|---|
+| – | [M1-09 Reviewer status workflow](M1-09-reviewer-status.md) | Planner | no | high | – | Approve (`.github/`, `scripts/`, `.claude/`) |
+| – | [M1-10 Stop ignoring src/data/](M1-10-ignore-rules.md) | Planner | no | high | – | Approve |
 | 0 | [M1-00 Lane prep](M1-00-lane-prep.md) | Planner | – | high | – | Approve (new dependency, `src/core/`, `scripts/`) |
 | 1A | [M1-01 Config + init](M1-01-config-init.md) | Implementer · A | no | low | M1-00 | – |
 | 2A | [M1-02 chess.com sync](M1-02-chesscom-sync.md) | Implementer · A | no | low | M1-01 | – |
 | 3A | [M1-03 PGN ingest](M1-03-pgn-ingest.md) | Implementer · A | no | medium | M1-02 | – |
+| 4A | [M1-11 A 304 after the month ended completes the month](M1-11-complete-on-304.md) | Planner · A | no | high | M1-02 | Decide how a 304 ends a month (done), then approve |
 | 1B | [M1-04 UCI client + pool](M1-04-uci-client.md) | Implementer · B | no | medium | M1-00 | – |
 | 1T | [M1-08 Engine recordings + confirmed blunders](M1-08-engine-recordings.md) | Tester + owner | – | high | M1-00 | Confirm the blunder list (about 1 session) |
 | 2B | [M1-05 Eval pipeline](M1-05-eval-pipeline.md) | Implementer · B | no | medium | M1-04, M1-08, M1-01 | – |
 | 3B | [M1-06 Blunder detection + context tags](M1-06-blunder-detection.md) | Implementer · B | **yes** | medium | M1-05, M1-08 | – |
 | 3C | [M1-12 Keep the full PV after a bound](M1-12-bound-pv.md) | Planner · B | no | high | M1-04 | – |
 | – | Integration check | Owner | – | – | Lanes A and B merged | Run init, sync, analyze on the real account (about 1 session) |
+| 3D | [M1-14 Analyse the most recent games first, 20 by default](M1-14-analyze-recent.md) | Planner · B | no | high | M1-06 | Chose newest first and 20 games at the integration check, then approve |
 | 4 | [M1-07 `coach report --last`](M1-07-report-last.md) | Implementer | no | low | Integration check | – |
 | 4b | [M1-13 Blunders on a board](M1-13-visual-report.md) | Implementer | no | high | M1-07, M1-12 | Open the evidence page on a computer and a phone-sized window, then approve (about 1 session) |
 | – | [M1-15 Make agent output easier to review](M1-15-review-output.md) | Planner | no | high | – | Approve, then try the formats on the next 3 or 4 PRs |
 | 5 | [M1-AUDIT](M1-AUDIT.md) | Reviewer | – | low | M1-13 | Read the audit (about 1 session) |
+| 6 | [M1-16 M1 follow-ups](M1-16-m1-followups.md) | Planner | no | high | M1-AUDIT | Approve; answer the open questions when convenient |
+| 7 | [M1-17 Game names in `coach analyze`; find a Homebrew Stockfish](M1-17-analyze-dates-homebrew.md) | Tester (one test), then Implementer | yes (one test) | medium | M1-16 | – |
 
 ```
 M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ──────────────────┐
@@ -41,6 +47,8 @@ M1-00 ─┬─ A: M1-01 → M1-02 → M1-03 ───────────�
 ```
 
 Lanes A and B run at the same time (cap 2, spec 8.4). The one link between them: `coach analyze` (M1-05) loads the config, so it waits for M1-01, the first and smallest lane A task. M1-08 is a Tester session alongside them. M1-06's Tester commits its failing acceptance tests first (spec 8.3).
+
+Rows without an order number (M1-09, M1-10, M1-15) are process fixes outside the lanes. M1-11, M1-12 and M1-14 are fixes inside a lane; M1-16 and M1-17 are follow-ups after the audit, before the owner's week of use at stop point A.
 
 ## Changes from the spec's M1 table (spec v1.2.2)
 
