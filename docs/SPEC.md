@@ -844,7 +844,7 @@ Measured by M1-16 on 2026-12-22 with Stockfish 19, replacing the first estimates
 | Pass 1 | 694 searches at 300k nodes, about 58 per game | **0.30–0.31 s** per search; about 17–18 s per game on one engine, **about 6 s with 3 engines** |
 | Pass 2 | 132 searches at 3M nodes: 66 moves, each with the position before (MultiPV 3) and after (MultiPV 1) | **2.1–2.2 s** (MultiPV 3) and **1.8–1.9 s** (MultiPV 1) per search; about 22–23 s per game on one engine, **about 7–8 s with 3 engines** |
 | **New game, end to end** | wall clock, 3 engines | **13–14 s per game** (159 s and 164 s for the 12 games) |
-| **Owner's first real run** (2026-12-21) | 20 of the owner's games on a MacBook Air (2020): Apple M1 (4 performance and 4 efficiency cores, no fan), 8 GB memory, Stockfish 19, so a pool of 4 engines | **about 10–15 min**, so 30–45 s per game: about 2 to 3.5 times the container's figure (question 2) |
+| **Owner's first real run** (2026-12-21) | 20 of the owner's games on a MacBook Air (2020): Apple M1 (4 performance and 4 efficiency cores, no fan), 8 GB memory, Stockfish 19 (as the owner reported on 2026-12-22), so likely a pool of 4 engines | **about 10–15 min**, so 30–45 s per game: about 2 to 3.5 times the container's figure (question 2) |
 
 From these, for planning:
 
@@ -979,6 +979,13 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - The download prints one line (`Checked chess.com: 2 new games.`), not `coach sync`'s line per month; unreadable games are counted, never named by id. In a terminal, the progress line says `Checking chess.com for new games…` while it waits.
     - `--no-sync` skips the download. Evidence transcripts use it, so they stay offline and deterministic; the download is proved by named tests with a fake chess.com.
     - `coach today` (M5-01) runs analyze, which downloads, and doesn't call sync separately.
+28. **Choices built in M1-17 (PR 35).** Listed for the owner in PR 35; each stays unless the owner says otherwise:
+    - If `engine.path` doesn't work and no Stockfish is found, `coach init --force` keeps the owner's path rather than replacing it with `/usr/bin/stockfish`.
+    - An engine path "works" if it is an executable file; a link to one counts (Homebrew's `/opt/homebrew/bin/stockfish` is a link).
+    - Each `coach analyze` game line is the game's name, then ":", then the blunder count and moves; a game with no blunders says "0 blunders".
+    - The output is checked for leaks of "Me", "Opponent", `fixture:`, game ids, ratings, "chess.com" and web links.
+    - The macOS install hint (`brew install stockfish`) appears only when Stockfish isn't found, not when it crashes or times out, and only from `coach analyze`.
+    - Homebrew on Linux (`/home/linuxbrew/.linuxbrew`) isn't checked.
 
 ---
 
@@ -989,6 +996,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 - **`coach analyze` downloads new games first** (S2, S3, S13, sections 4, 9.0, 9 M5-01; question 27; task M1-19): owner's request, since analysing without syncing first missed the latest games. If the download fails it warns and analyses the games already saved; `--no-sync` skips it; `coach sync` stays; `coach today` no longer calls sync separately.
 - **Owner's answers** (section 15): question 2 (MacBook Air M1, 8 GB, Stockfish 19; the slower speed is likely the fanless chip running 4 engines, not measured; the engine count stays at 4 until M5-02), question 7 (no separate account for agents; section 8.8), question 24's game names (as `coach report --last`), question 26 (M2 is planned after the M1 follow-ups), and every technical default accepted: questions 5, 9 to 17, 20 to 22, 24 and 25. Still open: 3, 4, 6, 8 and 19.
 - **Section 11.1:** the owner's machine for the first real run.
+- **M1-17's choices** (question 28): the defaults PR 35 listed for the owner.
 
 **v1.2.9** (M1-16, after the M1 audit)
 
