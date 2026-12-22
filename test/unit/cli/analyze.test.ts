@@ -8,7 +8,8 @@ import {
   progressLine,
   summaryLines,
 } from "../../../src/cli/commands/analyze.ts";
-import { EngineNotFoundError } from "../../../src/core/index.ts";
+import { installHint } from "../../../src/cli/install-hint.ts";
+import { ConfigMissingError, EngineNotFoundError } from "../../../src/core/index.ts";
 
 const counts = {
   games: 4,
@@ -51,10 +52,10 @@ describe("blunderLines", () => {
   it("gives the total, then each game's count and moves, games with none included", () => {
     expect(
       blunderLines([
-        { gameId: "g1", blunders: [{ ply: 1, san: "f3" }] },
-        { gameId: "g2", blunders: [] },
+        { name: "g1", blunders: [{ ply: 1, san: "f3" }] },
+        { name: "g2", blunders: [] },
         {
-          gameId: "g3",
+          name: "g3",
           blunders: [
             { ply: 4, san: "g5" },
             { ply: 10, san: "Qxf2" },
@@ -80,6 +81,7 @@ describe("analyzeCommand", () => {
         out: () => {},
         err: (line) => err.push(line),
         openEngine: () => Promise.reject(new EngineNotFoundError("/nowhere/stockfish")),
+        platform: "linux",
       });
       expect(code).toBe(1);
       expect(err).toEqual([
@@ -89,5 +91,21 @@ describe("analyzeCommand", () => {
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
+  });
+});
+
+describe("installHint (M1-17 AC8)", () => {
+  it("adds the Homebrew line for a missing engine on macOS only", () => {
+    const missing = new EngineNotFoundError("/usr/bin/stockfish");
+    expect(installHint(missing, "darwin")).toBe(
+      'On macOS: run "brew install stockfish", then "coach init --force".',
+    );
+    expect(installHint(missing, "linux")).toBeNull();
+    expect(installHint(missing, "win32")).toBeNull();
+  });
+
+  it("adds nothing for other errors", () => {
+    expect(installHint(new ConfigMissingError("/x/config.json"), "darwin")).toBeNull();
+    expect(installHint(new Error("boom"), "darwin")).toBeNull();
   });
 });

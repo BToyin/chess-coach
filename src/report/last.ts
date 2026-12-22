@@ -113,13 +113,15 @@ export function endingOf(termination: string): string | null {
   return match[1] === "- game abandoned" ? "game abandoned" : match[1];
 }
 
+const GAME_COLUMNS = `g.id, g.end_time AS endTime, g.time_class AS timeClass,
+  g.time_control AS timeControl, g.base_ms AS baseMs, g.increment_ms AS incrementMs,
+  g.my_color AS myColor, g.result, g.termination`;
+
 /** The most recent game (by `end_time`) with at least one of the owner's moves stored. */
 function lastGame(db: Database): GameRow | undefined {
   return db
     .prepare<[], GameRow>(
-      `SELECT g.id, g.end_time AS endTime, g.time_class AS timeClass,
-         g.time_control AS timeControl, g.base_ms AS baseMs, g.increment_ms AS incrementMs,
-         g.my_color AS myColor, g.result, g.termination
+      `SELECT ${GAME_COLUMNS}
        FROM games g
        WHERE EXISTS (SELECT 1 FROM plies p WHERE p.game_id = g.id AND p.is_mine = 1)
        ORDER BY g.end_time DESC, g.id DESC
@@ -182,6 +184,17 @@ function reportGame(row: GameRow): ReportGame {
     outcome: outcomeOf(row.result, row.myColor),
     ending: endingOf(row.termination),
   };
+}
+
+/**
+ * A game as a person recognises it, by its id, so `coach analyze` can name the games it
+ * analysed the way the report does (M1-17); undefined if there is no such game.
+ */
+export function reportGameById(db: Database, id: string): ReportGame | undefined {
+  const row = db
+    .prepare<[string], GameRow>(`SELECT ${GAME_COLUMNS} FROM games g WHERE g.id = ?`)
+    .get(id);
+  return row ? reportGame(row) : undefined;
 }
 
 /**

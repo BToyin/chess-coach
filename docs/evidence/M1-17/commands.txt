@@ -1,0 +1,12 @@
+# M1-17: game names in coach analyze; coach init finds a Homebrew Stockfish. The fixture
+# database holds the 12 fixture games; engine.path is the replay engine over the recorded
+# Stockfish 19 output (M1-08), so runs are deterministic. The names (AC1 to AC3) are proved by
+# the Tester's tests in test/acceptance/M1-17/names.test.ts; the engine search and the macOS
+# hint (AC5 to AC9) by test/acceptance/M1-17/engine.test.ts.
+# The help says how games are named (AC1).
+coach analyze --help
+# Each game is named as in coach report --last, in the computer's time zone; TZ=UTC fixes the
+# zone so the transcript is the same on every machine (AC1, AC2).
+TZ=UTC coach analyze
+# The help says where coach init looks for Stockfish (AC10).
+coach init --help

@@ -6,9 +6,10 @@
 import { homedir } from "node:os";
 import { confirm, input } from "@inquirer/prompts";
 import type { Command } from "commander";
+import { findEngine, isExecutableFile } from "../../config/file.ts";
 import {
   configPath,
-  defaultEnginePath,
+  FALLBACK_ENGINE_PATH,
   parseConfig,
   readRawConfig,
   writeConfig,
@@ -32,6 +33,10 @@ export interface InitDeps {
   sleep?: (ms: number) => Promise<void>;
   /** The PATH searched for the default engine. */
   pathEnv?: string | undefined;
+  /** The operating system, for the Homebrew folders; default `process.platform` (M1-17 AC9). */
+  platform?: NodeJS.Platform;
+  /** True when a path is an executable file; default a real file check (M1-17 AC9). */
+  isExecutable?: (path: string) => boolean;
   ask: (message: string, defaultValue: string) => Promise<string>;
   confirm: (message: string) => Promise<boolean>;
   out: (line: string) => void;
@@ -52,6 +57,21 @@ function existingEnginePath(raw: Record<string, unknown> | null): string | undef
   if (typeof engine !== "object" || engine === null) return undefined;
   const path = (engine as Record<string, unknown>).path;
   return typeof path === "string" && path ? path : undefined;
+}
+
+/**
+ * The engine path to offer: the config's own if it is an executable file, else the Stockfish
+ * found on PATH or in Homebrew's folders on macOS, else the config's own (so a path the owner
+ * typed is not lost), else `FALLBACK_ENGINE_PATH` (M1-17 AC5 to AC7).
+ */
+export function engineToOffer(existing: string | undefined, deps: InitDeps): string {
+  const isExecutable = deps.isExecutable ?? isExecutableFile;
+  if (existing !== undefined && isExecutable(existing)) return existing;
+  const found = findEngine(deps.pathEnv, {
+    isExecutable,
+    ...(deps.platform === undefined ? {} : { platform: deps.platform }),
+  });
+  return found ?? existing ?? FALLBACK_ENGINE_PATH;
 }
 
 /**
@@ -85,7 +105,7 @@ export async function runInit(options: InitOptions, deps: InitDeps): Promise<boo
   }
 
   const previousUsername = typeof existing?.username === "string" ? existing.username : "";
-  const engineDefault = existingEnginePath(existing) ?? defaultEnginePath(deps.pathEnv);
+  const engineDefault = engineToOffer(existingEnginePath(existing), deps);
   let username = options.username;
   let enginePath = options.engine;
   if (username === undefined) {
@@ -146,7 +166,7 @@ export async function initCommand(options: InitOptions, deps: InitDeps): Promise
 export function configure(command: Command): void {
   command
     .option("-u, --username <name>", "your chess.com username (asked for when not given)")
-    .option("-e, --engine <path>", "path to the Stockfish binary (default: stockfish on PATH)")
+    .option("-e, --engine <path>", "path to the Stockfish binary (default: found for you, below)")
     .option("-f, --force", "overwrite an existing config without asking")
     .addHelpText(
       "after",
@@ -154,7 +174,13 @@ export function configure(command: Command): void {
 Writes ~/.chess-coach/config.json and creates the database. Run without flags in a
 terminal to be asked for the username and engine path. Time classes default to rapid;
 add others by editing "timeClasses" in the config. Fields you added to an existing
-config are kept when it is overwritten.`,
+config are kept when it is overwritten.
+
+Without --engine it looks for Stockfish: first a "stockfish" on your PATH, then on macOS
+where Homebrew puts it ("brew install stockfish"): /opt/homebrew/bin/stockfish (Apple
+Silicon), then /usr/local/bin/stockfish (Intel). If none is found it offers
+${FALLBACK_ENGINE_PATH}. When the config already has an engine path that works, that one
+is kept; if it doesn't work, "coach init --force" replaces it with the one found.`,
     )
     .action(async (options: InitOptions) => {
       process.exitCode = await initCommand(options, {

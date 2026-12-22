@@ -1,0 +1,25 @@
+$ coach init --help
+# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+# exit code: 0
+
+Usage: coach init [options]
+
+Set up local config and the database
+
+Options:
+  -u, --username <name>  your chess.com username (asked for when not given)
+  -e, --engine <path>    path to the Stockfish binary (default: found for you,
+                         below)
+  -f, --force            overwrite an existing config without asking
+  -h, --help             display help for command
+
+Writes ~/.chess-coach/config.json and creates the database. Run without flags in a
+terminal to be asked for the username and engine path. Time classes default to rapid;
+add others by editing "timeClasses" in the config. Fields you added to an existing
+config are kept when it is overwritten.
+
+Without --engine it looks for Stockfish: first a "stockfish" on your PATH, then on macOS
+where Homebrew puts it ("brew install stockfish"): /opt/homebrew/bin/stockfish (Apple
+Silicon), then /usr/local/bin/stockfish (Intel). If none is found it offers
+/usr/bin/stockfish. When the config already has an engine path that works, that one
+is kept; if it doesn't work, "coach init --force" replaces it with the one found.
