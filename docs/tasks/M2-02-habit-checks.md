@@ -12,7 +12,7 @@
 
 ## Goal
 
-`gameHabits(db, gameId): GameHabits`, exported from `src/patterns/index.ts`: the five habits of spec 6.5 for one analysed game, from stored data only.
+`gameHabits(db, gameId): GameHabits | null`, exported from `src/patterns/index.ts`: the five habits of spec 6.5 for one analysed game, from stored data only.
 
 ## Acceptance criteria
 

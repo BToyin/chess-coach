@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Milestone | M2 |
-| Role | Implementer (effort medium) |
+| Role | Tester (the updated tests, committed first), then Implementer (effort medium) |
 | Lane | – (one lane) |
-| Tester | no |
+| Tester | **yes**, for the updated M1-06 and M1-17 tests only (spec 8.3) |
 | Proposed risk | **high**: the owner reads the wording and the changed behaviour before approving |
 | Depends on | M2-05 |
 | Owned paths | `src/report/`, `src/cli/commands/report.ts`, `src/cli/commands/analyze.ts`, `README.md`, `test/acceptance/M1-05/`, `test/acceptance/M1-06/`, `test/acceptance/M1-07/`, `test/acceptance/M1-13/`, `test/acceptance/M1-17/`, `test/acceptance/M1-19/`, `docs/evidence/M1-05/`, `docs/evidence/M1-06/`, `docs/evidence/M1-07/`, `docs/evidence/M1-13/`, `docs/evidence/M1-14/`, `docs/evidence/M1-17/`, `docs/evidence/M1-19/` |

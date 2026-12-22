@@ -26,7 +26,7 @@ One lane: each task waits for the one before it.
 | 3 | [M2-03 Focus](M2-03-focus.md) | Tester, Implementer | yes | medium | – |
 | 3 | [M2-04 Example review](M2-04-example-review.md) | Tester + owner | – | high | Judge the examples (about 1 session) |
 | 4 | [M2-05 `coach report`](M2-05-report-focus.md) | Implementer | no | medium | – |
-| 5 | [M2-06 `coach report --last`](M2-06-last-game-focus.md) | Implementer | no | high | Try it on real games, then approve |
+| 5 | [M2-06 `coach report --last`](M2-06-last-game-focus.md) | Tester (updated tests), Implementer | yes (updated tests) | high | Try it on real games, then approve |
 | 6 | [M2-07 Opening notes](M2-07-opening-notes.md) | Implementer | no | medium | – |
 | 7 | [M2-08 M1 leftovers](M2-08-m1-leftovers.md) | Implementer | no | medium | – |
 | 8 | [M2-AUDIT](M2-AUDIT.md) | Reviewer | – | low | Read the audit |

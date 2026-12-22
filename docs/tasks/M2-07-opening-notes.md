@@ -16,7 +16,7 @@ The owner plays the Italian as White and the Pirc as Black. `coach report --deta
 
 ## Acceptance criteria
 
-- **AC1 Recognised.** Given a game, then it is Italian or Pirc by the rules of spec 6.5, including when the first moves come in another order; every other game is neither.
+- **AC1 Recognised.** Given a game, then it is Italian or Pirc by the rules of spec 6.5: Nf3 and Bc4 in either order for the Italian, and only 1.e4 d6 for the Pirc. Every other game is neither.
 - **AC2 Italian.** Given the bishop on c4 moves again within 15 moves without capturing and costs 5 points or more, then it counts; a cheaper or later one doesn't.
 - **AC3 Pirc.** Given ...Bg4 before both ...Bg7 and castling, costing 5 points or more, then it counts.
 - **AC4 Shown.** Given `coach report --details`, then each opening played in the last 20 games shows its games, wins, draws and losses. The tip appears only if its mistake happened in at least 2 games.

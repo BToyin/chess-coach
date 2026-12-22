@@ -221,7 +221,7 @@ Column lists are normative; the Planner writes the migration in M0. Types are SQ
 | `eval_cache` | (`fen_key`, `engine_config_id`) PK, `cp`, `mate`, `best_uci`, `pv_uci`, `depth`, `nodes` | `fen_key` is defined below the table. Score is from the side to move |
 | `move_evals` | (`game_id`, `ply`) PK, `win_before`, `win_after`, `drop`, `best_uci`, `best_san`, `pass` | Mover's perspective; user's moves only |
 | `blunders` | `id` PK, `game_id`, `ply`, `drop`, `pattern`, `sub_pattern`, `secondary_patterns` (JSON), `phase`, `piece_moved`, `piece_lost`, `material_lost`, `clock_ms`, `time_spent_ms`, `time_bucket` (`time_trouble`, `low`, `comfortable` or `unknown`), `fast_move` (null when unknown), `facts` (JSON), `classifier_version` | One row per confirmed blunder |
-| `focuses` (M2-00) | `id` PK, `habit`, `reason` (`first`, `evidence` or `too_few_games`), `after_game_id`, `after_end_time`, `slip_games`, `window_games`, `created_at` | One row per focus. The current focus is the newest row. Its games are the analysed games that ended after `after_end_time`. Habit results themselves are not stored: they are worked out from `plies`, `move_evals` and `blunders`, so changing a rule needs no migration |
+| `focuses` (M2-00) | `id` PK, `habit`, `reason` (`first`, `evidence`, `too_few_games` or `nothing_stands_out`), `after_game_id`, `after_end_time`, `slip_games`, `window_games`, `created_at` | One row per focus. The current focus is the newest row. Its games are the analysed games that ended after `after_end_time`. Habit results themselves are not stored: they are worked out from `plies`, `move_evals` and `blunders`, so changing a rule needs no migration |
 | `explanations` | `id` PK, `blunder_id`, `facts_hash`, `prompt_version`, `source` (`llm` or `template`), `model`, `text`, `created_at`, `feedback` (−1, 0, 1) | Cached; never regenerated for the same `facts_hash` and `prompt_version` |
 | `puzzles` | `id` PK, `fen`, `moves`, `rating`, `themes`, `popularity`, `nb_plays` | Filtered Lichess subset |
 | `drill_items` | `id` PK, `source` (`own` or `puzzle`), `blunder_id` or `puzzle_id`, `fen`, `theme`, `prompt_kind` (`safe_move`, `punish`, `mate`), `acceptable_uci` (JSON), `candidates_evaluated` (JSON), `best_uci`, `refutation` (JSON), `validation` (JSON: checks passed, for puzzle items), `created_at` | |
@@ -338,9 +338,10 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 **The focus**
 
 - `coach analyze` picks a focus when there is none, or when the current one has had `FOCUS_GAMES` (10) analysed games since it was picked. `coach report` only reads it.
-- **The first focus is `keep_time`** (owner's default, D23), as long as at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data.
+- **The first focus is `keep_time`** (assumed default, question 29; D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
 - **After that, by evidence,** over the last `WINDOW_GAMES` (20) analysed games. A habit is eligible with slips in at least `HABIT_MIN_SLIP_GAMES` (3) games. Its score is `slip games × (share not won with a slip − share not won without one)`, over the games it applies to; a share over no games is 0. The highest score above 0 wins; ties go to list order. The same habit can be picked again, and the report says so.
-- **Too little evidence** (fewer than 5 analysed games, or nothing eligible): the focus is `look_at_reply`, with the reason "too few games to tell".
+- **Fewer than 5 analysed games:** the focus is `look_at_reply`, reason `too_few_games`. It ends as soon as 5 games are analysed, without waiting for 10, and the first-focus rule above then applies.
+- **5 games or more, but nothing eligible:** the focus is `look_at_reply`, reason `nothing_stands_out`. It lasts 10 games like any other focus.
 - The score only ranks habits. Slips and losses go together, but the numbers don't prove one caused the other, so the report never says a habit "cost" a number of games.
 
 **Words.** Fixed sentences per habit, no LLM:
@@ -355,7 +356,7 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 
 **What each report shows**
 
-- **`coach report`:** the focus, its rule, why (counts of games only), how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least 5 games, only if that is at most 1 game in 10; left out if none).
+- **`coach report`:** the focus, its rule, why (counts of games only), how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; left out if none).
 - **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed, else the rule of the first other habit in list order with a slip, else "keep doing this". Slips are placed by move number ("at moves 8 and 10"), never by move codes.
 - **`coach report --last --board`:** the M1 report and board page.
 - **`coach report --details`:** games with a slip and games that apply, per habit; the clock measures of section 6.4; and the opening notes below.
@@ -364,8 +365,8 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 
 | Opening | Recognised when | Mistake counted (first 15 moves, cost at least `HABIT_COST_MIN`) | Tip |
 |---|---|---|---|
-| Italian, as White | 1.e4 e5, and Nf3 and Bc4 within the owner's first 5 moves | The bishop on c4 moves again without capturing | "Your bishop is already well placed on c4. Leave it there and castle." |
-| Pirc, as Black | 1.e4 d6 | ...Bg4 before both ...Bg7 and castling | "Put your bishop on g7 and castle before you play Bg4." |
+| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing | "Your bishop is already well placed on c4. Leave it there and castle." |
+| Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before both ...Bg7 and castling | "Put your bishop on g7 and castle before you play Bg4." |
 
 Opening notes are never the focus: they are details of `develop_first`. They hold no opening theory (named lines or move orders to memorise).
 
@@ -660,7 +661,7 @@ Every task and PR carries exactly one of `risk:low`, `risk:medium` or `risk:high
 | medium | Changes to existing (not newly added) non-test files under `src/`; anything under `src/analysis/`, `src/engine/`, `src/patterns/` or drill item building and grading; any PR over 400 non-test lines |
 | low | Everything else inside owned paths |
 
-**Which evals a medium PR needs:** changes under `src/analysis/`, `src/engine/` or `src/patterns/` → habit eval (10.1); drill item building or grading → drill grading eval (10.3); `src/coach/` prompts or templates → explanation eval (10.4). The explanation eval costs money, so the orchestrator runs it at most once per PR. **Before the habit eval exists (until M2-04 merges):** `src/engine/` and `src/analysis/` PRs instead show the determinism test (10.1) and, from M1-06 on, the match against the owner-confirmed blunder list of the fixture games (M1-08). Other `risk:medium` PRs outside those paths need the Reviewer's sign-off only.
+**Which evals a medium PR needs:** changes under `src/analysis/`, `src/engine/` or `src/patterns/` → habit eval (10.1); drill item building or grading → drill grading eval (10.3); `src/coach/` prompts or templates → explanation eval (10.4). The explanation eval costs money, so the orchestrator runs it at most once per PR. **Before the habit eval exists (until M2-04 merges):** `src/engine/`, `src/analysis/` and `src/patterns/` PRs instead show the determinism test (10.1) and, from M1-06 on, the match against the owner-confirmed blunder list of the fixture games (M1-08). Other `risk:medium` PRs outside those paths need the Reviewer's sign-off only.
 
 ### 8.8 Merge enforcement and CI
 
@@ -913,7 +914,7 @@ Assumptions per explanation: about 1,000 input tokens (system prompt, examples a
 
 ### 11.3 Building it (agent cost)
 
-This depends on the plan (a Claude subscription vs API billing) and on the models chosen, so it is **measured rather than estimated**: section 10.6 logs it per task. Expect the engine and classification tasks (M1-04 to M2-03) to be the most expensive, because of SEE and motif edge cases.
+This depends on the plan (a Claude subscription vs API billing) and on the models chosen, so it is **measured rather than estimated**: section 10.6 logs it per task. Expect the engine and classification tasks (M1-04 to M2-03) to be the most expensive, because of SEE and habit edge cases.
 
 ---
 
@@ -958,8 +959,8 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D20 | Rule 2 (allowed mate) does not fire when the opponent already had a forced mate of any length before the move (M1-08) | Only a mate in at most 3 before the move blocks rule 2 | A move from an already lost position (0% to 0%) teaches nothing; the owner chose this reading |
 | D21 | Blunders are shown on a board in a static HTML page that the CLI writes and opens in the browser (S15, M1-13) | A Unicode board in the terminal only; a local web server; a web app or PWA now | The owner needs to see the board, and a Unicode board in the terminal isn't enough. A static file needs no server, port or new dependency, works offline and can't leak data. The board and page code carry over to the PWA of section 14 |
 | D22 | **Habits, not board patterns** (v1.3): five habits checked over all moves and clocks, one focus for 10 games; the classifier, motif detectors and golden-set labelling are paused | Keep the pattern plan; keep it and add habits; only simplify the wording | Owner's decision, 2026-12-22: the M1 reports showed positions, not themes to take into the next game. Checked on the owner's games: a pattern label names what was lost, not what to do differently, and the old clock theme could not fire, although running out of time is the owner's most common way to lose |
-| D23 | The first focus is the clock (`keep_time`) | Let the evidence rule pick the first focus | Running out of time is how the owner loses most often, over all stored games, and far more often than is usual at this level. On the last 20 games alone the rule would pick `look_at_reply`. The figures are from the owner's account, so they are in the project's private report, not here (section 4) |
-| D24 | Habits chosen from published advice and data for players below 1000, then kept only if the owner's games show them | Advice alone; the owner's games alone | Owner's request, 2026-12-22. Sources and the habits left out are in `docs/tasks/M2-plan.md` |
+| D23 | The first focus is the clock (`keep_time`). **Assumed default, not yet the owner's answer** (question 29) | Let the evidence rule pick the first focus | Running out of time is how the owner loses most often, over all stored games, and far more often than is usual at this level. On the last 20 games alone the rule would pick `look_at_reply`. The figures are from the owner's account, so they are in the project's private report, not here (section 4) |
+| D24 | Habits chosen from published advice and data for players below 1000, then kept only if the owner's games show them | Advice alone; the owner's games alone | Owner's request, 2026-12-22: "do a generic analysis and search for the most beginner mistakes people at my level (below 1000) makes", including the Italian and the Pirc. Keeping only what the owner's games show is the Planner's choice. Sources and the habits left out are in `docs/tasks/M2-plan.md` |
 
 ---
 
@@ -998,9 +999,9 @@ Each question has an **assumed default**, used if the owner does not answer befo
 18. **Truncated PVs (from the M1-13 preview):** the UCI client keeps the last scored `info` line, bound or not (M1-04). When that line is a `lowerbound` or `upperbound`, its PV is often only two plies. In the fixture recording of the position after 28. Rd1 in the missed-rook-skewer game, the last line's PV is `Ba4+ Kc3`, so the stored refutation stops before `Bxd1`, the move that wins the rook. That affects the report (M1-07, M1-13) and `piece_lost` and `material_lost` (M1-06). Decided: the score still comes from the last line; the PV comes from the last line **without** a bound for that MultiPV index, but only when that PV starts with the same move and is longer (otherwise the bound PV is kept, since the engine changed its mind). Fixed in `src/engine/uci.ts` by M1-12 (PR 26).
 
 19. **Games the 20-game window skips (from M1-14).** `coach analyze` looks only at the owner's `ANALYZE_RECENT_GAMES` (20) most recent games. The window counts games already analysed, so analysis never reaches further back on its own: once those 20 are done, a run analyses only games played since. If more than 20 games are played between two runs, the oldest of the new ones are skipped unless `--recent <n>` or `--all` is used. S13 `coach today` (M5-01) runs "analyze (new games only)": should it analyse every game since the last run, keep the window, or keep it and say how many games it skipped? **No default yet: the owner decides at the M5 plan. Still open on 2026-12-22.** Until then, `coach analyze --recent <n>` covers a busy week. Since M1-19, `coach analyze` downloads new games first, so the window counts them too.
-20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Accepted by the owner on 2026-12-22:** decided with question 9 when contracts open for M2. **v1.3:** left as it is, with question 9: habit checks read line 1 only.
+20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Accepted by the owner on 2026-12-22:** decided with question 9 when contracts open for M2. **v1.3, assumed default (question 29):** left as it is. On a fresh database, a position that comes up in two games can still get a slightly different line 1 depending on engine timing, so a habit result in one of those games could differ. Stored games don't change.
 21. **Games in flight (from M1-05, question B).** As many games are analysed at once as there are engine processes; the spec says only that positions are queued across games. Built this way, and the Reviewer agreed. Default: keep it. **Accepted by the owner on 2026-12-22.**
-22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Accepted by the owner on 2026-12-22.**
+22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Accepted by the owner on 2026-12-22.** **v1.3, assumed default (question 29):** still no re-analysis.
 23. **Timings with Stockfish 19 (from M1-05, question D).** M1-05 measured with Stockfish 16. Answered: M1-16 measured with Stockfish 19 (section 11.1).
 24. **Implementation choices in M1-06 (PR 28).** Built as listed; each stays unless the owner says otherwise. **All accepted by the owner on 2026-12-22:**
     - The phase of a capture move is measured on the position before the move, the one the owner decided in.
@@ -1032,6 +1033,11 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - "Winning" means a win chance of 80% or more.
     - Castling early isn't checked on its own: it made no difference to the owner's results. It is part of "bring your pieces out".
     - Opening notes cover the Italian as White and the Pirc as Black, one tip each, as details and not as the focus.
+    - "Going well" names a habit only if it applies to at least 5 games and slipped in at most 1 in 10 of them.
+    - If chess.com asks for a wait longer than 10 minutes, the command stops and says so (`CHESSCOM_RETRY_AFTER_MAX_MS`, question 12).
+    - Question 20 closes with no change: the engine cache key stays as it is, with the small effect described there.
+    - Question 22 closes with no change: a new Stockfish version doesn't re-analyse games already done.
+    - Milestones 3 (drill) and 4 (explanations, except stats) stay on hold until stop point B.
     - `coach analyze` stops listing moves; `--verbose` prints the list.
     - `coach report --last` stops opening the browser; `--last --board` does.
 
@@ -1041,7 +1047,8 @@ Each question has an **assumed default**, used if the owner does not answer befo
 
 **v1.3** (M2 plan)
 
-- **Habits replace patterns** (sections 1, 2, 5, 6.5, 9, 10; D22 to D24): five habits checked over every move and clock time, one focus for 10 games, and reports without move codes. The classifier (6.3), the drill (6.6, 6.8, M3) and explanations (M4) are on hold. Golden sets are replaced by one example review. Owner's decision on 2026-12-22.
+- **Habits replace patterns** (sections 1, 2, 5, 6.5, 9, 10; D22 to D24): five habits checked over every move and clock time, one focus for 10 games, and reports without move codes. The classifier (6.3) is paused and golden sets are replaced by one example review. Owner's decision on 2026-12-22, for Milestone 2.
+- **Milestones 3 and 4 on hold** (sections 6.6, 6.8, 9) until stop point B: an assumed default (question 29), because both were written for the pattern themes.
 - **Opening principles are in scope** (section 2.2); opening theory stays out.
 - **New table** `focuses` (section 5). **Open question 29** lists the defaults.
 

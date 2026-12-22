@@ -39,7 +39,7 @@ interface GameHabits {
 
 interface HabitSummary { habit: Habit; games: number; slipGames: number; score: number; eligible: boolean }
 
-type FocusReason = "first" | "evidence" | "too_few_games";
+type FocusReason = "first" | "evidence" | "too_few_games" | "nothing_stands_out";
 
 interface Focus {
   id: number; habit: Habit; reason: FocusReason;
@@ -50,8 +50,8 @@ interface Focus {
 
 ## Acceptance criteria
 
-- **AC1 Types.** Given `src/core/habits.ts`, then it exports `Habit` (the five of spec 6.5, in list order as `HABITS`), `HabitResult`, `GameHabits`, `HabitSummary`, `FocusReason` and `Focus` as in the interface below, exported from `src/core/index.ts`.
-- **AC2 Constants.** Given `src/core/constants.ts`, then it has `CLOCK_GOAL_MOVE` 20, `CLOCK_GOAL_SHARE` 0.5, `WINNING_MIN` 80, `DEVELOP_MAX_MOVE` 15, `HABIT_COST_MIN` 5, `FOCUS_GAMES` 10, `HABIT_MIN_SLIP_GAMES` 3 and `OPENING_TIP_MIN_GAMES` 2, each with its spec reference. `WINDOW_GAMES` and `MIN_ANALYSED_GAMES` are reused.
+- **AC1 Types.** Given `src/core/habits.ts`, then it exports `Habit` (the five of spec 6.5, in list order as `HABITS`), `HabitSlip`, `HabitResult`, `GameHabits`, `HabitSummary`, `FocusReason` and `Focus` as in the interface above, exported from `src/core/index.ts`.
+- **AC2 Constants.** Given `src/core/constants.ts`, then it has `CLOCK_GOAL_MOVE` 20, `CLOCK_GOAL_SHARE` 0.5, `WINNING_MIN` 80, `DEVELOP_MAX_MOVE` 15, `HABIT_COST_MIN` 5, `FOCUS_GAMES` 10, `HABIT_MIN_SLIP_GAMES` 3, `OPENING_TIP_MIN_GAMES` 2, `GOING_WELL_MIN_GAMES` 5 and `GOING_WELL_MAX_SHARE` 0.1, each with its spec reference. `WINDOW_GAMES` and `MIN_ANALYSED_GAMES` are reused.
 - **AC3 Table.** Given a database at migration 001 with data, when migrations run, then `focuses` exists as in spec 5, every other table and row is unchanged, and running them again changes nothing.
 - **AC4 Question 10.** `MONTH_END_MARGIN_MS` is in `src/core/constants.ts` with its present value.
 - **AC5 Question 12.** `CHESSCOM_RETRY_AFTER_MAX_MS` (10 minutes) is in the constants, and the two error texts in question 12 are in `src/core/errors.ts`.
