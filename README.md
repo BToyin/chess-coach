@@ -1,35 +1,37 @@
 # Chess Coach
 
-A personal chess coaching agent with one job: **help me stop blundering.**
+A personal chess coaching agent with one job: **help me build better habits, so I stop blundering.**
 
-My chess.com rapid rating is about 836. At this level many games are decided by hanging a piece or missing a simple threat, so the coach focuses on that before openings or strategy. Clock management is a big issue for me too: some of my recent losses were tactical misses under time pressure, such as a missed skewer on my rook.
+My chess.com rapid rating is below 1000. At this level games are decided by simple habits: keeping time for the end, looking at what the opponent can do, and bringing pieces out before pushing pawns. So the coach looks for the habits that show up across my games and gives me one to work on at a time.
 
-> **Status:** Milestone 1 is in progress: it builds `coach init`, `sync`, `analyze` and `report --last`, the first commands that work. Milestone 0 (project setup, shared types, database schema, test games, agent rules and merge gates) is done. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is planned. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
 1. **Fetch** my finished games from chess.com through its public API.
 2. **Analyse** every move I made in my recent games (the last 20 by default) with a chess engine (Stockfish).
 3. **Detect blunders**: moves that sharply reduce my chance of winning or drawing.
-4. **Find patterns** across games, not just single mistakes.
-5. **Set a daily drill**: a short set of positions aimed at my most frequent pattern.
-6. **Explain** each blunder in plain English: what went wrong and the habit that would have prevented it.
+4. **Check my habits** over every move and clock time, across games, not just single mistakes.
+5. **Give me one focus** for my next 10 games: one plain rule, and why.
+6. **Tell me after each game** whether I kept to it.
 
-If there are no games yet, or too few to show a pattern, it says so and gives a general board-safety drill.
+If there are too few games to tell, it says so and starts with a general rule: look at their checks and captures before you move.
 
-## Blunder patterns to look for
+Steps 4 to 6 are Milestone 2, which isn't built yet. Until then, `coach report --last` shows the three worst blunders of my last game.
 
-| Pattern | Example |
+## Habits it checks
+
+| Habit | What it looks for |
 |---|---|
-| Hanging piece | I move a piece to a square where it can be taken for free |
-| Missed threat | My opponent attacks something and I don't respond |
-| Missed tactic against me | I allow a fork, pin or skewer |
-| Missed free material | My opponent hangs a piece and I don't take it |
-| Missed mate | I miss a mate, or allow one |
+| Keep time for the end | My clock runs down to almost nothing |
+| Look at their checks and captures | I blunder, and their best answer is a check or a capture |
+| Stay careful when I'm winning | I blunder from a clearly winning position |
+| Bring my pieces out first | An early pawn move, or moving the same piece twice, costs me something while a knight or bishop is still at home |
+| Slow down on quick moves | I blunder on a move I spent under 3 seconds on |
 
-Each blunder is also tagged with the game phase, the piece involved, the time left on my clock and whether I moved fast, to show *when* I blunder. If my blunders cluster in time trouble or on rushed moves, time management becomes the theme instead of a board pattern.
+## The daily drill (on hold)
 
-## The daily drill
+I decide whether to build this after using the habit report for about 10 games. The first idea was:
 
 - About 5 positions, 5 to 10 minutes.
 - Taken mainly from my own games: "you were here, find a safe move".
@@ -39,7 +41,7 @@ Each blunder is also tagged with the game phase, the piece involved, the time le
 
 ## How I'll use it
 
-It is a command-line tool on my own computer. Once a day I run `coach today`: it fetches my new games, analyses them and starts the drill. `coach report` and `coach stats` show my worst blunders, my patterns and my progress.
+It is a command-line tool on my own computer. Once a day I run `coach today`: it fetches my new games, analyses them and shows my focus. `coach report` and `coach stats` show my habits and my progress.
 
 ## How I'll know it works
 
@@ -51,7 +53,7 @@ It is a command-line tool on my own computer. Once a day I run `coach today`: it
 ## Out of scope (for now)
 
 - Any help during a live game. The coach only reads finished games.
-- Opening repertoire and endgame theory.
+- Opening repertoire and endgame theory. Opening principles, such as developing pieces and castling, are in.
 - Playing against me.
 - A mobile version. This is planned for the next version, and the first version is structured so it can be added without a rewrite.
 
