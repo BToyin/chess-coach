@@ -1,11 +1,11 @@
 # Milestone 2 plan: one habit at a time
 
-> **Status:** waiting for the owner's approval (Gate 1, spec 8.3). The owner chose on 2026-12-22 to replace the pattern plan with habits.
+> **Status:** waiting for the owner's approval (Gate 1, spec 8.3). The owner chose on 2026-12-22 to replace the pattern plan with habits, and on 2026-12-23 to add five changes from their own outline (spec D25).
 > **Spec:** `docs/SPEC.md` v1.3, sections 5, 6.5, 9 (M2) and 10.1.
 
 ## Goal
 
-Stop point B (spec 2.3): `coach report` names one habit to work on and gives one plain rule for the next game. `coach report --last` says whether the last game kept to it. The owner uses both for about 10 games, then decides whether to build a drill.
+Stop point B (spec 2.3): `coach report` names one habit to work on and gives one plain rule for the next game. `coach report --last` says whether the last game kept to it. The owner uses both for about 10 games, then takes one test: name the focus and its rule without looking back. If they can't, the report is made simpler first. If they can, they decide whether to build a drill.
 
 ## Acceptance criteria for this plan
 
@@ -53,7 +53,7 @@ These are blog posts and two statistics sites, not controlled studies, and the s
 
 ## What changed from the old M2
 
-Dropped: motif detectors, the classifier, `coach report --patterns`, golden sets A and B (about four owner sessions). Kept: SEE, the 20-game window, the clock report. New: habits, the focus, the example review, opening notes.
+Dropped: motif detectors, the classifier, `coach report --patterns`, golden sets A and B (about four owner sessions). Kept: SEE, the 20-game window, the clock report. New: habits, the focus, better or worse than before, one example of the focus on a board, the example review, opening notes.
 
 ## Owner time
 

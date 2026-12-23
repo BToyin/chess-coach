@@ -15,7 +15,7 @@ My chess.com rapid rating is below 1000. At this level games are decided by simp
 5. **Give me one focus** for my next 10 games: one plain rule, and why.
 6. **Tell me after each game** whether I kept to it.
 
-If there are too few games to tell, it says so and starts with a general rule: look at their checks and captures before you move.
+If there are too few games to tell, or nothing stands out, it says so and uses a general rule: look at their checks and captures before you move.
 
 Steps 4 to 6 are Milestone 2, which isn't built yet. Until then, `coach report --last` shows the three worst blunders of my last game.
 

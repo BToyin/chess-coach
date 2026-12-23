@@ -22,17 +22,18 @@ After a game, the coach first says whether the owner kept to the focus, then giv
 - **AC4 Boards on request.** Given `--last` without `--board`, then no page is written and no browser opens; the last line names `coach report --last --board`. Given `--last --board`, then the output and page are what `--last` gave in M1, and `--no-open` still writes the page without opening it.
 - **AC5 Analyze ends with the focus.** Given `coach analyze` finishes, then it prints how many games it analysed, then the focus and its rule, and no list of moves. `--verbose` prints the M1 list.
 - **AC6 No focus or not analysed.** Then both commands say what to run next.
-- **AC7 Earlier tests.** Given a Tester-written test of M1-06 or M1-17 that this changes, then a Tester updates it in its own commit (spec 8.3); the numbers it checks don't change.
+- **AC7 One example of the focus.** Given a focus with slips in the last 20 analysed games, when `coach report --board` runs, then the board page shows only the slip that cost most, under the habit's name and rule, with no engine run; `--no-open` works as with `--last`. Given `keep_time`, or no slip, then it says there is no example and writes no page.
+- **AC8 Earlier tests.** Given a Tester-written test of M1-06 or M1-17 that this changes, then a Tester updates it in its own commit (spec 8.3); the numbers it checks don't change.
 
 ## Evidence expected
 
-- Transcripts of `coach report --last`, `coach report --last --board --no-open` and `coach analyze` on the fixture games.
+- Transcripts of `coach report --board --no-open`, `coach report --last`, `coach report --last --board --no-open` and `coach analyze` on the fixture games.
 - Regenerated M1 transcripts, each changed line explained.
 - Named tests per AC.
 
 ## Out of scope
 
-- Changing the board page itself.
+- Changing the board page, beyond showing one example with the habit's name and rule above it.
 
 ## Rollback
 

@@ -14,15 +14,18 @@
 
 | KPI | Definition | Target (hypothesis) |
 |---|---|---|
+| **Focus slips (the headline)** | Games with a slip in the current focus, out of the last 20 analysed games, next to the 20 before (section 6.5) | Down |
+| Focus kept | Share of games in which the owner met the current focus's goal (section 6.5) | Rising over the 10 games of a focus |
 | Blunder rate | Blunders per game over the last 20 analysed games | Down 25% from the baseline after 8 weeks of drilling |
 | Time-trouble blunder share | Share of blunders (in games with clock data) made in `time_trouble` (section 6.4), last 20 games | Down from the baseline |
 | Time-trouble games | Share of the last 20 games in which the user's clock reached `time_trouble` | Down from the baseline |
 | Fast-move blunder rate | Blunders per 100 fast moves, next to blunders per 100 other moves | Gap narrowing |
 | New-item accuracy | Share of drill items answered correctly the **first time they are ever shown** | Tracked, to see whether the drill transfers to unseen positions |
 | Repeat-drill accuracy | Share of **repeated** items (the user's own positions coming back) answered correctly on the first try that session | At least 80% |
-| Focus kept | Share of games in which the owner met the current focus's goal (section 6.5) | Rising over the 10 games of a focus |
 | Habit slips | For each habit, games with a slip out of the last 20 (section 6.5) | Down from the baseline |
 | Rating | chess.com rating per time class | Tracked only, because it is noisy |
+
+Focus slips come first because they measure what the owner is practising; the blunder rate comes second (D25).
 
 The **baseline** is the blunder rate and the three clock measures over the 20 most recent games at the time of the first full backfill. It is stored, so later progress is always measured against it.
 
@@ -40,7 +43,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S4 | Blunder detection on **the user's moves only** | Win-percentage drop model (section 6.2) |
 | S5 | **Habit checks:** every one of the owner's moves and clock times in a game is checked against five habits | Deterministic rules (section 6.5). The five board patterns of section 6.3 are **paused** (D22) |
 | S6 | Context tags: game phase, piece moved, piece lost, clock left, time spent on the move | From PGN `[%clk]` comments |
-| S7 | `coach report`: the current focus, its rule and why, over the last 20 games; `--details` adds every habit and the clock report; `--last` says whether the last game kept to the focus; `--last --board` shows that game's three worst blunders on a board | No move codes, engine lines or win percentages outside `--board` (section 6.5) |
+| S7 | `coach report`: the current focus, its rule and why, over the last 20 games; whether it is better or worse than in the 20 games before; `--details` adds every habit and the clock report; `--board` shows one example of the focus on a board; `--last` says whether the last game kept to the focus; `--last --board` shows that game's three worst blunders on a board | No move codes, engine lines or win percentages outside `--board` (section 6.5) |
 | S8 | **Focus selection:** one habit at a time, kept for 10 games | Section 6.5. Falls back to "look at their checks and captures" when there is too little evidence |
 | S9 | `coach drill`: about 5 positions, own games first, spaced repetition for misses, plus a one-line reminder | Interactive CLI, Unicode board |
 | S10 | Puzzle bank: import a filtered subset of the Lichess puzzle database (CC0) | A free public download of positions, not a game source: the owner's games come only from chess.com. Fills drills when there are too few of the user's own positions, and serves the no-games fallback. **Cuttable** (section 2.3) |
@@ -48,7 +51,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S12 | `coach stats`: KPIs from section 1, with ASCII sparklines | Sparklines **cuttable** (section 2.3) |
 | S13 | `coach today`: runs analyze (new games only; it downloads them first, M1-19) and drill in one command | The daily habit command. It doesn't call sync separately, because analyze already downloads |
 | S14 | Feedback capture: thumbs up/down on each explanation and drill item | Shows whether the LLM layer earns its cost. **Cuttable** (section 2.3) |
-| S15 | **Blunders on a board:** `coach report --last --board` (from M2-06; plain `--last` before that) writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move. The page names the game by when it ended, the only date on it (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app |
+| S15 | **Blunders on a board:** `coach report --last --board` (from M2-06; plain `--last` before that) writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move. The page names the game by when it ended, the only date on it (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app. From M2-06, `coach report --board` uses the same page for one example of the current focus (section 6.5) |
 
 ### 2.2 Out of scope for the MVP
 
@@ -71,7 +74,7 @@ The owner builds this with about one 25-minute session a day (approving plans an
 | Stop point | After | What works | Then |
 |---|---|---|---|
 | **A** | M1 | `coach report --last` on the owner's real account, end to end | The owner uses it daily for a week, then decides whether to continue |
-| **B** | M2 | The habit report: one focus, its rule, and whether each game kept to it | After about 10 games with it, the owner decides whether to build a drill (M3), and of what kind |
+| **B** | M2 | The habit report: one focus, its rule, and whether each game kept to it | After about 10 games with it, the owner takes one test: name the focus and its rule without looking back at the report. If they can't, the report is made simpler before anything else is built. If they can, they decide whether to build a drill (M3), and of what kind |
 
 **Cuttable without breaking the product:**
 
@@ -221,7 +224,7 @@ Column lists are normative; the Planner writes the migration in M0. Types are SQ
 | `eval_cache` | (`fen_key`, `engine_config_id`) PK, `cp`, `mate`, `best_uci`, `pv_uci`, `depth`, `nodes` | `fen_key` is defined below the table. Score is from the side to move |
 | `move_evals` | (`game_id`, `ply`) PK, `win_before`, `win_after`, `drop`, `best_uci`, `best_san`, `pass` | Mover's perspective; user's moves only |
 | `blunders` | `id` PK, `game_id`, `ply`, `drop`, `pattern`, `sub_pattern`, `secondary_patterns` (JSON), `phase`, `piece_moved`, `piece_lost`, `material_lost`, `clock_ms`, `time_spent_ms`, `time_bucket` (`time_trouble`, `low`, `comfortable` or `unknown`), `fast_move` (null when unknown), `facts` (JSON), `classifier_version` | One row per confirmed blunder |
-| `focuses` (M2-00) | `id` PK, `habit`, `reason` (`first`, `evidence`, `too_few_games` or `nothing_stands_out`), `after_game_id`, `after_end_time`, `slip_games`, `window_games`, `created_at` | One row per focus. The current focus is the newest row. Its games are the analysed games that ended after `after_end_time`. Habit results themselves are not stored: they are worked out from `plies`, `move_evals` and `blunders`, so changing a rule needs no migration |
+| `focuses` (M2-00) | `id` PK, `habit`, `reason` (`first`, `evidence`, `too_few_games` or `nothing_stands_out`), `after_game_id`, `after_end_time`, `slip_games`, `slip_not_won`, `window_games`, `created_at` | One row per focus. The current focus is the newest row. Its games are the analysed games that ended after `after_end_time`. Habit results themselves are not stored: they are worked out from `plies`, `move_evals` and `blunders`, so changing a rule needs no migration |
 | `explanations` | `id` PK, `blunder_id`, `facts_hash`, `prompt_version`, `source` (`llm` or `template`), `model`, `text`, `created_at`, `feedback` (−1, 0, 1) | Cached; never regenerated for the same `facts_hash` and `prompt_version` |
 | `puzzles` | `id` PK, `fen`, `moves`, `rating`, `themes`, `popularity`, `nb_plays` | Filtered Lichess subset |
 | `drill_items` | `id` PK, `source` (`own` or `puzzle`), `blunder_id` or `puzzle_id`, `fen`, `theme`, `prompt_kind` (`safe_move`, `punish`, `mate`), `acceptable_uci` (JSON), `candidates_evaluated` (JSON), `best_uci`, `refutation` (JSON), `validation` (JSON: checks passed, for puzzle items), `created_at` | |
@@ -339,27 +342,49 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 
 - `coach analyze` picks a focus when there is none, or when the current one has had `FOCUS_GAMES` (10) analysed games since it was picked. `coach report` only reads it.
 - **The first focus is `keep_time`** (assumed default, question 29; D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
-- **After that, by evidence,** over the last `WINDOW_GAMES` (20) analysed games. A habit is eligible with slips in at least `HABIT_MIN_SLIP_GAMES` (3) games. Its score is `slip games × (share not won with a slip − share not won without one)`, over the games it applies to; a share over no games is 0. The highest score above 0 wins; ties go to list order. The same habit can be picked again, and the report says so.
+- **After that, by evidence,** over the last `WINDOW_GAMES` (20) analysed games. A habit is eligible with slips in at least `HABIT_MIN_SLIP_GAMES` (3) games. Habits are ranked by one count: **games with a slip that the owner didn't win** (a draw counts as not won). The highest count above 0 wins; ties go to the habit with more slip games, then to list order. The report shows both counts, so the owner can see why a habit was picked. The same habit can be picked again, and the report says so.
 - **Fewer than 5 analysed games:** the focus is `look_at_reply`, reason `too_few_games`. It ends as soon as 5 games are analysed, without waiting for 10, and the first-focus rule above then applies.
 - **5 games or more, but nothing eligible:** the focus is `look_at_reply`, reason `nothing_stands_out`. It lasts 10 games like any other focus.
-- The score only ranks habits. Slips and losses go together, but the numbers don't prove one caused the other, so the report never says a habit "cost" a number of games.
+- The count only ranks habits. Slips and losses go together, but the numbers don't prove one caused the other, so the report never says a habit "cost" a number of games.
 
 **Words.** Fixed sentences per habit, no LLM:
 
 | Habit | Name | Rule for the next game |
 |---|---|---|
 | `keep_time` | Keep time for the end. | Have {goal} left at move 20. |
-| `look_at_reply` | Look at their checks and captures. | Before you move, look at every check and capture they would have. |
+| `look_at_reply` | Look at their checks and captures. | Before you move, look at every check and capture they would have, even from across the board. |
 | `careful_when_winning` | Stay careful when you're winning. | When you're ahead, make the safe move, not the clever one. |
 | `develop_first` | Bring your pieces out first. | Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. |
 | `slow_down` | Slow down on quick moves. | Count to three before every move. |
 
+**Why sentences.** For `first` and `evidence`, the two counts over the last `WINDOW_GAMES` analysed games: "Why: {what happened} in {slip games} of your last {n} games, and you didn't win {not won} of them." The part after the comma is left out when {not won} is 0.
+
+| Habit | What happened |
+|---|---|
+| `keep_time` | you ran very low on time |
+| `look_at_reply` | you missed a check or a capture |
+| `careful_when_winning` | you blundered in a winning position |
+| `develop_first` | an early move cost you while a knight or bishop was still at home |
+| `slow_down` | you blundered on a quick move |
+
+The other two reasons have fixed sentences:
+
+| Reason | Sentence |
+|---|---|
+| `too_few_games` | Why: there are too few games to tell yet, and this is the best place to start. |
+| `nothing_stands_out` | Why: nothing stands out in your last {n} games, and this habit helps in every game. |
+
+**Better or worse.** The focus's slip games in the last `WINDOW_GAMES` analysed games are compared with the `WINDOW_GAMES` before them, and the report shows the older count. It says "better" or "worse" only when the two differ by at least `TREND_MIN_CHANGE` (5) games, else "about the same", because smaller changes are often luck. With fewer than 40 analysed games, or when the habit applied to no game in one of the two groups, `coach report` leaves the line out and `--details` says why.
+
+**One example** (`coach report --board`). The slip of the focus habit that cost most in the last `WINDOW_GAMES` analysed games (ties: the newest), on the board page of S15, under the habit's name and rule. It uses the stored engine lines and never runs the engine. `keep_time` has no position, so the command says so and writes no page; the same when the focus has no slip.
+
 **What each report shows**
 
-- **`coach report`:** the focus, its rule, why (counts of games only), how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; left out if none).
+- **`coach report`:** the focus, its rule, why, better or worse than before, how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; left out if none).
 - **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed, else the rule of the first other habit in list order with a slip, else "keep doing this". Slips are placed by move number ("at moves 8 and 10"), never by move codes.
+- **`coach report --board`:** one example of the focus, as above.
 - **`coach report --last --board`:** the M1 report and board page.
-- **`coach report --details`:** games with a slip and games that apply, per habit; the clock measures of section 6.4; and the opening notes below.
+- **`coach report --details`:** games with a slip, how many of those weren't won, and games that apply, per habit; the clock measures of section 6.4; and the opening notes below.
 
 **Opening notes** (M2-07). Two openings the owner plays are recognised, over the last `WINDOW_GAMES` analysed games. Each shows how many games, the results, and one tip, shown only if its mistake happened in at least `OPENING_TIP_MIN_GAMES` (2) of them.
 
@@ -760,8 +785,8 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 | M2-02 Habit checks | Implementer; **Tester: yes** | medium | The five habits of section 6.5 for one game: applies, slips, goal |
 | M2-03 Focus selection | Implementer; **Tester: yes** | medium | Section 6.5: first focus, 10 games, evidence rule, too little evidence; `coach analyze` picks and stores it |
 | M2-04 Example review + habit eval | Tester + owner | high | The owner judges whether each flagged example is fair advice; `pnpm eval:habits` (section 10.1) |
-| M2-05 `coach report` | Implementer | medium | The focus view and `--details` |
-| M2-06 `coach report --last` and `coach analyze` | Implementer | high (the owner reads the wording before approving) | Focus first, boards behind `--board`; `coach analyze` ends with the focus |
+| M2-05 `coach report` | Implementer | medium | The focus view, better or worse than before, and `--details` |
+| M2-06 `coach report --last` and `coach analyze` | Implementer | high (the owner reads the wording before approving) | Focus first, boards behind `--board`; one example of the focus with `coach report --board`; `coach analyze` ends with the focus |
 | M2-07 Opening notes | Implementer | medium | Italian and Pirc notes in `coach report --details` (section 6.5) |
 | M2-08 M1 leftovers | Implementer | medium | Uses the M2-00 constants and error texts of questions 10, 12 and 25 |
 | M2-AUDIT | Reviewer | low | Section 8.9 |
@@ -824,7 +849,7 @@ Replaces the golden sets and the classifier targets (v1.3, D22).
 
 ### 10.2 Focus selection
 
-Scenario tests over synthetic histories: no games, 4 games, first focus with and without clocks, a focus at 9 and at 10 games, a clear winner, a tie, the same habit picked again, nothing eligible, and a habit with slips only in won games. These are ordinary acceptance tests.
+Scenario tests over synthetic histories: no games, 4 games, first focus with and without clocks, a focus at 9 and at 10 games, a clear winner, a tie in games not won, a tie in both counts, the same habit picked again, nothing eligible, and a habit with slips only in won games. These are ordinary acceptance tests.
 
 ### 10.3 Drill grading
 
@@ -959,8 +984,9 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D20 | Rule 2 (allowed mate) does not fire when the opponent already had a forced mate of any length before the move (M1-08) | Only a mate in at most 3 before the move blocks rule 2 | A move from an already lost position (0% to 0%) teaches nothing; the owner chose this reading |
 | D21 | Blunders are shown on a board in a static HTML page that the CLI writes and opens in the browser (S15, M1-13) | A Unicode board in the terminal only; a local web server; a web app or PWA now | The owner needs to see the board, and a Unicode board in the terminal isn't enough. A static file needs no server, port or new dependency, works offline and can't leak data. The board and page code carry over to the PWA of section 14 |
 | D22 | **Habits, not board patterns** (v1.3): five habits checked over all moves and clocks, one focus for 10 games; the classifier, motif detectors and golden-set labelling are paused | Keep the pattern plan; keep it and add habits; only simplify the wording | Owner's decision, 2026-12-22: the M1 reports showed positions, not themes to take into the next game. Checked on the owner's games: a pattern label names what was lost, not what to do differently, and the old clock theme could not fire, although running out of time is the owner's most common way to lose |
-| D23 | The first focus is the clock (`keep_time`). **Assumed default, not yet the owner's answer** (question 29) | Let the evidence rule pick the first focus | Running out of time is how the owner loses most often, over all stored games, and far more often than is usual at this level. On the last 20 games alone the rule would pick `look_at_reply`. The figures are from the owner's account, so they are in the project's private report, not here (section 4) |
+| D23 | The first focus is the clock (`keep_time`). **Assumed default, not yet the owner's answer** (question 29) | Let the evidence rule pick the first focus | Running out of time is how the owner loses most often, over all stored games, and far more often than is usual at this level. On the last 20 games alone, the first version of the evidence rule picked `look_at_reply`; the simpler count (D25) hasn't been tried on them. The figures are from the owner's account, so they are in the project's private report, not here (section 4) |
 | D24 | Habits chosen from published advice and data for players below 1000, then kept only if the owner's games show them | Advice alone; the owner's games alone | Owner's request, 2026-12-22: "do a generic analysis and search for the most beginner mistakes people at my level (below 1000) makes", including the Italian and the Pirc. Keeping only what the owner's games show is the Planner's choice. Sources and the habits left out are in `docs/tasks/M2-plan.md` |
+| D25 | **Five changes from the owner's outline of 2026-12-23:** rank habits by games with a slip that weren't won; compare with the 20 games before; one example of the focus on a board; focus slips as the headline number; the "name it without looking" test at stop point B. The opening notes stay | The whole outline: up to three themes at once; fork, pin, skewer and discovered attack as separate themes; counting undeveloped pieces, early queens and late castling whatever they cost | Owner's decision, 2026-12-23. In the 11 different fixture games, no single tactic came up 3 times across 2 games, and in 4 of the 5 cases the opponent's move was a check, which `look_at_reply` covers. The early-queen count would flag 6 of those games, 5 of them won |
 
 ---
 
@@ -1033,6 +1059,8 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - "Winning" means a win chance of 80% or more.
     - Castling early isn't checked on its own: it made no difference to the owner's results. It is part of "bring your pieces out".
     - Opening notes cover the Italian as White and the Pirc as Black, one tip each, as details and not as the focus.
+    - Better or worse than the 20 games before is said only when the count changes by 5 games or more, and the line needs 40 analysed games.
+    - `coach report --board` shows the focus slip that cost most. The clock has no example.
     - "Going well" names a habit only if it applies to at least 5 games and slipped in at most 1 in 10 of them.
     - If chess.com asks for a wait longer than 10 minutes, the command stops and says so (`CHESSCOM_RETRY_AFTER_MAX_MS`, question 12).
     - Question 20 closes with no change: the engine cache key stays as it is, with the small effect described there.
@@ -1048,6 +1076,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 **v1.3** (M2 plan)
 
 - **Habits replace patterns** (sections 1, 2, 5, 6.5, 9, 10; D22 to D24): five habits checked over every move and clock time, one focus for 10 games, and reports without move codes. The classifier (6.3) is paused and golden sets are replaced by one example review. Owner's decision on 2026-12-22, for Milestone 2.
+- **Five changes from the owner's outline** (sections 1, 2.1, 2.3, 5, 6.5, 10.2; D25), chosen on 2026-12-23: a simpler ranking, better or worse than before, one example of the focus, a new headline number and a test at stop point B. Section 6.5 also has the missing "why" sentences.
 - **Milestones 3 and 4 on hold** (sections 6.6, 6.8, 9) until stop point B: an assumed default (question 29), because both were written for the pattern themes.
 - **Opening principles are in scope** (section 2.2); opening theory stays out.
 - **New table** `focuses` (section 5). **Open question 29** lists the defaults.
