@@ -38,7 +38,7 @@ function run(home: string, command: string): { status: number | null; output: st
 export function fixturePage(): { html: string; output: string; status: number | null } {
   const home = makeFixtureHome();
   try {
-    const analyse = run(home, "coach analyze");
+    const analyse = run(home, "coach analyze --no-sync");
     if (analyse.status !== 0) throw new Error(`coach analyze failed:\n${analyse.output}`);
     const report = run(home, "coach report --last --no-open");
     const page = join(home, ".chess-coach", "reports", "last-game.html");

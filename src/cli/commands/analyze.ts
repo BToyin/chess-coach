@@ -1,5 +1,6 @@
 /**
- * `coach analyze` (spec 2.1 S3, 6.1, 6.2, M1-05, M1-06, M1-14): evaluates the owner's most
+ * `coach analyze` (spec 2.1 S3, 6.1, 6.2, M1-05, M1-06, M1-14): first downloads new games from
+ * chess.com as `coach sync` does (M1-19, unless `--no-sync`), then evaluates the owner's most
  * recent games not analysed yet, newest first, with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
  * stores the owner's blunders. The work is done in `src/analysis/`; this file draws the
  * progress bar and prints the summary and the blunders found in each game, each game named
@@ -22,6 +23,9 @@ import {
   ALLOWED_MATE_MAX,
   ANALYZE_RECENT_GAMES,
   BLUNDER_DROP,
+  ChessComNotFoundError,
+  ChessComRateLimitedError,
+  ChessComUnavailableError,
   CoachError,
   ENGINE_POOL_MAX,
   MISSED_MATE_MAX,
@@ -32,6 +36,7 @@ import { EnginePool, poolSize } from "../../engine/index.ts";
 import { reportGameById } from "../../report/last.ts";
 import { gameLine } from "../../report/words.ts";
 import { installHint } from "../install-hint.ts";
+import { type DownloadSummary, downloadNewGames } from "./sync.ts";
 
 /** An engine the command can close; `EnginePool` fits. */
 export interface ClosableEvaluator extends Evaluator {
@@ -50,6 +55,11 @@ export interface AnalyzeDeps {
   timeZone?: string;
   /** The operating system, for the install hint; default `process.platform`. */
   platform?: NodeJS.Platform;
+  /**
+   * Downloads new games first, as `coach sync` does (M1-19). Left out, nothing is downloaded
+   * and no request is made; the CLI passes it unless `--no-sync` is given.
+   */
+  download?: () => Promise<DownloadSummary>;
 }
 
 /** Which games to analyse: the `recent` most recent (default `ANALYZE_RECENT_GAMES`), or all. */
@@ -72,6 +82,41 @@ export function nothingToAnalyse(scope: AnalyzeScope = {}): string {
 }
 
 export const NOTHING_TO_ANALYSE = nothingToAnalyse();
+
+/** The progress line while the download runs (M1-19 AC3). */
+export const CHECKING_LINE = "Checking chess.com for new games…";
+
+/** After a stop on an unknown username: how to analyse what is saved (M1-19 AC5). */
+export const NO_SYNC_HINT = 'To analyse the games already saved, run "coach analyze --no-sync".';
+
+/** The one line printed after the download worked (M1-19 AC2); never a game id. */
+export function checkedLine(summary: DownloadSummary): string {
+  const found = summary.newGames === 0 ? "no new games" : plural(summary.newGames, "new game");
+  const skipped =
+    summary.unreadable > 0 ? ` (${plural(summary.unreadable, "unreadable game")} skipped)` : "";
+  return `Checked chess.com: ${found}${skipped}.`;
+}
+
+/** The warning printed when the download failed but the analysis goes on (M1-19 AC4). */
+export function downloadWarning(error: CoachError): string {
+  return `Warning: ${error.message}; new games may be missing. Analysing the games already saved.`;
+}
+
+/** Runs the download; offline or rate-limited, warns and returns so the analysis goes on. */
+async function downloadFirst(deps: AnalyzeDeps, download: () => Promise<DownloadSummary>) {
+  deps.progress?.(CHECKING_LINE);
+  try {
+    const summary = await download();
+    deps.progress?.(null);
+    deps.out(checkedLine(summary));
+  } catch (error) {
+    deps.progress?.(null);
+    const carryOn =
+      error instanceof ChessComUnavailableError || error instanceof ChessComRateLimitedError;
+    if (!carryOn) throw error;
+    deps.err(downloadWarning(error));
+  }
+}
 
 const BAR_WIDTH = 20;
 
@@ -138,6 +183,7 @@ export async function runAnalyze(
   const recent = scopeRecent(scope);
   const config = loadConfig(configPath(deps.home));
   const thresholds = config.thresholds ?? {};
+  if (deps.download) await downloadFirst(deps, deps.download);
   const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
   try {
     if (gamesToAnalyse(db, recent).length === 0) {
@@ -187,6 +233,7 @@ export async function analyzeCommand(deps: AnalyzeDeps, scope: AnalyzeScope = {}
     deps.err(`Fix: ${error.fix}`);
     const hint = installHint(error, deps.platform);
     if (hint) deps.err(hint);
+    if (error instanceof ChessComNotFoundError) deps.err(NO_SYNC_HINT);
     return 1;
   }
 }
@@ -199,12 +246,44 @@ export function positiveInt(value: string): number {
   return n;
 }
 
+/** The options the `coach analyze` action reads; commander sets `sync` false for `--no-sync`. */
+export interface AnalyzeOptions {
+  recent?: number;
+  all?: boolean;
+  sync?: boolean;
+}
+
+/**
+ * The deps the CLI action passes to `analyzeCommand`: the terminal, and the real download
+ * (the global `fetch`) unless `--no-sync` was given (M1-19 AC8).
+ */
+export function commandDeps(options: AnalyzeOptions, home = homedir()): AnalyzeDeps {
+  const progress = process.stderr.isTTY
+    ? (line: string | null) => process.stderr.write(line === null ? "\r\x1b[K" : `\r${line}`)
+    : undefined;
+  return {
+    home,
+    out: (line) => process.stdout.write(`${line}\n`),
+    err: (line) => process.stderr.write(`${line}\n`),
+    ...(progress ? { progress } : {}),
+    ...(options.sync === false
+      ? {}
+      : { download: () => downloadNewGames({ home, fetch: globalThis.fetch }) }),
+  };
+}
+
 export function configure(command: Command): void {
   command
     .addHelpText(
       "after",
       `
-Evaluates your ${ANALYZE_RECENT_GAMES} most recent games that are not analysed yet, newest first, with
+First downloads your new games from chess.com, exactly as "coach sync" does, and prints one
+line: "Checked chess.com: 2 new games." If chess.com can't be reached, or keeps answering
+"too many requests", it prints a warning and analyses the games already saved. If chess.com
+doesn't know your username, it stops with the error and its fix. --no-sync skips the
+download and analyses only the games already saved.
+
+Then evaluates your ${ANALYZE_RECENT_GAMES} most recent games that are not analysed yet, newest first, with
 Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
 recent games instead, and --all at every game (use one or the other). It then stores, for
 each of your moves, your winning chances before and after it, how much they dropped, and the
@@ -238,21 +317,11 @@ ended (in your computer's time zone), its time control, your colour and the resu
         .conflicts("all"),
     )
     .addOption(new Option("--all", "analyse every game, oldest included").conflicts("recent"))
-    .action(async (opts: { recent?: number; all?: boolean }) => {
-      const progress = process.stderr.isTTY
-        ? (line: string | null) => process.stderr.write(line === null ? "\r\x1b[K" : `\r${line}`)
-        : undefined;
-      process.exitCode = await analyzeCommand(
-        {
-          home: homedir(),
-          out: (line) => process.stdout.write(`${line}\n`),
-          err: (line) => process.stderr.write(`${line}\n`),
-          ...(progress ? { progress } : {}),
-        },
-        {
-          ...(opts.recent === undefined ? {} : { recent: opts.recent }),
-          ...(opts.all ? { all: true } : {}),
-        },
-      );
+    .addOption(new Option("--no-sync", "don't download new games from chess.com first"))
+    .action(async (opts: AnalyzeOptions) => {
+      process.exitCode = await analyzeCommand(commandDeps(opts), {
+        ...(opts.recent === undefined ? {} : { recent: opts.recent }),
+        ...(opts.all ? { all: true } : {}),
+      });
     });
 }

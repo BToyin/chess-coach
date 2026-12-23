@@ -1,5 +1,5 @@
 $ coach sync --help
-# commit: ad00b14f5d2cb13d32873c2eb045fdd9cb438203
+# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
 # exit code: 0
 
 Usage: coach sync [options]
@@ -23,3 +23,5 @@ Each stored game's moves are then saved with their positions and clock times (an
 time you spent on each of your moves), ready for "coach analyze". This also covers games
 stored by an earlier run that have no moves saved yet. A game whose PGN can't be read is
 reported by its id and skipped; the rest are saved, and it is tried again next run.
+
+"coach analyze" runs this same download first, unless you give it --no-sync.

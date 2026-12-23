@@ -27,7 +27,11 @@ export const COMMANDS_DIR = fileURLToPath(new URL("./commands/", import.meta.url
 export const STUB_COMMANDS: readonly StubCommand[] = [
   { name: "init", description: "Set up local config and the database", task: "M1-01" },
   { name: "sync", description: "Download new games from chess.com", task: "M1-02" },
-  { name: "analyze", description: "Analyse games with Stockfish and find blunders", task: "M1-05" },
+  {
+    name: "analyze",
+    description: "Download new games, then analyse them with Stockfish and find blunders",
+    task: "M1-05",
+  },
   { name: "report", description: "Show blunders and patterns", task: "M1-07" },
   { name: "drill", description: "Practise positions from your own blunders", task: "M3-04" },
   { name: "stats", description: "Show progress over time", task: "M4-05" },

@@ -3,11 +3,12 @@
 # Stockfish 19 output (M1-08). Ordering and the window are proved by named tests in
 # test/acceptance/M1-14/; these transcripts show the options and the messages.
 coach analyze --help
+# Since M1-19 coach analyze downloads new games first; --no-sync keeps this transcript offline.
 # Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
 # The 3 most recent games, then the same again (nothing left), then 5 (the 2 older ones).
-TZ=UTC coach analyze --recent 3
-TZ=UTC coach analyze --recent 3
-TZ=UTC coach analyze --recent 5
+TZ=UTC coach analyze --no-sync --recent 3
+TZ=UTC coach analyze --no-sync --recent 3
+TZ=UTC coach analyze --no-sync --recent 5
 # Every game; then nothing is left even with --all.
-TZ=UTC coach analyze --all
-TZ=UTC coach analyze --all
+TZ=UTC coach analyze --no-sync --all
+TZ=UTC coach analyze --no-sync --all

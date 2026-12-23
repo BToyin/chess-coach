@@ -1,5 +1,5 @@
 $ coach report --help
-# commit: 4f9748797d0b5ec51f2f3be73560fa7c452bcc12
+# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
 # exit code: 0
 
 Usage: coach report [options]

@@ -88,9 +88,11 @@ The commands that work so far, in the order you run them:
 | Command | What it does |
 |---|---|
 | `coach init` | Asks for your chess.com username and sets up `~/.chess-coach/` |
-| `coach sync` | Downloads your new finished games from chess.com |
-| `coach analyze` | Checks your 20 most recent games with Stockfish and lists the blunders in each, games named by date and time, time control, your colour and the result (`--recent <n>` or `--all` for more) |
+| `coach sync` | Downloads your new finished games from chess.com, without analysing them |
+| `coach analyze` | Downloads your new games first, as `coach sync` does, then checks your 20 most recent games with Stockfish and lists the blunders in each, games named by date and time, time control, your colour and the result (`--recent <n>` or `--all` for more) |
 | `coach report --last` | Shows the 3 worst blunders of your most recent game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
+
+`coach analyze` starts by checking chess.com for new games and prints one line, such as `Checked chess.com: 2 new games.` If chess.com can't be reached, or keeps answering "too many requests", it prints a warning and analyses the games already saved. If chess.com doesn't know your username, it stops with the error and its fix, and analyses nothing. `coach analyze --no-sync` skips the download and analyses only the games already saved.
 
 `coach init` looks for Stockfish first as `stockfish` on your PATH, then on macOS where Homebrew puts it (`brew install stockfish`): `/opt/homebrew/bin/stockfish` on Apple Silicon, then `/usr/local/bin/stockfish` on Intel. If your config already has an engine path that works, it is kept; if it doesn't, `coach init --force` replaces it with the one found. On macOS, when `coach analyze` can't find Stockfish it says to run `brew install stockfish`, then `coach init --force`.
 

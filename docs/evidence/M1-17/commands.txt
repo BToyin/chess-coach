@@ -5,8 +5,9 @@
 # hint (AC5 to AC9) by test/acceptance/M1-17/engine.test.ts.
 # The help says how games are named (AC1).
 coach analyze --help
+# Since M1-19 coach analyze downloads new games first; --no-sync keeps this transcript offline.
 # Each game is named as in coach report --last, in the computer's time zone; TZ=UTC fixes the
 # zone so the transcript is the same on every machine (AC1, AC2).
-TZ=UTC coach analyze
+TZ=UTC coach analyze --no-sync
 # The help says where coach init looks for Stockfish (AC10).
 coach init --help

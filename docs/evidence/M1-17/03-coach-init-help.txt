@@ -1,5 +1,5 @@
 $ coach init --help
-# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
 # exit code: 0
 
 Usage: coach init [options]

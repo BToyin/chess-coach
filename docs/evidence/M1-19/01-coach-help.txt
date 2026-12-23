@@ -1,0 +1,23 @@
+$ coach --help
+# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
+# exit code: 0
+
+Usage: coach [options] [command]
+
+A personal chess coach that helps you stop blundering.
+
+Options:
+  -h, --help         display help for command
+
+Commands:
+  init [options]     Set up local config and the database
+  sync [options]     Download new games from chess.com
+  analyze [options]  Download new games, then analyse them with Stockfish and
+                     find blunders
+  report [options]   Show blunders and patterns
+  drill              Practise positions from your own blunders
+  stats              Show progress over time
+  today              Run the daily routine: sync, analyse, drill
+  puzzles            Manage the puzzle bank
+  doctor             Check the setup: Node, Stockfish, database, config
+  help [command]     display help for command

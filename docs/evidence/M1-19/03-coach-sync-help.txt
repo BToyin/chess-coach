@@ -1,0 +1,27 @@
+$ coach sync --help
+# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
+# exit code: 0
+
+Usage: coach sync [options]
+
+Download new games from chess.com
+
+Options:
+  -v, --verbose  log each HTTP request and its status
+  -h, --help     display help for command
+
+Downloads your finished games from the chess.com public API. Only standard chess games in
+the time classes listed in ~/.chess-coach/config.json are stored (rapid by default).
+
+Each run asks only for months that are not complete, with conditional requests, so
+unchanged months cost one small request and complete months none. Requests go one at a
+time, and a "too many requests" answer is retried after a pause. Prints how many new games
+were stored per month and in total. If chess.com can't be reached, games already stored
+are kept; run the command again later.
+
+Each stored game's moves are then saved with their positions and clock times (and the
+time you spent on each of your moves), ready for "coach analyze". This also covers games
+stored by an earlier run that have no moves saved yet. A game whose PGN can't be read is
+reported by its id and skipped; the rest are saved, and it is tried again next run.
+
+"coach analyze" runs this same download first, unless you give it --no-sync.

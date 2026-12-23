@@ -1,0 +1,20 @@
+$ TZ=UTC coach analyze --no-sync
+# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
+# exit code: 0
+
+Analysed 12 games.
+Positions: 919 (93 from the cache, 826 engine calls)
+Moves checked again in depth (pass 2): 68
+Blunders found: 27
+  2026-01-31 12:00, rapid 10 min, you played White, you lost on time: 4 blunders (4. Bc4, 5. Ne5, 28. Red1, 34. h4)
+  2026-01-11 12:00, rapid 10 min, you played White, you won by checkmate: 2 blunders (7. Nc3, 19. Bxf6)
+  2026-01-10 12:00, rapid 10 min, you played Black, you lost by checkmate: 4 blunders (11... e6, 17... Bxa1, 18... bxc4, 19... Kg7)
+  2026-01-09 12:00, rapid 10 min, you played White, you lost on time: 3 blunders (17. Bc4, 18. Bd2, 19. f3)
+  2026-01-08 12:00, rapid 10 min, you played Black, you lost by checkmate: 4 blunders (12... c5, 13... a5, 50... Kg6, 56... f4)
+  2026-01-07 12:00, rapid 10 min, you played White, you won, game abandoned: 2 blunders (3. Bc4, 9. a3)
+  2026-01-06 12:00, rapid 10 min, you played White, you lost by checkmate: 3 blunders (10. Bd2, 15. Ba5, 22. fxe5)
+  2026-01-05 12:00, rapid 10 min, you played White, you won by resignation: 1 blunder (11. Bf4)
+  2026-01-04 12:00, rapid 10 min, you played Black, you won by resignation: 1 blunder (26... Be6)
+  2026-01-03 12:00, rapid 10 min, you played Black, you won by checkmate: 1 blunder (16... Na5)
+  2026-01-02 13:00, rapid 10 min, you played White, you won by resignation: 1 blunder (9. Bb5+)
+  2026-01-02 12:00, rapid 10 min, you played White, you won by resignation: 1 blunder (9. Bb5+)

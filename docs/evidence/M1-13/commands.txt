@@ -7,8 +7,9 @@ coach report --help
 # Before analysis there is nothing to draw: the M1-07 message, and no page (AC6).
 TZ=UTC coach report --last --no-open
 test -e ~/.chess-coach/reports/last-game.html && echo "page written" || echo "no page"
+# Since M1-19 coach analyze downloads new games first; --no-sync keeps this transcript offline.
 # Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
-TZ=UTC coach analyze
+TZ=UTC coach analyze --no-sync
 # The M1-07 text report as before, then the page path with the home folder as ~ (AC1).
 # --no-open keeps the browser closed here; the page itself is docs/evidence/M1-13/last-game.html,
 # which a test compares byte for byte with the page the CLI writes.

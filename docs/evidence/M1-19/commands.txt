@@ -1,0 +1,13 @@
+# M1-19: coach analyze downloads new games first. A real download needs chess.com, so the
+# download (AC1 to AC5, AC8) is proved by named tests with a fake chess.com in
+# test/acceptance/M1-19/. These transcripts show the documentation (AC9, AC10) and a run with
+# --no-sync on the fixture database (AC7), which makes no request.
+# The command list: analyze mentions the download (AC10).
+coach --help
+# The help describes the download, the warning, the stop on an unknown username and --no-sync.
+coach analyze --help
+# coach sync's help adds one sentence: coach analyze runs the same download first (AC9).
+coach sync --help
+# --no-sync: nothing about chess.com, the same output as before M1-19 (AC7). TZ=UTC fixes the
+# time zone of the game names.
+TZ=UTC coach analyze --no-sync
