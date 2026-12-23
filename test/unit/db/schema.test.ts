@@ -70,6 +70,17 @@ const SPEC_TABLES: Record<string, string[]> = {
     "facts",
     "classifier_version",
   ],
+  focuses: [
+    "id",
+    "habit",
+    "reason",
+    "after_game_id",
+    "after_end_time",
+    "slip_games",
+    "slip_not_won",
+    "window_games",
+    "created_at",
+  ],
   explanations: [
     "id",
     "blunder_id",
@@ -206,11 +217,11 @@ describe("AC1 tables", () => {
 describe("AC2 idempotent", () => {
   it("running migrations again changes nothing and raises no error", () => {
     const db = freshDb();
-    expect(migrate(db)).toEqual(["001-initial.sql"]);
+    expect(migrate(db)).toEqual(["001-initial.sql", "002-focuses.sql"]);
     const before = schemaSql(db);
     expect(migrate(db)).toEqual([]);
     expect(schemaSql(db)).toEqual(before);
-    expect(db.prepare("SELECT count(*) AS n FROM schema_migrations").get()).toEqual({ n: 1 });
+    expect(db.prepare("SELECT count(*) AS n FROM schema_migrations").get()).toEqual({ n: 2 });
   });
 });
 
@@ -226,14 +237,15 @@ describe("AC3 versioned", () => {
     expect(base.map((m) => m.version)).toEqual(base.map((_, i) => i + 1));
     const db = freshDb();
     migrate(db, base);
-    expect(migrate(db, [...base, extra(2, "CREATE TABLE t (x INTEGER) STRICT;")])).toEqual([
-      "002-test.sql",
+    expect(migrate(db, [...base, extra(3, "CREATE TABLE t (x INTEGER) STRICT;")])).toEqual([
+      "003-test.sql",
     ]);
     expect(
       db.prepare("SELECT version, name FROM schema_migrations ORDER BY version").all(),
     ).toEqual([
       { version: 1, name: "001-initial.sql" },
-      { version: 2, name: "002-test.sql" },
+      { version: 2, name: "002-focuses.sql" },
+      { version: 3, name: "003-test.sql" },
     ]);
   });
 
@@ -241,7 +253,7 @@ describe("AC3 versioned", () => {
     const db = freshDb();
     migrate(db, base);
     const bad = extra(
-      2,
+      3,
       "CREATE TABLE half_done (x INTEGER); INSERT INTO no_such_table VALUES (1);",
     );
     const run = () => migrate(db, [...base, bad]);
@@ -249,10 +261,10 @@ describe("AC3 versioned", () => {
     try {
       run();
     } catch (error) {
-      expect(error).toMatchObject({ code: "DB_MIGRATION_FAILED", migration: "002-test.sql" });
+      expect(error).toMatchObject({ code: "DB_MIGRATION_FAILED", migration: "003-test.sql" });
     }
     expect(schemaOf(db).half_done).toBeUndefined();
-    expect(db.prepare("SELECT max(version) AS v FROM schema_migrations").get()).toEqual({ v: 1 });
+    expect(db.prepare("SELECT max(version) AS v FROM schema_migrations").get()).toEqual({ v: 2 });
   });
 
   it("refuses an applied migration whose file was edited", () => {

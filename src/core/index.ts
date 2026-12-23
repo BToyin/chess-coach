@@ -8,6 +8,7 @@ export type * from "./drill.ts";
 export * from "./errors.ts";
 export type * from "./fixture.ts";
 export type * from "./game.ts";
+export * from "./habits.ts";
 export type * from "./kpi.ts";
 export type * from "./patterns.ts";
 export type * from "./time.ts";

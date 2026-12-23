@@ -1,6 +1,6 @@
 # Milestone 2 plan: one habit at a time
 
-> **Status:** waiting for the owner's approval (Gate 1, spec 8.3). The owner chose on 2026-12-22 to replace the pattern plan with habits, and on 2026-12-23 to add five changes from their own outline (spec D25).
+> **Status:** approved by the owner on 2026-12-23 (Gate 1, spec 8.3; PR 37). The owner chose on 2026-12-22 to replace the pattern plan with habits, and on 2026-12-23 to add five changes from their own outline (spec D25).
 > **Spec:** `docs/SPEC.md` v1.3, sections 5, 6.5, 9 (M2) and 10.1.
 
 ## Goal

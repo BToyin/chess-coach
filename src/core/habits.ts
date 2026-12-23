@@ -1,0 +1,77 @@
+/** Habits and the focus: spec section 6.5, and table `focuses` in section 5. */
+
+import type { EpochMs, PieceRole } from "./chess.ts";
+
+/** The five habits, in the list order of spec 6.5, which breaks ties between them. */
+export const HABITS = [
+  "keep_time",
+  "look_at_reply",
+  "careful_when_winning",
+  "develop_first",
+  "slow_down",
+] as const;
+
+export type Habit = (typeof HABITS)[number];
+
+/** One move of the owner's that broke a habit. */
+export interface HabitSlip {
+  ply: number;
+  /** `look_at_reply` only: the piece the reply takes for free; null otherwise. */
+  freePiece: PieceRole | null;
+}
+
+/** One habit checked against one game. */
+export interface HabitResult {
+  habit: Habit;
+  /** Whether the habit can be checked in this game. */
+  applies: boolean;
+  /** Empty when the habit doesn't apply. */
+  slips: HabitSlip[];
+  /** Null when the habit doesn't apply, or the goal can't be judged. */
+  goalMet: boolean | null;
+}
+
+/** One analysed game checked against all five habits. Worked out on demand, never stored. */
+export interface GameHabits {
+  gameId: string;
+  endTime: EpochMs;
+  /** A draw is not a win. */
+  won: boolean;
+  /** The owner's clock after their move `CLOCK_GOAL_MOVE`; null if unknown or not reached. */
+  goalClockMs: number | null;
+  /** The owner's lowest clock in the game; null if unknown. */
+  lowestClockMs: number | null;
+  results: Record<Habit, HabitResult>;
+}
+
+/** One habit over a window of analysed games. */
+export interface HabitSummary {
+  habit: Habit;
+  /** Games the habit applies to. */
+  games: number;
+  /** Games with at least one slip. */
+  slipGames: number;
+  /** Games with a slip that the owner didn't win. Ranks the habits. */
+  slipNotWon: number;
+  /** Slips in at least `HABIT_MIN_SLIP_GAMES` games. */
+  eligible: boolean;
+}
+
+/** Why a habit was picked as the focus. */
+export type FocusReason = "first" | "evidence" | "too_few_games" | "nothing_stands_out";
+
+/** `focuses`: one habit to work on. The current focus is the newest row. */
+export interface Focus {
+  id: number;
+  habit: Habit;
+  reason: FocusReason;
+  /** The newest analysed game when the focus was picked. */
+  afterGameId: string;
+  /** The focus's games are the analysed games that ended after this. */
+  afterEndTime: EpochMs;
+  /** The counts behind the pick, over the `windowGames` games it looked at. */
+  slipGames: number;
+  slipNotWon: number;
+  windowGames: number;
+  createdAt: EpochMs;
+}

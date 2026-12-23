@@ -134,6 +134,31 @@ export const TIME_THEME_MIN_RELATIVE_RISK = 2;
 /** An eligible time theme wins with at least this share of weighted clock-known blunders. */
 export const TIME_THEME_MIN_SHARE = 0.4;
 
+// ── Habits and the focus (spec 6.5) ─────────────────────────────────────────
+
+/** `keep_time`: the goal is judged on the clock after the owner's move with this number... */
+export const CLOCK_GOAL_MOVE = 20;
+/** ...which must be at least this share of the base time (spec 6.5). */
+export const CLOCK_GOAL_SHARE = 0.5;
+/** `careful_when_winning`: the owner is winning from this win chance up (spec 6.5). */
+export const WINNING_MIN = 80;
+/** `develop_first` looks at the owner's moves up to this number (spec 6.5). */
+export const DEVELOP_MAX_MOVE = 15;
+/** `develop_first`: a slip cost at least this many win% points (spec 6.5). */
+export const HABIT_COST_MIN = 5;
+/** A focus lasts this many analysed games (spec 6.5). */
+export const FOCUS_GAMES = 10;
+/** A habit can become the focus with slips in at least this many games (spec 6.5). */
+export const HABIT_MIN_SLIP_GAMES = 3;
+/** An opening tip is shown if its mistake happened in at least this many games (spec 6.5). */
+export const OPENING_TIP_MIN_GAMES = 2;
+/** "Going well" needs a habit that applies to at least this many games... */
+export const GOING_WELL_MIN_GAMES = 5;
+/** ...with slips in at most this share of them (spec 6.5). */
+export const GOING_WELL_MAX_SHARE = 0.1;
+/** "Better" or "worse" needs slip games to change by at least this many (spec 6.5). */
+export const TREND_MIN_CHANGE = 5;
+
 // ── Drill building (spec 6.6) ───────────────────────────────────────────────
 
 /** Items per session. */
@@ -211,8 +236,15 @@ export const CHESSCOM_REQUEST_DELAY_MS = 500;
 export const CHESSCOM_BACKOFF_FIRST_MS = 5_000;
 /** Retries after a 429 before giving up with the rate-limit error. */
 export const CHESSCOM_MAX_RETRIES = 4;
+/** The longest Retry-After to wait for; a longer one ends the command (spec 15, question 12). */
+export const CHESSCOM_RETRY_AFTER_MAX_MS = 10 * 60 * 1000;
 /** Per-request timeout for chess.com. */
 export const CHESSCOM_TIMEOUT_MS = 30_000;
+/**
+ * A monthly archive counts as ended this long after midnight UTC on the 1st, when the month is
+ * over in every time zone (spec 15, question 10).
+ */
+export const MONTH_END_MARGIN_MS = 12 * 60 * 60 * 1000;
 
 // ── Engine process (spec 6.1, 12) ───────────────────────────────────────────
 

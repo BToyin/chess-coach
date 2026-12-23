@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.3, Milestone 1 done, Milestone 2 re-planned around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.3.1, Milestone 1 done, Milestone 2 being built around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -25,7 +25,7 @@
 | Habit slips | For each habit, games with a slip out of the last 20 (section 6.5) | Down from the baseline |
 | Rating | chess.com rating per time class | Tracked only, because it is noisy |
 
-Focus slips come first because they measure what the owner is practising; the blunder rate comes second (D25).
+Focus slips come first because they measure what the owner is practising; the blunder rate comes after the focus measures (D25).
 
 The **baseline** is the blunder rate and the three clock measures over the 20 most recent games at the time of the first full backfill. It is stored, so later progress is always measured against it.
 
@@ -341,9 +341,9 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 **The focus**
 
 - `coach analyze` picks a focus when there is none, or when the current one has had `FOCUS_GAMES` (10) analysed games since it was picked. `coach report` only reads it.
-- **The first focus is `keep_time`** (assumed default, question 29; D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
+- **The first focus is `keep_time`** (the owner's choice, D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
 - **After that, by evidence,** over the last `WINDOW_GAMES` (20) analysed games. A habit is eligible with slips in at least `HABIT_MIN_SLIP_GAMES` (3) games. Habits are ranked by one count: **games with a slip that the owner didn't win** (a draw counts as not won). The highest count above 0 wins; ties go to the habit with more slip games, then to list order. The report shows both counts, so the owner can see why a habit was picked. The same habit can be picked again, and the report says so.
-- **Fewer than 5 analysed games:** the focus is `look_at_reply`, reason `too_few_games`. It ends as soon as 5 games are analysed, without waiting for 10, and the first-focus rule above then applies.
+- **Fewer than 5 analysed games:** the focus is `look_at_reply`, reason `too_few_games`. It ends as soon as 5 games are analysed, without waiting for 10, and the first-focus rule above then applies. With no analysed game at all, no focus is stored.
 - **5 games or more, but nothing eligible:** the focus is `look_at_reply`, reason `nothing_stands_out`. It lasts 10 games like any other focus.
 - The count only ranks habits. Slips and losses go together, but the numbers don't prove one caused the other, so the report never says a habit "cost" a number of games.
 
@@ -984,7 +984,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D20 | Rule 2 (allowed mate) does not fire when the opponent already had a forced mate of any length before the move (M1-08) | Only a mate in at most 3 before the move blocks rule 2 | A move from an already lost position (0% to 0%) teaches nothing; the owner chose this reading |
 | D21 | Blunders are shown on a board in a static HTML page that the CLI writes and opens in the browser (S15, M1-13) | A Unicode board in the terminal only; a local web server; a web app or PWA now | The owner needs to see the board, and a Unicode board in the terminal isn't enough. A static file needs no server, port or new dependency, works offline and can't leak data. The board and page code carry over to the PWA of section 14 |
 | D22 | **Habits, not board patterns** (v1.3): five habits checked over all moves and clocks, one focus for 10 games; the classifier, motif detectors and golden-set labelling are paused | Keep the pattern plan; keep it and add habits; only simplify the wording | Owner's decision, 2026-12-22: the M1 reports showed positions, not themes to take into the next game. Checked on the owner's games: a pattern label names what was lost, not what to do differently, and the old clock theme could not fire, although running out of time is the owner's most common way to lose |
-| D23 | The first focus is the clock (`keep_time`). **Assumed default, not yet the owner's answer** (question 29) | Let the evidence rule pick the first focus | Running out of time is how the owner loses most often, over all stored games, and far more often than is usual at this level. On the last 20 games alone, the first version of the evidence rule picked `look_at_reply`; the simpler count (D25) hasn't been tried on them. The figures are from the owner's account, so they are in the project's private report, not here (section 4) |
+| D23 | The first focus is the clock (`keep_time`). **Accepted by the owner on 2026-12-23** (question 29) | Let the evidence rule pick the first focus | Running out of time is how the owner loses most often, over all stored games, and far more often than is usual at this level. On the last 20 games alone, the first version of the evidence rule picked `look_at_reply`; the simpler count (D25) hasn't been tried on them. The figures are from the owner's account, so they are in the project's private report, not here (section 4) |
 | D24 | Habits chosen from published advice and data for players below 1000, then kept only if the owner's games show them | Advice alone; the owner's games alone | Owner's request, 2026-12-22: "do a generic analysis and search for the most beginner mistakes people at my level (below 1000) makes", including the Italian and the Pirc. Keeping only what the owner's games show is the Planner's choice. Sources and the habits left out are in `docs/tasks/M2-plan.md` |
 | D25 | **Five changes from the owner's outline of 2026-12-23:** rank habits by games with a slip that weren't won; compare with the 20 games before; one example of the focus on a board; focus slips as the headline number; the "name it without looking" test at stop point B. The opening notes stay | The whole outline: up to three themes at once; fork, pin, skewer and discovered attack as separate themes; counting undeveloped pieces, early queens and late castling whatever they cost | Owner's decision, 2026-12-23. In the 11 different fixture games, no single tactic came up 3 times across 2 games, and in 4 of the 5 cases the opponent's move was a check, which `look_at_reply` covers. The early-queen count would flag 6 of those games, 5 of them won |
 
@@ -1025,9 +1025,9 @@ Each question has an **assumed default**, used if the owner does not answer befo
 18. **Truncated PVs (from the M1-13 preview):** the UCI client keeps the last scored `info` line, bound or not (M1-04). When that line is a `lowerbound` or `upperbound`, its PV is often only two plies. In the fixture recording of the position after 28. Rd1 in the missed-rook-skewer game, the last line's PV is `Ba4+ Kc3`, so the stored refutation stops before `Bxd1`, the move that wins the rook. That affects the report (M1-07, M1-13) and `piece_lost` and `material_lost` (M1-06). Decided: the score still comes from the last line; the PV comes from the last line **without** a bound for that MultiPV index, but only when that PV starts with the same move and is longer (otherwise the bound PV is kept, since the engine changed its mind). Fixed in `src/engine/uci.ts` by M1-12 (PR 26).
 
 19. **Games the 20-game window skips (from M1-14).** `coach analyze` looks only at the owner's `ANALYZE_RECENT_GAMES` (20) most recent games. The window counts games already analysed, so analysis never reaches further back on its own: once those 20 are done, a run analyses only games played since. If more than 20 games are played between two runs, the oldest of the new ones are skipped unless `--recent <n>` or `--all` is used. S13 `coach today` (M5-01) runs "analyze (new games only)": should it analyse every game since the last run, keep the window, or keep it and say how many games it skipped? **No default yet: the owner decides at the M5 plan. Still open on 2026-12-22.** Until then, `coach analyze --recent <n>` covers a busy week. Since M1-19, `coach analyze` downloads new games first, so the window counts them too.
-20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Accepted by the owner on 2026-12-22:** decided with question 9 when contracts open for M2. **v1.3, assumed default (question 29):** left as it is. On a fresh database, a position that comes up in two games can still get a slightly different line 1 depending on engine timing, so a habit result in one of those games could differ. Stored games don't change.
+20. **Pass-2 MultiPV and the cache key (from M1-05, question A).** `eval_cache` is keyed by `fen_key` and an `engine_configs` row, which has no MultiPV. A position needed both as a pass-2 "before" position (MultiPV 3) and as a pass-2 "after" position (MultiPV 1) is searched once, and the first result serves both. That can only happen across games where the owner had different colours. Only line 1 is stored and M1 reads only line 1, so M1's numbers are right. But on a fresh database, which search comes first, and so that position's line 1, can depend on engine timing. Question 9 needs a key that includes MultiPV. Proposed by M1-05 and its Reviewer: decide together with question 9 when contracts open for M2 (MultiPV in `engine_configs`, or always MultiPV 3 in pass 2). **Accepted by the owner on 2026-12-22:** decided with question 9 when contracts open for M2. **v1.3, accepted by the owner on 2026-12-23 (question 29):** left as it is. On a fresh database, a position that comes up in two games can still get a slightly different line 1 depending on engine timing, so a habit result in one of those games could differ. Stored games don't change.
 21. **Games in flight (from M1-05, question B).** As many games are analysed at once as there are engine processes; the spec says only that positions are queued across games. Built this way, and the Reviewer agreed. Default: keep it. **Accepted by the owner on 2026-12-22.**
-22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Accepted by the owner on 2026-12-22.** **v1.3, assumed default (question 29):** still no re-analysis.
+22. **Engine version and stored results (from M1-05, question C).** Spec 4 says each table records the engine config that produced a row, but `move_evals` (section 5) has no such column. So a new Stockfish version doesn't re-analyse games already done; only new positions use it. Default: no re-analysis; revisit when contracts open for M2. **Accepted by the owner on 2026-12-22.** **v1.3, accepted by the owner on 2026-12-23 (question 29):** still no re-analysis.
 23. **Timings with Stockfish 19 (from M1-05, question D).** M1-05 measured with Stockfish 16. Answered: M1-16 measured with Stockfish 19 (section 11.1).
 24. **Implementation choices in M1-06 (PR 28).** Built as listed; each stays unless the owner says otherwise. **All accepted by the owner on 2026-12-22:**
     - The phase of a capture move is measured on the position before the move, the one the owner decided in.
@@ -1053,7 +1053,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - The macOS install hint (`brew install stockfish`) appears only when Stockfish isn't found, not when it crashes or times out, and only from `coach analyze`.
     - Homebrew on Linux (`/home/linuxbrew/.linuxbrew`) isn't checked.
 
-29. **Habit defaults (from the M2 plan, v1.3).** Each is built as listed unless the owner says otherwise before the M2 task that uses it starts (M2-00 for the numbers, M2-06 for the board):
+29. **Habit defaults (from the M2 plan, v1.3).** **Accepted by the owner on 2026-12-23** (owner: "yes approved", to the M2 plan in PR 37, after being pointed to its list of 15 defaults, with the clock as first focus named as the main one). The owner can still change any of them:
     - A focus lasts 10 games. The first is the clock, with half the starting time left at move 20 as the goal (5 minutes in a 10-minute game).
     - `develop_first` counts a move only if it cost at least 5 points of winning chance. `look_at_reply`, `careful_when_winning` and `slow_down` count blunders only.
     - "Winning" means a win chance of 80% or more.
@@ -1072,6 +1072,12 @@ Each question has an **assumed default**, used if the owner does not answer befo
 ---
 
 ## 16. Changelog
+
+**v1.3.1** (M2-00)
+
+- **Habit defaults accepted** (section 6.5, D23, questions 20, 22 and 29): the owner approved the M2 plan and its defaults on 2026-12-23, including the clock as first focus.
+- **No analysed game, no focus** (section 6.5): the `focuses` table needs a game to count from.
+- **Wording** (section 1): the blunder rate comes after the two focus measures, as the table shows.
 
 **v1.3** (M2 plan)
 
