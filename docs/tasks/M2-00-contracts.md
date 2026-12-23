@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **high**: `src/core/` and a migration (spec 8.7) |
 | Depends on | M1-19 |
-| Owned paths | `src/core/`, `src/db/migrations/002-focuses.sql`, `test/unit/core/`, `test/unit/db/`, `test/acceptance/M1-01/init.test.ts` (the list of migrations), `docs/SPEC.md`, `docs/tasks/M2-00-contracts.md`, `docs/tasks/M2-05-report-focus.md`, `docs/tasks/M2-plan.md` |
+| Owned paths | `src/core/`, `src/db/migrations/002-focuses.sql`, `test/unit/core/`, `test/unit/db/`, `test/acceptance/M1-01/init.test.ts` (the list of migrations), `docs/SPEC.md`, `docs/tasks/M2-00-contracts.md`, `docs/tasks/M2-03-focus.md`, `docs/tasks/M2-05-report-focus.md`, `docs/tasks/M2-plan.md` |
 
 ## Goal
 
@@ -57,7 +57,7 @@ interface Focus {
 - **AC5 Question 12.** `CHESSCOM_RETRY_AFTER_MAX_MS` (10 minutes) is in the constants, and the two error texts in question 12 are in `src/core/errors.ts`, used only when the caller asks for them, so nothing changes before M2-08.
 - **AC6 Question 25.** On macOS, the fix of `EngineNotFoundError` can carry the `brew install stockfish` hint; the platform is passed in, never read inside `src/core/`.
 - **AC7 Nothing else moves.** No behaviour of any command changes: existing transcripts are byte-identical.
-- **AC8 Owner's answers.** Then spec 6.5, D23 and questions 20, 22 and 29 say the owner accepted the defaults on 2026-12-23, and the Reviewer's wording notes on PR 37 are fixed.
+- **AC8 Owner's answers.** Then spec 6.5, D23 and questions 20, 22 and 29 say the owner accepted the defaults on 2026-12-23, and the Reviewer's wording notes on PR 37 are fixed, except "even from across the board", which the owner judges at M2-06.
 
 ## Evidence expected
 

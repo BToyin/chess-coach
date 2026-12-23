@@ -341,7 +341,7 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 **The focus**
 
 - `coach analyze` picks a focus when there is none, or when the current one has had `FOCUS_GAMES` (10) analysed games since it was picked. `coach report` only reads it.
-- **The first focus is `keep_time`** (the owner's choice, D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
+- **The first focus is `keep_time`** (accepted by the owner on 2026-12-23, D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
 - **After that, by evidence,** over the last `WINDOW_GAMES` (20) analysed games. A habit is eligible with slips in at least `HABIT_MIN_SLIP_GAMES` (3) games. Habits are ranked by one count: **games with a slip that the owner didn't win** (a draw counts as not won). The highest count above 0 wins; ties go to the habit with more slip games, then to list order. The report shows both counts, so the owner can see why a habit was picked. The same habit can be picked again, and the report says so.
 - **Fewer than 5 analysed games:** the focus is `look_at_reply`, reason `too_few_games`. It ends as soon as 5 games are analysed, without waiting for 10, and the first-focus rule above then applies. With no analysed game at all, no focus is stored.
 - **5 games or more, but nothing eligible:** the focus is `look_at_reply`, reason `nothing_stands_out`. It lasts 10 games like any other focus.
@@ -1068,6 +1068,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - Milestones 3 (drill) and 4 (explanations, except stats) stay on hold until stop point B.
     - `coach analyze` stops listing moves; `--verbose` prints the list.
     - `coach report --last` stops opening the browser; `--last --board` does.
+    - **Added by M2-00, not yet answered by the owner:** with no analysed game at all, no focus is stored. Shown in PR 39; built this way in M2-03 unless the owner says otherwise.
 
 ---
 
