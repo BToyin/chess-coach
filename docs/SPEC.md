@@ -742,7 +742,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 **Stop points** (also in section 2.3):
 
 - **Stop point A, end of M1:** `coach sync && coach analyze && coach report --last` works on the owner's account (since M1-19, `coach analyze && coach report --last` is enough, because analyze downloads new games first), with the blunders shown on a board (M1-13). The owner uses it after their games for a week, then decides to continue to M2, change the plan, or stop. Nothing later starts before that decision.
-- **Stop point B, end of M2:** `coach report` names one focus with its rule, and `coach report --last` says whether the last game kept to it. The owner uses them for about 10 games, then decides whether to build a drill, and of what kind.
+- **Stop point B, end of M2:** `coach report` names one focus with its rule, and `coach report --last` says whether the last game kept to it. The owner uses them for about 10 games, then takes the test of section 2.3 (name the focus and its rule without looking), and if they pass, decides whether to build a drill, and of what kind.
 
 ### M0: Foundations (sequential; the human orchestrates)
 
