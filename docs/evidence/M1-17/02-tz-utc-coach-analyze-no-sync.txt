@@ -1,5 +1,5 @@
 $ TZ=UTC coach analyze --no-sync
-# commit: 0fd436ccb946443cbbcae20b3a593e3a21f05983-dirty
+# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
 # exit code: 0
 
 Analysed 12 games.
