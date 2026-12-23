@@ -1,5 +1,5 @@
 $ test -e ~/.chess-coach/reports/last-game.html && echo "page written" || echo "no page"
-# commit: 4f9748797d0b5ec51f2f3be73560fa7c452bcc12
+# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
 # exit code: 0
 
 page written

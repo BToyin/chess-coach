@@ -1,5 +1,5 @@
-$ TZ=UTC coach analyze --recent 3
-# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+$ TZ=UTC coach analyze --no-sync --recent 3
+# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
 # exit code: 0
 
 Nothing to analyse: your 3 most recent games are analysed already (0 engine calls). Use --recent <n> or --all for older games.

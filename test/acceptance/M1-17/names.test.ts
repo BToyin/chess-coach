@@ -50,8 +50,8 @@ let utcReport: Record<string, string>;
 let aucklandReport: Record<string, string>;
 
 beforeAll(() => {
-  utcOut = coach(homeWithUuidGame(), "analyze", "UTC");
-  aucklandOut = coach(homeWithUuidGame(), "analyze", AUCKLAND);
+  utcOut = coach(homeWithUuidGame(), "analyze --no-sync", "UTC");
+  aucklandOut = coach(homeWithUuidGame(), "analyze --no-sync", AUCKLAND);
   const reportHome = homeWithUuidGame();
   utcReport = reportNames(reportHome, "UTC");
   aucklandReport = reportNames(reportHome, AUCKLAND);

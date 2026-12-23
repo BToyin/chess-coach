@@ -4,12 +4,19 @@ import { makeFixtureHome } from "../../../scripts/evidence.ts";
 import {
   analyzeCommand,
   blunderLines,
+  checkedLine,
+  downloadWarning,
   moveLabel,
   progressLine,
   summaryLines,
 } from "../../../src/cli/commands/analyze.ts";
 import { installHint } from "../../../src/cli/install-hint.ts";
-import { ConfigMissingError, EngineNotFoundError } from "../../../src/core/index.ts";
+import {
+  ChessComRateLimitedError,
+  ChessComUnavailableError,
+  ConfigMissingError,
+  EngineNotFoundError,
+} from "../../../src/core/index.ts";
 
 const counts = {
   games: 4,
@@ -107,5 +114,33 @@ describe("installHint (M1-17 AC8)", () => {
   it("adds nothing for other errors", () => {
     expect(installHint(new ConfigMissingError("/x/config.json"), "darwin")).toBeNull();
     expect(installHint(new Error("boom"), "darwin")).toBeNull();
+  });
+});
+
+describe("checkedLine", () => {
+  it("says no new games, 1 new game or n new games", () => {
+    expect(checkedLine({ newGames: 0, unreadable: 0 })).toBe("Checked chess.com: no new games.");
+    expect(checkedLine({ newGames: 1, unreadable: 0 })).toBe("Checked chess.com: 1 new game.");
+    expect(checkedLine({ newGames: 12, unreadable: 0 })).toBe("Checked chess.com: 12 new games.");
+  });
+
+  it("counts unreadable games in brackets in place of the full stop", () => {
+    expect(checkedLine({ newGames: 2, unreadable: 1 })).toBe(
+      "Checked chess.com: 2 new games (1 unreadable game skipped).",
+    );
+    expect(checkedLine({ newGames: 0, unreadable: 3 })).toBe(
+      "Checked chess.com: no new games (3 unreadable games skipped).",
+    );
+  });
+});
+
+describe("downloadWarning", () => {
+  it("puts the error's message in one line, without its fix", () => {
+    expect(downloadWarning(new ChessComUnavailableError(502))).toBe(
+      "Warning: chess.com answered with HTTP 502; new games may be missing. Analysing the games already saved.",
+    );
+    expect(downloadWarning(new ChessComRateLimitedError(null))).toBe(
+      "Warning: chess.com is rate-limiting requests; new games may be missing. Analysing the games already saved.",
+    );
   });
 });

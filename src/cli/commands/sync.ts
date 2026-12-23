@@ -104,6 +104,28 @@ export async function runSync(
   }
 }
 
+/** What the download before `coach analyze` found (M1-19). */
+export interface DownloadSummary {
+  newGames: number;
+  /** Games skipped because their data or their PGN can't be read; never named by id. */
+  unreadable: number;
+}
+
+export type DownloadDeps = Pick<SyncDeps, "home" | "fetch" | "sleep" | "now">;
+
+/**
+ * The download `coach analyze` runs first (M1-19): `coach sync` exactly (the same requests,
+ * conditional headers and skipped complete months), with its lines dropped, so analyze can
+ * print one line from the counts instead.
+ *
+ * @throws the `CoachError`s of `runSync`; games stored before the error are kept, moves too.
+ */
+export async function downloadNewGames(deps: DownloadDeps): Promise<DownloadSummary> {
+  const result = await runSync({}, { ...deps, out: () => {}, err: () => {} });
+  const badData = result.months.reduce((n, month) => n + month.unreadable, 0);
+  return { newGames: result.newGames, unreadable: badData + result.ingest.unreadable.length };
+}
+
 /** Runs `coach sync` and prints any error with its fix. Returns the exit code. */
 export async function syncCommand(options: SyncCommandOptions, deps: SyncDeps): Promise<number> {
   try {
@@ -135,7 +157,9 @@ are kept; run the command again later.
 Each stored game's moves are then saved with their positions and clock times (and the
 time you spent on each of your moves), ready for "coach analyze". This also covers games
 stored by an earlier run that have no moves saved yet. A game whose PGN can't be read is
-reported by its id and skipped; the rest are saved, and it is tried again next run.`,
+reported by its id and skipped; the rest are saved, and it is tried again next run.
+
+"coach analyze" runs this same download first, unless you give it --no-sync.`,
     )
     .action(async (options: SyncCommandOptions) => {
       process.exitCode = await syncCommand(options, {

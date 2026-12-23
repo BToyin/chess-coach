@@ -1,17 +1,24 @@
 $ coach analyze --help
-# commit: adaebb3045683e3698edeb5f6bb6ba0806a91b6b
+# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
 # exit code: 0
 
 Usage: coach analyze [options]
 
-Analyse games with Stockfish and find blunders
+Download new games, then analyse them with Stockfish and find blunders
 
 Options:
   --recent <n>  analyse your n most recent games (default 20)
   --all         analyse every game, oldest included
+  --no-sync     don't download new games from chess.com first
   -h, --help    display help for command
 
-Evaluates your 20 most recent games that are not analysed yet, newest first, with
+First downloads your new games from chess.com, exactly as "coach sync" does, and prints one
+line: "Checked chess.com: 2 new games." If chess.com can't be reached, or keeps answering
+"too many requests", it prints a warning and analyses the games already saved. If chess.com
+doesn't know your username, it stops with the error and its fix. --no-sync skips the
+download and analyses only the games already saved.
+
+Then evaluates your 20 most recent games that are not analysed yet, newest first, with
 Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
 recent games instead, and --all at every game (use one or the other). It then stores, for
 each of your moves, your winning chances before and after it, how much they dropped, and the

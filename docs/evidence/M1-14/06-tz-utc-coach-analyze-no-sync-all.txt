@@ -1,0 +1,5 @@
+$ TZ=UTC coach analyze --no-sync --all
+# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
+# exit code: 0
+
+Nothing to analyse: every game is analysed already (0 engine calls).
