@@ -1,0 +1,244 @@
+/**
+ * M2-02 on the 12 fixture games, analysed once with the recorded engine output (AC1 to AC5, AC9).
+ *
+ * The expected values were worked out by hand from the stored rows. All games have 10 minutes
+ * and no increment: the goal is 300 000 ms after move 20, time trouble is below 60 000 ms. Time
+ * spent is null in the fixtures, so slow_down applies to none of them.
+ */
+
+import type { Database } from "better-sqlite3";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { GameHabits, Habit, HabitSlip, PieceRole } from "../../../src/core/index.ts";
+import { gameHabits } from "../../../src/patterns/index.ts";
+import { analyzedHome, cleanHomes, gameId, openHomeDb } from "../M1-06/helpers.ts";
+
+interface Expected {
+  won: boolean;
+  /** The clock after the owner's move 20. */
+  goalClock: number | null;
+  lowest: number | null;
+  /** keep_time: the goal, and the ply of the slip if there is one. Null: doesn't apply. */
+  time: { goalMet: boolean | null; slip?: number } | null;
+  /** look_at_reply: plies, with the free piece if there is one. */
+  reply: (number | [number, PieceRole])[];
+  /** careful_when_winning: null when the win chance never reached 80. */
+  winning: number[] | null;
+  develop: number[];
+}
+
+const GAMES: Record<string, Expected> = {
+  "missed-rook-skewer": {
+    won: false,
+    goalClock: 302_900,
+    lowest: 1_000,
+    time: { goalMet: true, slip: 69 }, // 71 800 after ply 67, 50 300 after ply 69
+    // 4.Bc4 Nxe4 takes a pawn (SEE 1); 5.Ne5 Nxe5 dxe5 is an even trade; 28.Red1 Ba4+ is a check.
+    // 34.h4 Ke6 is quiet.
+    reply: [7, 9, 55],
+    winning: [7, 55], // from 81.0 and 93.1; ply 9 from 59.6, ply 67 from 50.7
+    // 5.Ne5: the knight moves again (17.0; Nb1 and Bc1 at home). 4.Bc4 (21.5) develops.
+    develop: [9],
+  },
+  "rapid-01": {
+    won: true,
+    goalClock: 462_600,
+    lowest: 462_600,
+    time: { goalMet: true },
+    reply: [], // 9.Bb5+ c6 is quiet
+    winning: [17], // from 90.6
+    // Bc1 at home until move 15. 8.d5 (10.8) when castling was best; 9.Bb5+ (38.9) and
+    // 11.Ba4 (8.8) move the c4 bishop again.
+    develop: [15, 17, 21],
+  },
+  "rapid-01-no-clocks": {
+    won: true,
+    goalClock: null,
+    lowest: null,
+    time: null,
+    reply: [],
+    winning: [17],
+    develop: [15, 17, 21],
+  },
+  "rapid-02": {
+    won: true,
+    goalClock: 265_800,
+    lowest: 96_100,
+    time: { goalMet: false },
+    reply: [], // 16...Na5 Qc2 is quiet
+    winning: [32], // from 88.1
+    develop: [], // the two dearest early moves cost 4.78 and 4.76
+  },
+  "rapid-03": {
+    won: true,
+    goalClock: 361_200,
+    lowest: 179_900,
+    time: { goalMet: true },
+    reply: [], // 26...Be6 Rd6 is quiet
+    winning: [52], // from 89.0
+    // 5...Nfd7 (11.7) moves the knight again. 7...e6 (6.2): the best move was a pawn move, g5.
+    develop: [10],
+  },
+  "rapid-04": {
+    won: true,
+    goalClock: null, // 17 owner moves
+    lowest: 410_200,
+    time: { goalMet: null },
+    reply: [21], // 11.Bf4 Nf3#
+    winning: [], // 97.4 at move 16; the blunder at ply 21 was from 61.2
+    // 6.cxd4 (7.5) and 11.Bf4 (61.2) miss no developing move. 15.Qb4+ (6.4) moves the queen
+    // again, but no knight or bishop is at home any more.
+    develop: [],
+  },
+  "rapid-05": {
+    won: false,
+    goalClock: 267_300,
+    lowest: 247_600,
+    time: { goalMet: false },
+    // 22.fxe5 Qxg2# takes a pawn. 10.Bd2 g4 and 15.Ba5 Qg5 are quiet.
+    reply: [43],
+    winning: null, // at most 77.7
+    // 5.Nc3 (7.8) and 10.Bd2 (38.5) develop. 13.Nf4 (13.1) and 15.Ba5 (25.2) move a piece again,
+    // but after 10.Bd2 none is at home.
+    develop: [],
+  },
+  "rapid-06": {
+    won: true,
+    goalClock: null, // 13 owner moves
+    lowest: 451_300,
+    time: { goalMet: null },
+    reply: [17], // 9.a3 Bxc3 bxc3 trades bishop for knight (SEE 0); 3.Bc4 Nc6 is quiet
+    winning: [17], // from 92.0; ply 5 from 67.3
+    // 3.Bc4 (15.3) develops. 9.a3 (28.5): the best move, Nd5, was with a knight already out.
+    develop: [],
+  },
+  "rapid-07": {
+    won: false,
+    goalClock: 412_900,
+    lowest: 21_900,
+    time: { goalMet: true, slip: 100 }, // 68 600 after ply 98, 58 200 after ply 100
+    reply: [112], // 56...f4 Re8+; the replies e5 (twice) and Rh8 are quiet
+    winning: [100], // from 82.0; plies 24, 26 and 112 from 53.9, 56.5 and 50.0
+    develop: [24, 26], // 12...c5 (43.2) and 13...a5 (45.8) when Nd7 and Nc6 were best
+  },
+  "rapid-08": {
+    won: false,
+    goalClock: 230_000,
+    lowest: 300,
+    time: { goalMet: false, slip: 55 }, // 67 400 after ply 53, 37 800 after ply 55
+    reply: [33, 35, 37], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
+    winning: [33, 35, 37], // from 86.7, 86.8 and 90.0
+    // 6.Bb5 (8.7) moves the bishop again. 5.d5 (6.6): best was dxe5. 9.Bd2 (6.8) develops.
+    // 15.Nf5 (6.3): no knight or bishop at home any more.
+    develop: [11],
+  },
+  "rapid-09": {
+    won: false,
+    goalClock: 204_500,
+    lowest: 8_700,
+    time: { goalMet: false, slip: 54 }, // 63 400 after ply 52, 48 600 after ply 54
+    // 17...Bxa1 Qxa1: nothing takes back on a1 (SEE 3). Then Nf6+ and Ne8+. 11...e6 Ne4 is quiet.
+    reply: [[34, "bishop"], 36, 38],
+    winning: [34], // from 89.5; ply 36 from 33.4
+    // 10...Ng4 (9.2) and 12...Qb4 (6.1) move a piece again; Nb8 and Bc8 at home. 8...Qd4 (13.6)
+    // is the queen's first move; for 8...Qd4 and 11...e6 (19.2) best was a knight already out.
+    develop: [20, 24],
+  },
+  "rapid-10": {
+    won: true,
+    goalClock: 287_100,
+    lowest: 49_400,
+    time: { goalMet: false, slip: 93 }, // 62 700 after ply 91, 59 500 after ply 93
+    reply: [], // 7.Nc3 Nc6 and 19.Bxf6 Rf5 are quiet
+    winning: [13], // from 90.2; ply 37 from 65.8
+    develop: [], // 3.Bc4 (10.9) and 7.Nc3 (36.7) develop
+  },
+};
+
+/** The full `GameHabits` a table entry stands for. */
+function toGameHabits(name: string, endTime: number, want: Expected): GameHabits {
+  const result = (habit: Habit, slips: HabitSlip[]) => ({
+    habit,
+    applies: true,
+    slips,
+    goalMet: slips.length === 0,
+  });
+  const off = (habit: Habit) => ({ habit, applies: false, slips: [], goalMet: null });
+  const plain = (ply: number): HabitSlip => ({ ply, freePiece: null });
+  const { time, winning } = want;
+  return {
+    gameId: gameId(name),
+    endTime,
+    won: want.won,
+    goalClockMs: want.goalClock,
+    lowestClockMs: want.lowest,
+    results: {
+      keep_time:
+        time === null
+          ? off("keep_time")
+          : {
+              habit: "keep_time",
+              applies: true,
+              slips: time.slip === undefined ? [] : [plain(time.slip)],
+              goalMet: time.goalMet,
+            },
+      look_at_reply: result(
+        "look_at_reply",
+        want.reply.map((r) => (typeof r === "number" ? plain(r) : { ply: r[0], freePiece: r[1] })),
+      ),
+      careful_when_winning:
+        winning === null
+          ? off("careful_when_winning")
+          : result("careful_when_winning", winning.map(plain)),
+      develop_first: result("develop_first", want.develop.map(plain)),
+      slow_down: off("slow_down"),
+    },
+  };
+}
+
+let db: Database;
+
+beforeAll(async () => {
+  db = openHomeDb((await analyzedHome()).home);
+}, 60_000);
+
+afterAll(() => {
+  db?.close();
+  cleanHomes();
+});
+
+describe("M2-02 AC1 to AC5: the fixture games, worked out by hand", () => {
+  it("the table covers every fixture game", () => {
+    const ids = db.prepare<[], string>("SELECT id FROM games ORDER BY id").pluck().all();
+    expect(ids).toEqual(Object.keys(GAMES).map(gameId).sort());
+  });
+
+  it.each(Object.entries(GAMES))("%s", (name, want) => {
+    const endTime = db
+      .prepare<[string], number>("SELECT end_time FROM games WHERE id = ?")
+      .pluck()
+      .get(gameId(name));
+    expect(gameHabits(db, gameId(name))).toEqual(toGameHabits(name, endTime ?? Number.NaN, want));
+  });
+});
+
+// It is given no engine either: only the open database.
+describe("M2-02 AC9: read only", () => {
+  const runAll = () => Object.keys(GAMES).map((name) => gameHabits(db, gameId(name)));
+
+  it("two runs give equal results", () => {
+    expect(runAll()).toEqual(runAll());
+  });
+
+  it("works when the connection refuses every write, and leaves the database the same", () => {
+    const before = db.serialize();
+    db.pragma("query_only = ON"); // from here SQLite answers any write with an error
+    try {
+      const results = runAll();
+      expect(results).toHaveLength(12);
+      expect(results).not.toContain(null);
+    } finally {
+      db.pragma("query_only = OFF");
+    }
+    expect(db.serialize().equals(before)).toBe(true);
+  });
+});
