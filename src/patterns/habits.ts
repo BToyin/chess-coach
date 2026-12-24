@@ -4,17 +4,13 @@
  */
 
 import type { Database } from "better-sqlite3";
-import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
-import { parseSan } from "chessops/san";
-import { makeUci, parseSquare } from "chessops/util";
+import { parseSquare } from "chessops/util";
 import { contextSettings, timeBucketOf } from "../analysis/context.ts";
 import { see } from "../analysis/see.ts";
 import {
-  AHEAD_MIN,
   CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
-  type Color,
   type Fen,
   type GameHabits,
   type Habit,
@@ -26,12 +22,13 @@ import {
   type San,
   type Square,
   type Thresholds,
-  type Uci,
   WINNING_MIN,
   WINS_MATERIAL_SEE,
 } from "../core/index.ts";
 import { developSlips } from "./develop.ts";
+import { ideaBehind } from "./ideas.ts";
 import { type AnalysedGame, loadAnalysedGame, type OwnerMove } from "./load.ts";
+import { isAhead, replyUci } from "./position.ts";
 
 /**
  * One game checked against the four habits, from stored rows only. Null when the game is unknown,
@@ -125,28 +122,14 @@ function roleOn(fen: Fen, name: Square): PieceRole | undefined {
   return square === undefined ? undefined : parseFen(fen).unwrap().board.getRole(square);
 }
 
-/** Won moves with level pieces don't count: the advice is about using extra pieces. */
+/**
+ * Won moves with level pieces don't count: the advice is about using extra pieces. Nor do blunders
+ * without an idea: the coach couldn't say what to do instead.
+ */
 function carefulWhenWinning(moves: readonly OwnerMove[]): HabitResult {
   const winning = moves.filter(
     ({ ply, numbers }) => numbers.winBefore >= WINNING_MIN && isAhead(ply.fenBefore, ply.side),
   );
-  const slips = winning.filter((m) => m.blunder).map(slip);
+  const slips = winning.filter((m) => m.blunder && ideaBehind(m)).map(slip);
   return noSlipGoal("careful_when_winning", winning.length > 0, slips);
-}
-
-/** Whether a side has at least `AHEAD_MIN` pawns' worth more pieces than the other. */
-export function isAhead(fen: Fen, side: Color): boolean {
-  let lead = 0;
-  for (const [, piece] of parseFen(fen).unwrap().board) {
-    lead += piece.color === side ? PIECE_VALUES[piece.role] : -PIECE_VALUES[piece.role];
-  }
-  return lead >= AHEAD_MIN;
-}
-
-/** A stored reply in UCI, given the position it was played in. */
-export function replyUci(fen: Fen, reply: San): Uci {
-  const pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
-  const move = parseSan(pos, reply);
-  if (!move) throw new Error(`Illegal stored reply ${reply} in ${fen}`);
-  return makeUci(move);
 }

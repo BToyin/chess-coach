@@ -22,8 +22,8 @@ import {
   type Uci,
 } from "../core/index.ts";
 import { develops } from "./develop.ts";
-import { isAhead, replyUci } from "./habits.ts";
-import { loadAnalysedGame } from "./load.ts";
+import { loadAnalysedGame, type OwnerMove } from "./load.ts";
+import { isAhead, replyUci } from "./position.ts";
 
 /** A move the owner could play, and the position after it. */
 interface Candidate {
@@ -57,6 +57,7 @@ type Finding = PieceRole | null | undefined;
 
 const FIND: Record<Idea, (choice: Choice) => Finding> = {
   mate: ({ best }) => (best.after.isCheckmate() ? null : undefined),
+  stop_mate: stopMate,
   win_piece: winPiece,
   move_away: (choice) => (isSaved(choice, choice.best.from) ? choice.best.role : undefined),
   protect,
@@ -73,8 +74,8 @@ const FIND: Record<Idea, (choice: Choice) => Finding> = {
 
 /**
  * The first idea of `IDEAS` that is true of `best` and that `played` didn't have; null if none.
- * `reply` is the opponent's best reply to `played`: without it, `stop_check` is never said.
- * Throws for an unreadable position or an illegal move.
+ * `reply` is the opponent's best reply to `played`: without it, `stop_mate` and `stop_check`
+ * are never said. Throws for an unreadable position or an illegal move.
  */
 export function missedIdea(
   fenBefore: Fen,
@@ -104,7 +105,11 @@ export function missedIdea(
 /** The idea behind the better move at one stored move; null if it isn't an analysed owner move. */
 export function slipIdea(db: Database, gameId: string, ply: number): MissedIdea | null {
   const move = loadAnalysedGame(db, gameId)?.moves.find((m) => m.ply.ply === ply);
-  if (!move) return null;
+  return move ? ideaBehind(move) : null;
+}
+
+/** The idea behind the better move at a move that is already loaded. */
+export function ideaBehind(move: OwnerMove): MissedIdea | null {
   const reply = move.blunder?.facts.refutationSan[0];
   return missedIdea(
     move.ply.fenBefore,
@@ -132,10 +137,29 @@ function protect(choice: Choice): Finding {
   );
 }
 
-function stopCheck({ before, best, reply }: Choice): Finding {
+/** The reply was already checkmate before the owner's move, and only the best move stops that. */
+function stopMate(choice: Choice): Finding {
+  const { best, played, reply } = choice;
+  if (reply === null || threatBefore(choice) !== 2) return undefined;
+  const isMate = ({ after }: Candidate) => checkStrength(after, reply) === 2;
+  return isMate(played) && !isMate(best) ? null : undefined;
+}
+
+/** The same for a check that wasn't checkmate: that one is `stop_mate`'s. */
+function stopCheck(choice: Choice): Finding {
+  const { best, reply } = choice;
+  if (reply === null || threatBefore(choice) !== 1) return undefined;
+  return checkStrength(best.after, reply) === 0 ? null : undefined;
+}
+
+/**
+ * How dangerous the reply already was before the owner moved. 0 as well when it can't be asked,
+ * or when the best move gives check: the threat may still be there once that is answered.
+ */
+function threatBefore({ before, best, reply }: Choice): 0 | 1 | 2 {
   const passed = passTurn(before);
-  if (reply === null || passed === null || best.after.isCheck()) return undefined;
-  return checkStrength(best.after, reply) < checkStrength(passed, reply) ? null : undefined;
+  if (reply === null || passed === null || best.after.isCheck()) return 0;
+  return checkStrength(passed, reply);
 }
 
 /** Never said when the owner was in check: they may have been attacking that piece already. */
