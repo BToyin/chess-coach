@@ -3,7 +3,7 @@
  * the first set. `pnpm eval:habits` (AC4, AC5) comes after the answers to the second set.
  *
  * The first set (E01 to E40) is kept as the owner saw it: the rules changed after the answers
- * (D26), so it can't be built again. The second set (N01 to N15) is built from the fixture games.
+ * (D26), so it can't be built again. The second set (N01 to N13) is built from the fixture games.
  */
 
 import { readFileSync } from "node:fs";
@@ -70,29 +70,24 @@ const RULES: Record<Habit, string> = {
 };
 
 /** What the coach should say, by hand: spec 6.5, "Said about one move", after "At move N". */
-const SAID: Record<string, string | null> = {
+const SAID: Record<string, string> = {
   N01: "At move 9 the better move attacked their queen.",
-  N02: "At move 6 your bishop was attacked. The better move took it out of danger.",
-  N03: null,
-  N04: "At move 22 your pawn was attacked. The better move protected it.",
-  N05: "At move 24 you were ahead. The better move offered a trade.",
-  N06: "At move 12 the better move brought out a knight.",
-  N07: "At move 28 they had a dangerous check coming. The better move stopped it.",
-  N08: "At move 5 your knight was attacked. The better move protected it.",
-  N09: "At move 18 the better move attacked their bishop.",
-  N10: "At move 8 the better move castled.",
-  N11: "At move 4 you could win a knight.",
-  N12: null,
-  N13: "At move 27 they had a dangerous check coming. The better move stopped it.",
-  N14: null,
-  N15: "At move 32 you were ahead. The better move offered a trade.",
+  N02: "At move 22 your bishop was attacked. The better move protected it.",
+  N03: "At move 8 the better move was to castle.",
+  N04: "At move 6 your bishop was attacked. The better move took it out of danger.",
+  N05: "At move 28 they had a dangerous check coming. The better move stopped it.",
+  N06: "At move 22 they were threatening checkmate. The better move stopped it.",
+  N07: "At move 32 you were ahead. The better move was to trade pieces.",
+  N08: "At move 12 the better move brought out a knight.",
+  N09: "At move 27 you could win a knight.",
+  N10: "At move 5 your knight was attacked. The better move protected it.",
+  N11: "At move 18 the better move attacked their bishop.",
+  N12: "At move 4 you could win a knight.",
+  N13: "At move 26 your knight was attacked. The better move took it out of danger.",
 };
 
 /** The `careful_when_winning` slips left after M2-10, by hand. */
-const CAREFUL = [
-  ...["missed-rook-skewer:55", "rapid-03:52"],
-  ...["rapid-08:33", "rapid-08:35", "rapid-08:37"],
-];
+const CAREFUL = ["missed-rook-skewer:55", "rapid-08:35"];
 
 const keyOf = (e: { game: string | null; ply: number }) => `${e.game}:${e.ply}`;
 
@@ -128,6 +123,7 @@ describe("M2-04 AC1: the second set", () => {
     const careful = real.filter((e) => e.habit === "careful_when_winning").map(keyOf);
     expect(careful.sort()).toEqual(CAREFUL);
     expect(fresh.slips.careful_when_winning.map(keyOf)).toEqual(CAREFUL);
+    expect(examples.filter((e) => e.habit === "careful_when_winning").length).toBeGreaterThan(4);
     const all = HABITS.flatMap((h) => fresh.slips[h]).flatMap((s) => s.idea?.idea ?? []);
     expect(new Set(real.flatMap((e) => e.idea ?? []))).toEqual(new Set(all));
   });
@@ -196,14 +192,6 @@ describe("M2-04 AC1: the second set", () => {
       }
     }
     expect(checked).toBeGreaterThanOrEqual(8);
-  });
-
-  it("in the rook trade example, every answer to the check is met by mate", () => {
-    const e = examples.find((x) => x.id === "N05");
-    const inCheck = play(play(position(e?.fenBefore ?? ""), e?.uci ?? ""), e?.replyUci ?? "");
-    const answers = [...inCheck.allDests()].flatMap(([from, to]) => [...to].map((t) => [from, t]));
-    expect(answers).toEqual([[square("f3"), square("e1")]]);
-    expect(play(play(inCheck, "f3e1"), "d1e1").isCheckmate()).toBe(true);
   });
 });
 

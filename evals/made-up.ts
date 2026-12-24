@@ -47,18 +47,18 @@ export const MADE_UP: readonly MadeUp[] = [
     reply: "Nxf7",
   },
   {
-    // A bishop up. Rc2 leaves the d-file, and Rd1+ Ne1 Rxe1 is mate. 89 to 0.
-    name: "made-up-trade-rooks",
+    // A bishop up. It can't move, because the king is behind it. Only f3 keeps it. 92 to 49.
+    name: "made-up-ahead-protect",
     habit: "careful_when_winning",
     myColor: "white",
-    from: "3rk3/pp3pp1/2n1p2p/8/8/P3BN2/1P1R1PPP/6K1 w - - 0 24",
-    line: ["Rc2"],
-    best: "Rxd8+",
-    reply: "Rd1+",
+    from: "4r1k1/ppp3pp/8/8/4B3/8/PP3PPP/R3K3 w Q - 0 22",
+    line: ["O-O-O"],
+    best: "f3",
+    reply: "Rxe4",
   },
   {
-    // A bishop up and in check. Kh2 Qf4+ wins the bishop on b4. 90 to 50.
-    name: "made-up-trade-queens",
+    // A bishop up and in check. Kh2 Qf4+ wins the bishop on b4. 87 to 49.
+    name: "made-up-ahead-trade",
     habit: "careful_when_winning",
     myColor: "white",
     from: "6k1/p4pp1/7p/8/1B6/3Q3P/P4PP1/2q3K1 w - - 0 32",
@@ -67,13 +67,23 @@ export const MADE_UP: readonly MadeUp[] = [
     reply: "Qf4+",
   },
   {
-    // A bishop up. Rc8 was mate already, because the king has no way out. g6 makes one. 92 to 0.
-    name: "made-up-stop-check",
+    // Ahead and in check. The bishop on a6 can take the knight that attacks king and rook. 95 to 9.
+    name: "made-up-ahead-win-piece",
+    habit: "careful_when_winning",
+    myColor: "white",
+    from: "3r2k1/p1p2ppp/Bp6/8/7N/1PR3P1/P3nP1P/6K1 w - - 0 27",
+    line: ["Kf1"],
+    best: "Bxe2",
+    reply: "Nxc3",
+  },
+  {
+    // A knight up. The pawn on g4 attacks the knight on h5, and f6 is its only safe square. 91 to 51.
+    name: "made-up-ahead-move-away",
     habit: "careful_when_winning",
     myColor: "black",
-    from: "6k1/p4ppp/1p6/3b4/8/P3P3/1r3PPP/2R3K1 b - - 0 27",
-    line: ["Ra2"],
-    best: "g6",
-    reply: "Rc8#",
+    from: "5rk1/1pp2ppp/2n5/7n/6P1/5P1P/PP4K1/2BR4 b - - 0 26",
+    line: ["Re8"],
+    best: "Nf6",
+    reply: "gxh5",
   },
 ];

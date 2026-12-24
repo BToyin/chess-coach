@@ -66,20 +66,18 @@ const LEFT_OUT = "rapid-01-no-clocks";
  */
 const SECOND_SET: readonly ([Habit, string, number] | string)[] = [
   ["look_at_reply", "rapid-06", 17],
+  "made-up-ahead-protect",
+  ["develop_first", "rapid-01", 15],
   "made-up-move-away",
-  ["careful_when_winning", "rapid-08", 33],
-  ["look_at_reply", "rapid-05", 43], // the pawn it names is where they give checkmate
-  "made-up-trade-rooks",
-  ["develop_first", "rapid-07", 24], // the knight also makes room for the rook on a8
   ["careful_when_winning", "missed-rook-skewer", 55],
+  ["look_at_reply", "rapid-05", 43],
+  "made-up-ahead-trade",
+  ["develop_first", "rapid-07", 24], // the knight also makes room for the rook on a8
+  "made-up-ahead-win-piece",
   "made-up-protect",
   ["careful_when_winning", "rapid-08", 35], // the idea leaves out the check that costs the queen
-  ["develop_first", "rapid-01", 15],
   "made-up-win-piece",
-  ["careful_when_winning", "rapid-03", 52],
-  "made-up-stop-check",
-  ["careful_when_winning", "rapid-08", 37],
-  "made-up-trade-queens",
+  "made-up-ahead-move-away",
 ];
 
 interface Row {

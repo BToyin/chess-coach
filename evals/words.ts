@@ -34,11 +34,12 @@ export const RULES: Readonly<Record<Habit, string>> = {
 /** Spec 6.5, "Said about one move". */
 const IDEA_SENTENCES: Readonly<Record<Idea, string>> = {
   mate: "You had checkmate.",
+  stop_mate: "They were threatening checkmate. The better move stopped it.",
   win_piece: "You could win a {piece}.",
   move_away: "Your {piece} was attacked. The better move took it out of danger.",
   protect: "Your {piece} was attacked. The better move protected it.",
   stop_check: "They had a dangerous check coming. The better move stopped it.",
-  trade: "You were ahead. The better move offered a trade.",
+  trade: "You were ahead. The better move was to trade pieces.",
   attack: "The better move attacked their {piece}.",
   develop: "The better move brought out a {piece}.",
 };
@@ -46,7 +47,7 @@ const IDEA_SENTENCES: Readonly<Record<Idea, string>> = {
 /** "At move 12 your bishop was attacked. ...", as in the example of spec 6.5, `--last`. */
 export function ideaSentence({ idea, piece }: MissedIdea, move: number): string {
   const text =
-    idea === "develop" && piece === null ? "The better move castled." : IDEA_SENTENCES[idea];
+    idea === "develop" && piece === null ? "The better move was to castle." : IDEA_SENTENCES[idea];
   if (text.includes("{piece}") && piece === null) throw new Error(`${idea} needs a piece`);
   const said = text.replace("{piece}", piece ?? "");
   return `At move ${move} ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
@@ -56,21 +57,17 @@ export function ideaSentence({ idea, piece }: MissedIdea, move: number): string 
 const NOTES: Readonly<Record<string, string>> = {
   "missed-rook-skewer:55":
     "After your move, their bishop could give check. When your king moves away, they take the rook behind it.",
-  "rapid-03:52":
-    "After your move, their rook could go to d6 and attack your bishop. If the bishop moves away, they take the rook behind it.",
   "rapid-07:24":
     "Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.",
-  "rapid-08:33":
-    "After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.",
   "rapid-08:35":
     "After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.",
   "made-up-protect":
     "After your move, their bishop could take your knight on d4. If your queen takes back, their knight takes her.",
   "made-up-win-piece":
     "After your move, their knight could take your pawn on f7. There it attacks both your queen and your rook.",
-  "made-up-trade-rooks":
-    "After your move, their rook could give check on d1. Your knight can only get in the way, and then they take it with checkmate.",
-  "made-up-trade-queens":
+  "made-up-ahead-win-piece":
+    "You were in check. After your move, their knight could take your rook on c3.",
+  "made-up-ahead-trade":
     "You were in check. After your move, their queen could give check again on f4 and then take your bishop on b4.",
 };
 
