@@ -4,7 +4,8 @@
  * recent games not analysed yet, newest first, with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
  * stores the owner's blunders. The work is done in `src/analysis/`; this file draws the
  * progress bar and prints the summary and the blunders found in each game, each game named
- * the way `coach report --last` names it (M1-17).
+ * the way `coach report --last` names it (M1-17). Last, it picks and stores the habit to work on
+ * when a new one is due (spec 6.5, M2-03); nothing is printed about it yet.
  */
 
 import { availableParallelism, homedir } from "node:os";
@@ -33,6 +34,7 @@ import {
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
 import { gamesToAnalyse } from "../../db/repos/move-evals.ts";
 import { EnginePool, poolSize } from "../../engine/index.ts";
+import { updateFocus } from "../../patterns/index.ts";
 import { reportGameById } from "../../report/last.ts";
 import { gameLine } from "../../report/words.ts";
 import { installHint } from "../install-hint.ts";
@@ -171,7 +173,7 @@ function defaultOpenEngine(path: string, size: number): Promise<ClosableEvaluato
 
 /**
  * Runs `coach analyze`. Returns the totals, or null when there was nothing to analyse (the
- * engine is not started then).
+ * engine is not started then). Either way, it picks a new focus if one is due.
  *
  * @throws a `CoachError` for config, engine or database errors; games finished before the
  *   error are stored, and every engine result is cached, so a re-run resumes.
@@ -188,6 +190,8 @@ export async function runAnalyze(
   try {
     if (gamesToAnalyse(db, recent).length === 0) {
       deps.out(nothingToAnalyse(scope));
+      // Games analysed before the focus existed still get one.
+      updateFocus(db, { overrides: thresholds });
       return null;
     }
     const size = poolSize(availableParallelism(), thresholds.ENGINE_POOL_MAX ?? ENGINE_POOL_MAX);
@@ -212,6 +216,8 @@ export async function runAnalyze(
         return { name: game ? gameLine(game, deps.timeZone) : UNKNOWN_GAME, blunders };
       });
       for (const line of [...summaryLines(counts), ...blunderLines(named)]) deps.out(line);
+      // Last, so that an error here can't cost any analysis: every game is stored already.
+      updateFocus(db, { overrides: thresholds });
       return counts;
     } finally {
       deps.progress?.(null);

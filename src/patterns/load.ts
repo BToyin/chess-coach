@@ -1,4 +1,4 @@
-/** Reads what the habit checks need for one game (spec 6.5): stored rows only, never the engine. */
+/** Reads what the habit checks need (spec 6.5): stored rows only, never the engine. */
 
 import type { Database } from "better-sqlite3";
 import type { Blunder, Color, EpochMs, Game, GameResult, MoveEval, Ply } from "../core/index.ts";
@@ -23,6 +23,36 @@ export interface AnalysedGame {
   won: boolean;
   /** The owner's moves in the order played: the owner's move N is at index N - 1. */
   moves: OwnerMove[];
+}
+
+/** Which game it is, without its moves. */
+export interface AnalysedGameRef {
+  id: string;
+  endTime: EpochMs;
+  /** Whether any owner move has a known clock. */
+  hasClock: boolean;
+}
+
+/**
+ * Every fully analysed game, newest first (ties by id, as `gamesToAnalyse` orders them): the
+ * games `loadAnalysedGame` loads. It reads no positions or blunders, so it is quick with many games.
+ */
+export function analysedGames(db: Database): AnalysedGameRef[] {
+  return db
+    .prepare<[], { id: string; endTime: EpochMs; hasClock: number }>(
+      `SELECT g.id, g.end_time AS endTime, EXISTS (
+         SELECT 1 FROM plies p
+         WHERE p.game_id = g.id AND p.is_mine = 1 AND p.clock_ms_after IS NOT NULL) AS hasClock
+       FROM games g
+       WHERE EXISTS (SELECT 1 FROM plies p WHERE p.game_id = g.id AND p.is_mine = 1)
+         AND NOT EXISTS (
+           SELECT 1 FROM plies p
+           LEFT JOIN move_evals m ON m.game_id = p.game_id AND m.ply = p.ply
+           WHERE p.game_id = g.id AND p.is_mine = 1 AND m.ply IS NULL)
+       ORDER BY g.end_time DESC, g.id DESC`,
+    )
+    .all()
+    .map((row) => ({ ...row, hasClock: row.hasClock === 1 }));
 }
 
 const WIN_OF: Record<Color, GameResult> = { white: "1-0", black: "0-1" };
