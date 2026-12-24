@@ -387,8 +387,9 @@ The other two reasons have fixed sentences:
 - **Attacked** means the other side, if it were their move, has a capture there that wins at least 1 pawn by SEE. **Safe** is the opposite. When the question can't be asked because the side to skip its move is in check, nothing counts as attacked.
 - When the best move gives check, `move_away`, `protect`, `stop_check` and `attack` aren't said: the other side must answer the check first, and their threat may still be there afterwards. A check that takes a piece still counts for `win_piece`.
 - A **safe** check is one that doesn't lose the checking piece by SEE. It "stops" when the same move is no longer legal, no longer check, or no longer safe, or when it was checkmate and no longer is.
+- `attack` isn't said when the owner was in check: they may have been attacking that piece already.
 - An idea is said only if the move played didn't do the same: it isn't said when the move played also wins the same value or more, trades, attacks a piece of the same or higher value, or develops.
-- With several pieces that fit, the most valuable one is named.
+- With several pieces that fit, the most valuable one is named (a bishop before a knight).
 - `keep_time` has no idea: its slips are about the clock.
 - **The idea missed most:** over the focus habit's slips in the last `WINDOW_GAMES` analysed games, the idea found most often, if it was found at least `IDEA_MIN_COUNT` (2) times (ties: table order).
 - Ideas are worked out from stored moves and never run the engine.
