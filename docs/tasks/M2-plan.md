@@ -25,14 +25,15 @@ One lane: each task waits for the one before it.
 | 2 | [M2-02 Habit checks](M2-02-habit-checks.md) | Tester, Implementer | yes | medium | – |
 | 3 | [M2-03 Focus](M2-03-focus.md) | Tester, Implementer | yes | medium | – |
 | 3a | [M2-09 Fairer habit rules](M2-09-fairer-rules.md) (added 2026-12-24) | Planner, Tester, Implementer | yes | high | Approve |
-| 3b | [M2-04 Example review](M2-04-example-review.md) | Tester + owner | – | high | Judge the examples (about 1 session) |
+| 3b | [M2-10 The idea behind the better move](M2-10-ideas.md) (added 2026-12-24, D26) | Planner, Tester, Implementer | yes | high | Approve |
+| 3c | [M2-04 Example review](M2-04-example-review.md) | Tester + owner | – | high | Judge the examples (about 1 session) |
 | 4 | [M2-05 `coach report`](M2-05-report-focus.md) | Implementer | no | medium | – |
 | 5 | [M2-06 `coach report --last`](M2-06-last-game-focus.md) | Tester (updated tests), Implementer | yes (updated tests) | high | Try it on real games, then approve |
 | 6 | [M2-07 Opening notes](M2-07-opening-notes.md) | Implementer | no | medium | – |
 | 7 | [M2-08 M1 leftovers](M2-08-m1-leftovers.md) | Implementer | no | medium | – |
 | 8 | [M2-AUDIT](M2-AUDIT.md) | Reviewer | – | low | Read the audit |
 
-M2-04 is a Tester task and starts once M2-09 has merged. The report is usable after M2-06.
+M2-04 is a Tester task and starts once M2-10 has merged. The owner judged a first set of examples on 2026-12-24, before M2-10. The report is usable after M2-06.
 
 ## Where the habits come from
 
@@ -43,7 +44,7 @@ Published advice and data for players below 1000, then a check against the owner
 | `look_at_reply` | Missed threats and hung pieces are the two largest groups of mistakes at 600 to 1000 ([Chess Triage](https://chesstriage.com/chess-mistakes-by-rating/)); a hanging piece is the most common blunder at 1000 ([ChessStats](https://chessstats.gg/stats/rating-1000)) | Yes, the most frequent slip |
 | `careful_when_winning` | About a third of mistakes at 800 to 1000 are made while winning (Chess Triage) | Yes, about the same share |
 | `develop_first` | Too many pawn moves, and attacking before developing ([H. Soyama](https://www.chess.com/blog/IM-HAKUJI/7-mistakes-800-1200-rated-players-make-every-game-and-how-to-fix-them), [CM Olaffo](https://lichess.org/@/Olaffo/blog/the-3-most-common-blunders-under-1000-and-how-to-avoid-them/xYhSsB5c)) | Yes. Moving the same piece twice is more common than the pawn moves |
-| `slow_down` | "Playing too fast" is on both coaches' lists | Rare |
+| `slow_down` (dropped, D26) | "Playing too fast" is on both coaches' lists | Rare; the owner called 0 of 4 examples fair |
 | `keep_time` | Rare at this level: 7% of 10-minute games at 1000 reach under a tenth of the clock (ChessStats) | Far more often than that, so it is the first focus |
 
 **Left out, because the owner's games don't show a cost:** castling early, bringing the queen out early, and missing free pieces.
@@ -58,7 +59,7 @@ Dropped: motif detectors, the classifier, `coach report --patterns`, golden sets
 
 ## Owner time
 
-About 4 to 5 sessions: this plan; M2-00; M2-09; judging the examples; trying M2-06; the audit.
+About 4 to 5 sessions: this plan; M2-00; M2-09; M2-10; judging the examples; trying M2-06; the audit.
 
 ## Definition of done for M2
 

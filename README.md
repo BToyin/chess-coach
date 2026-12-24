@@ -27,7 +27,6 @@ Steps 4 to 6 are Milestone 2, which isn't built yet. Until then, `coach report -
 | Look at their checks and captures | I blunder, and their best answer is a check or a capture |
 | Stay careful when I'm winning | I blunder from a clearly winning position |
 | Bring my pieces out first | An early pawn move, or moving the same piece twice, costs me something while a knight or bishop is still at home |
-| Slow down on quick moves | I blunder on a move I spent under 3 seconds on |
 
 ## The daily drill (on hold)
 

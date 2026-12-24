@@ -2,13 +2,12 @@
 
 import type { EpochMs, PieceRole } from "./chess.ts";
 
-/** The five habits, in the list order of spec 6.5, which breaks ties between them. */
+/** The four habits, in the list order of spec 6.5, which breaks ties between them. */
 export const HABITS = [
   "keep_time",
   "look_at_reply",
   "careful_when_winning",
   "develop_first",
-  "slow_down",
 ] as const;
 
 export type Habit = (typeof HABITS)[number];
@@ -31,7 +30,7 @@ export interface HabitResult {
   goalMet: boolean | null;
 }
 
-/** One analysed game checked against all five habits. Worked out on demand, never stored. */
+/** One analysed game checked against every habit. Worked out on demand, never stored. */
 export interface GameHabits {
   gameId: string;
   endTime: EpochMs;
@@ -42,6 +41,26 @@ export interface GameHabits {
   /** The owner's lowest clock in the game; null if unknown. */
   lowestClockMs: number | null;
   results: Record<Habit, HabitResult>;
+}
+
+/** What a better move was for, in the order they are tried (spec 6.5, M2-10). */
+export const IDEAS = [
+  "mate",
+  "win_piece",
+  "move_away",
+  "protect",
+  "trade",
+  "attack",
+  "develop",
+] as const;
+
+export type Idea = (typeof IDEAS)[number];
+
+/** The idea behind a better move that the move played didn't have. */
+export interface MissedIdea {
+  idea: Idea;
+  /** The piece the idea is about; null for `mate`, `trade` and castling. */
+  piece: PieceRole | null;
 }
 
 /** One habit over a window of analysed games. */

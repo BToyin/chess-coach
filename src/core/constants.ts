@@ -142,6 +142,10 @@ export const CLOCK_GOAL_MOVE = 20;
 export const CLOCK_GOAL_SHARE = 0.5;
 /** `careful_when_winning`: the owner is winning from this win chance up (spec 6.5). */
 export const WINNING_MIN = 80;
+/** ...and is ahead with at least this many pawns' worth more pieces (spec 6.5). */
+export const AHEAD_MIN = 2;
+/** An idea is "what you miss most" when it was missed at least this many times (spec 6.5). */
+export const IDEA_MIN_COUNT = 2;
 /** `develop_first` looks at the owner's moves up to this number (spec 6.5). */
 export const DEVELOP_MAX_MOVE = 15;
 /** `develop_first`: a slip cost at least this many win% points (spec 6.5). */

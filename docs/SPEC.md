@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.3.2, Milestone 1 done, Milestone 2 being built around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.3.3, Milestone 1 done, Milestone 2 being built around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -41,7 +41,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S2 | `coach sync`: fetch finished games from the chess.com public API | Incremental, uses ETag/Last-Modified, standard chess only. `coach analyze` runs the same download first (S3, M1-19); `coach sync` stays as its own command, to download without analysing |
 | S3 | `coach analyze`: first downloads new games from chess.com, as `coach sync` does (M1-19), then runs a Stockfish evaluation of every position in the owner's 20 most recent games not analysed yet, newest first (`--recent <n>` for more, `--all` for every game; M1-14) | Two-pass (cheap scan, then deep check), cached by FEN. If the download fails (offline, chess.com down or rate-limiting), it warns and analyses the games already saved; `--no-sync` skips the download (M1-19) |
 | S4 | Blunder detection on **the user's moves only** | Win-percentage drop model (section 6.2) |
-| S5 | **Habit checks:** every one of the owner's moves and clock times in a game is checked against five habits | Deterministic rules (section 6.5). The five board patterns of section 6.3 are **paused** (D22) |
+| S5 | **Habit checks:** every one of the owner's moves and clock times in a game is checked against four habits | Deterministic rules (section 6.5). The five board patterns of section 6.3 are **paused** (D22) |
 | S6 | Context tags: game phase, piece moved, piece lost, clock left, time spent on the move | From PGN `[%clk]` comments |
 | S7 | `coach report`: the current focus, its rule and why, over the last 20 games; whether it is better or worse than in the 20 games before; `--details` adds every habit and the clock report; `--board` shows one example of the focus on a board; `--last` says whether the last game kept to the focus; `--last --board` shows that game's three worst blunders on a board | No move codes, engine lines or win percentages outside `--board` (section 6.5) |
 | S8 | **Focus selection:** one habit at a time, kept for 10 games | Section 6.5. Falls back to "look at their checks and captures" when there is too little evidence |
@@ -323,15 +323,14 @@ The `facts` JSON on each blunder holds the explanation inputs: pattern, sub-patt
 
 A **habit** is something the owner can do in any game. Each is checked on **all** the owner's moves and clock times in a game, not only on blunders. The checks use stored data (`plies`, `move_evals`, `blunders`) and never run the engine.
 
-**The five habits, in list order**
+**The four habits, in list order** (a fifth, `slow_down`, was dropped in v1.3.3, D26)
 
 | Habit | Applies to a game when | A **slip** is | The game's **goal** |
 |---|---|---|---|
 | `keep_time` | The clock is known | The owner's clock reached `time_trouble` (6.4). At most one per game | At least `CLOCK_GOAL_SHARE` (50%) of the base time left after the owner's move `CLOCK_GOAL_MOVE` (20): 5 minutes in a 10-minute game. Not judged if the game ended sooner |
 | `look_at_reply` | Always | A blunder (6.2) whose best reply, the first move of the stored refutation, is a check or a capture | No slip |
-| `careful_when_winning` | The owner reached a win chance of at least `WINNING_MIN` (80) before one of their moves | A blunder played from a win chance of at least `WINNING_MIN` | No slip |
+| `careful_when_winning` | Before one of their moves, the owner was **ahead**: a win chance of at least `WINNING_MIN` (80) and at least `AHEAD_MIN` (2) pawns' worth more pieces than the opponent (6.3 values, pawns included) | A blunder played while ahead | No slip |
 | `develop_first` | Always | One of the owner's first `DEVELOP_MAX_MOVE` (15) moves that cost at least `HABIT_COST_MIN` (5) win-percentage points while a knight or bishop was still on its own starting square, and either (a) the engine's best move developed a piece and the move played didn't, or (b) it moved a queen, rook, bishop or knight that had already moved, without capturing, and the engine's best move was with a different piece. **Developing** means castling, or moving a knight or bishop off its own starting square | No slip |
-| `slow_down` | Time spent is known on at least one move | A blunder on a fast move (6.4) outside `time_trouble` | No slip |
 
 - **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice is often right too, for example when it is attacked. So when the engine's best move uses the same piece, only the square was wrong, and it isn't a slip (M2-09).
 - One move can be a slip in more than one habit.
@@ -353,19 +352,17 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 |---|---|---|
 | `keep_time` | Keep time for the end. | Have {goal} left at move 20. |
 | `look_at_reply` | Look at their checks and captures. | Before you move, look at every check and capture they would have, even from across the board. |
-| `careful_when_winning` | Stay careful when you're winning. | When you're ahead, make the safe move, not the clever one. |
+| `careful_when_winning` | Stay careful when you're winning. | When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade. |
 | `develop_first` | Bring your pieces out first. | Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. |
-| `slow_down` | Slow down on quick moves. | Count to three before every move. |
 
-**Why sentences.** For `first` and `evidence`, the two counts over the last `WINDOW_GAMES` analysed games: "Why: {what happened} in {slip games} of your last {n} games, and you didn't win {not won} of them." The part after the comma is left out when {not won} is 0. When {slip games} is 0, which can only happen with `first`: "Why: you haven't run very low on time lately, but good moves at the end of a game need time."
+**Why sentences.** For `first` and `evidence`, the two counts over the last `WINDOW_GAMES` analysed games: "Why: {what happened} in {slip games} of your last {n} games, and you didn't win {not won} of them." The part after the comma is left out when {not won} is 0. When {slip games} is 0, which can only happen with `first`: "Why: you haven't run very low on time lately, but good moves at the end of a game need time." If none of those games has clock times, it is: "Why: running out of time is a common way to lose."
 
 | Habit | What happened |
 |---|---|
 | `keep_time` | you ran very low on time |
 | `look_at_reply` | you missed a check or a capture |
-| `careful_when_winning` | you blundered in a winning position |
+| `careful_when_winning` | you blundered when you were ahead in pieces |
 | `develop_first` | an early move cost you while a knight or bishop was still at home |
-| `slow_down` | you blundered on a quick move |
 
 The other two reasons have fixed sentences:
 
@@ -374,15 +371,34 @@ The other two reasons have fixed sentences:
 | `too_few_games` | Why: there are too few games to tell yet, and this is the best place to start. |
 | `nothing_stands_out` | Why: nothing stands out in your last {n} games, and this habit helps in every game. |
 
+**The idea behind the better move** (M2-10, D26). A rule alone doesn't help the owner find a move they didn't see. So for a slip, the coach also says what the engine's best move was *for*, when one of these ideas is true on the board. The first match in this order is used. If none is, the coach says nothing about the idea, rather than guess.
+
+| Idea | True when | Said about one move | Said about a pattern |
+|---|---|---|---|
+| `mate` | The best move is checkmate | You had checkmate. | look for checkmate first |
+| `win_piece` | The best move is a capture that wins at least 1 pawn by SEE | You could win a {piece}. | see if you can take something safely |
+| `move_away` | An owner piece was attacked, the best move takes it to a safe square, and the move played leaves it attacked | Your {piece} was attacked. The better move took it out of danger. | move an attacked piece out of danger |
+| `protect` | An owner piece or pawn was attacked, the best move makes it safe without moving it, and the move played leaves it attacked | Your {piece} was attacked. The better move protected it. | protect a piece or pawn that is attacked |
+| `trade` | The owner is at least `AHEAD_MIN` pawns' worth ahead, and the best move takes a piece, or lets the opponent take one, for a piece of the same value (never a pawn) | You were ahead. The better move offered a trade. | when you're ahead, offer a trade |
+| `attack` | The best move newly attacks an opponent's knight, bishop, rook or queen | The better move attacked their {piece}. | look for a move that attacks one of their pieces |
+| `develop` | The best move castles, or takes a knight or bishop off its starting square | The better move brought out a {piece}. / The better move castled. | bring out a knight or bishop, or castle |
+
+- **Attacked** means the other side, if it were their move, has a capture there that wins at least 1 pawn by SEE. **Safe** is the opposite. When the question can't be asked because the side to skip its move is in check, nothing counts as attacked.
+- An idea is said only if the move played didn't do the same: it isn't said when the move played also wins the same value or more, trades, attacks a piece of the same or higher value, or develops.
+- With several pieces that fit, the most valuable one is named.
+- `keep_time` has no idea: its slips are about the clock.
+- **The idea missed most:** over the focus habit's slips in the last `WINDOW_GAMES` analysed games, the idea found most often, if it was found at least `IDEA_MIN_COUNT` (2) times (ties: table order).
+- Ideas are worked out from stored moves and never run the engine.
+
 **Better or worse.** The focus's slip games in the last `WINDOW_GAMES` analysed games are compared with the `WINDOW_GAMES` before them, and the report shows the older count. It says "better" or "worse" only when the two differ by at least `TREND_MIN_CHANGE` (5) games, else "about the same", because smaller changes are often luck. With fewer than 40 analysed games, or when the habit applied to no game in one of the two groups, `coach report` leaves the line out and `--details` says why.
 
 **One example** (`coach report --board`). The slip of the focus habit that cost most in the last `WINDOW_GAMES` analysed games (ties: the newest), on the board page of S15, under the habit's name and rule. It uses the stored engine lines and never runs the engine. `keep_time` has no position, so the command says so and writes no page; the same when the focus has no slip.
 
 **What each report shows**
 
-- **`coach report`:** the focus, its rule, why, better or worse than before, how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; left out if none).
-- **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed, else the rule of the first other habit in list order with a slip, else "keep doing this". Slips are placed by move number ("at moves 8 and 10"), never by move codes.
-- **`coach report --board`:** one example of the focus, as above.
+- **`coach report`:** the focus, its rule, why, the idea missed most ("What you miss most: move an attacked piece out of danger (4 times)."), better or worse than before, how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; left out if none).
+- **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed, else the rule of the first other habit in list order with a slip, else "keep doing this". With a rule comes the idea behind the better move at the costliest of that habit's slips in the game that has one ("At move 12 your bishop was attacked. The better move took it out of danger."). Slips are placed by move number ("at moves 8 and 10"), never by move codes.
+- **`coach report --board`:** one example of the focus, as above, with the idea behind the better move.
 - **`coach report --last --board`:** the M1 report and board page.
 - **`coach report --details`:** games with a slip, how many of those weren't won, and games that apply, per habit; the clock measures of section 6.4; and the opening notes below.
 
@@ -516,7 +532,7 @@ There are four roles. The README listed six. Data, Analysis and Drill (plus Coac
 | **Reviewer** | Nothing in the repository. Posts reviews and sets its commit statuses (section 8.8) | Push commits; merge | Opus 5.5, high | Each PR, and the milestone audits (section 8.9) |
 | **Human (owner)** | Approves the spec, milestone plans and acceptance criteria, golden-set labels and `risk:high` PRs; audits merged work | Gate routine merges: those are automatic (section 8.7) | – | Gates in 8.3; one 25-minute session a day |
 
-**When the Tester is used.** A separate Tester pays off where a wrong implementation could pass tests written by the same agent, because the right answer needs chess judgement or careful maths. Those tasks are marked **Tester: yes**: M1-06 (blunder detection), M2-01 (SEE), M2-02 (habit checks), M2-03 (focus selection), M3-02 (acceptable-move sets) and M4-02 (grounding validator). The Tester does not read the implementation, so its tests check the spec rather than the code's own assumptions. On every other task, the Implementer writes the acceptance tests from the acceptance criteria itself, and the Reviewer checks that each criterion has a test.
+**When the Tester is used.** A separate Tester pays off where a wrong implementation could pass tests written by the same agent, because the right answer needs chess judgement or careful maths. Those tasks are marked **Tester: yes**: M1-06 (blunder detection), M2-01 (SEE), M2-02 (habit checks), M2-03 (focus selection), M2-09 and M2-10 (habit rules and ideas), M3-02 (acceptable-move sets) and M4-02 (grounding validator). The Tester does not read the implementation, so its tests check the spec rather than the code's own assumptions. On every other task, the Implementer writes the acceptance tests from the acceptance criteria itself, and the Reviewer checks that each criterion has a test.
 
 Implementers always write **unit tests** for their own internals.
 
@@ -782,9 +798,10 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 |---|---|---|---|
 | M2-00 Contracts | Planner | high | Habit and focus types, constants, the `focuses` table, and the M1 leftovers in `src/core/` (questions 10, 12, 25) |
 | M2-01 SEE | Implementer; **Tester: yes** | medium | All fixture SEE positions correct, including x-rays and pins |
-| M2-02 Habit checks | Implementer; **Tester: yes** | medium | The five habits of section 6.5 for one game: applies, slips, goal |
+| M2-02 Habit checks | Implementer; **Tester: yes** | medium | The habits of section 6.5 for one game: applies, slips, goal |
 | M2-03 Focus selection | Implementer; **Tester: yes** | medium | Section 6.5: first focus, 10 games, evidence rule, too little evidence; `coach analyze` picks and stores it |
 | M2-09 Fairer habit rules | Planner, Implementer; **Tester: yes** | high (spec) | Two rule fixes in section 6.5, before the example review |
+| M2-10 The idea behind the better move | Planner, Implementer; **Tester: yes** | high (spec, contracts) | Names what the better move was for; drops `slow_down`; "winning" means ahead in pieces |
 | M2-04 Example review + habit eval | Tester + owner | high | The owner judges whether each flagged example is fair advice; `pnpm eval:habits` (section 10.1) |
 | M2-05 `coach report` | Implementer | medium | The focus view, better or worse than before, and `--details` |
 | M2-06 `coach report --last` and `coach analyze` | Implementer | high (the owner reads the wording before approving) | Focus first, boards behind `--board`; one example of the focus with `coach report --board`; `coach analyze` ends with the focus |
@@ -810,7 +827,7 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 
 ### M4: Explanations and stats (two Implementer lanes in parallel, section 8.4)
 
-> **On hold with M3 (v1.3, D22),** except M4-05 (stats), which then measures the section 1 habit KPIs. Fixed sentences are enough for five habits.
+> **On hold with M3 (v1.3, D22),** except M4-05 (stats), which then measures the section 1 habit KPIs. Fixed sentences are enough for four habits.
 
 | Task | Owner | Risk | Acceptance criteria (summary) |
 |---|---|---|---|
@@ -989,6 +1006,8 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D24 | Habits chosen from published advice and data for players below 1000, then kept only if the owner's games show them | Advice alone; the owner's games alone | Owner's request, 2026-12-22: "do a generic analysis and search for the most beginner mistakes people at my level (below 1000) makes", including the Italian and the Pirc. Keeping only what the owner's games show is the Planner's choice. Sources and the habits left out are in `docs/tasks/M2-plan.md` |
 | D25 | **Five changes from the owner's outline of 2026-12-23:** rank habits by games with a slip that weren't won; compare with the 20 games before; one example of the focus on a board; focus slips as the headline number; the "name it without looking" test at stop point B. The opening notes stay | The whole outline: up to three themes at once; fork, pin, skewer and discovered attack as separate themes; counting undeveloped pieces, early queens and late castling whatever they cost | Owner's decision, 2026-12-23. In the 11 different fixture games, no single tactic came up 3 times across 2 games, and in 4 of the 5 cases the opponent's move was a check, which `look_at_reply` covers. The early-queen count would flag 6 of those games, 5 of them won |
 
+| D26 | **Name the idea behind the better move** (v1.3.3); drop `slow_down`; count "winning" only when ahead in pieces | Keep fixed rules only; keep `slow_down` and reword it | Owner's feedback on 27 examples, 2026-12-24: "Instead of saying to make the safe move, it should tell me the theme or idea behind a safe move so I can replicate that thinking." They called 0 of 4 `slow_down` examples and 1 of 6 `careful_when_winning` examples fair, against 6 of 6 for `look_at_reply`, 3 of 3 for `keep_time` and 3 of 4 for `develop_first`. In 3 of the 5 "winning" examples they rejected, the pieces were level. Dropping `slow_down` also rests on the Planner's reading of "one of my issues is not playing too fast" (question 31) |
+
 ---
 
 ## 14. After the MVP
@@ -1077,9 +1096,22 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - **Focus (M2-03):** slips only in won games count as "nothing stands out". `keep_time` comes first as soon as any analysed game has clock times. `coach analyze` also picks a focus, if one is due, when there are no new games.
     - **Fairer rules (M2-09):** moving the same piece again isn't a slip when the engine also wanted to move that piece. A piece that had just captured something is called free only if the reply still wins at least 2 pawns' worth overall. The "why" sentence for a first focus with no slips.
 
+31. **Ideas behind the better move (M2-10).** Not yet answered; each is built as listed unless the owner says otherwise:
+    - `slow_down` is dropped, because the Planner read the owner's "one of my issues is not playing too fast" as "I don't play too fast".
+    - "Ahead" means at least 2 pawns' worth more pieces, as well as a win chance of 80% or more.
+    - The seven ideas, their order and their sentences are those of section 6.5. When none fits, the coach says nothing about the idea.
+    - The report names an idea as "what you miss most" only if it was missed at least twice.
+
 ---
 
 ## 16. Changelog
+
+**v1.3.3** (M2-10)
+
+- **The idea behind the better move** (section 6.5, D26): the owner's request after judging 27 examples. New constants `AHEAD_MIN` and `IDEA_MIN_COUNT`.
+- **`slow_down` dropped, `careful_when_winning` narrowed** (section 6.5, D26): the owner found their advice unfair.
+- **Wording** (section 6.5): the "why" sentence when no recent game has clock times.
+- **Open question 31** lists the new defaults.
 
 **v1.3.2** (M2-09)
 

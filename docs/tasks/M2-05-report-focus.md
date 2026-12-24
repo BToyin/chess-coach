@@ -26,12 +26,12 @@ The 20 games before: 8. About the same.
 
 Also watch: before you move, look at every check and capture they would have,
 even from across the board.
-Going well: you rarely blunder by moving too fast.
+Going well: you bring your pieces out early.
 ```
 
 ## Acceptance criteria
 
-- **AC1 Focus first.** Given a focus, when `coach report` runs, then it prints the habit's name, its rule, why (the sentence of spec 6.5 for the focus's reason, including a first focus with no slips), and how many of the 10 games are done and kept, in that order, using the sentences of spec 6.5.
+- **AC1 Focus first.** Given a focus, when `coach report` runs, then it prints the habit's name, its rule, why (the sentence of spec 6.5 for the focus's reason, including a first focus with no slips), the idea missed most when there is one, and how many of the 10 games are done and kept, in that order, using the sentences of spec 6.5.
 - **AC2 The clock goal.** Given `keep_time`, then the goal is half the base time of the owner's most recent game with a clock, written as minutes ("5 minutes").
 - **AC3 Also watch, going well.** Then at most one item each (a long rule may wrap onto a second line), by the rules of spec 6.5, and no line when nothing qualifies.
 - **AC4 Beginner words.** Then the output has no move codes, engine lines, percentages, scores or habit ids, and fits in 20 lines.
