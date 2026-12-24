@@ -379,14 +379,14 @@ The other two reasons have fixed sentences:
 | `win_piece` | The best move is a capture that wins at least 1 pawn by SEE | You could win a {piece}. | see if you can take something safely |
 | `move_away` | An owner piece was attacked, the best move takes it to a safe square, and the move played leaves it attacked | Your {piece} was attacked. The better move took it out of danger. | move an attacked piece out of danger |
 | `protect` | An owner piece or pawn was attacked, the best move makes it safe without moving it, and the move played leaves it attacked | Your {piece} was attacked. The better move protected it. | protect a piece or pawn that is attacked |
-| `stop_check` | The opponent's best reply to the move played is a safe check (or checkmate) that they could already have given before it, and the best move stops it | They were about to give a strong check. The better move stopped it. | ask what check they could give next, and stop it |
+| `stop_check` | The opponent's best reply to the move played is a safe check (or checkmate) that they could already have given before it, and the best move stops it | They had a dangerous check coming. The better move stopped it. | ask what check they could give next, and stop it |
 | `trade` | The owner is at least `AHEAD_MIN` pawns' worth ahead, and the best move takes a piece, or lets the opponent take one, for a piece of the same value (never a pawn) | You were ahead. The better move offered a trade. | when you're ahead, offer a trade |
 | `attack` | The best move newly attacks an opponent's knight, bishop, rook or queen | The better move attacked their {piece}. | look for a move that attacks one of their pieces |
 | `develop` | The best move castles, or takes a knight or bishop off its starting square | The better move brought out a {piece}. / The better move castled. | bring out a knight or bishop, or castle |
 
 - **Attacked** means the other side, if it were their move, has a capture there that wins at least 1 pawn by SEE. **Safe** is the opposite. When the question can't be asked because the side to skip its move is in check, nothing counts as attacked.
 - When the best move gives check, `move_away`, `protect`, `stop_check` and `attack` aren't said: the other side must answer the check first, and their threat may still be there afterwards. A check that takes a piece still counts for `win_piece`.
-- A **safe** check is one that doesn't lose the checking piece by SEE. It "stops" when the same move is no longer legal, no longer check, or no longer safe.
+- A **safe** check is one that doesn't lose the checking piece by SEE. It "stops" when the same move is no longer legal, no longer check, or no longer safe, or when it was checkmate and no longer is.
 - An idea is said only if the move played didn't do the same: it isn't said when the move played also wins the same value or more, trades, attacks a piece of the same or higher value, or develops.
 - With several pieces that fit, the most valuable one is named.
 - `keep_time` has no idea: its slips are about the clock.

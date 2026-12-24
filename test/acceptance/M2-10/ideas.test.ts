@@ -339,13 +339,13 @@ const STOP_CHECK: Case[] = [
     want: ["stop_check", null],
   },
   {
-    // The rule asks if the check is still safe, not if it is still mate.
-    name: "not when a safe check is left: after h3, Re1+ is no mate, but nothing can take the rook",
+    // Re1+ is still a safe check, but it is no longer mate.
+    name: "a threatened mate, by giving the king a way out: h3",
     at: BACK_RANK_THREAT,
     played: "b2b4",
     best: "h2h3",
     reply: "e8e1",
-    want: null,
+    want: ["stop_check", null],
   },
   {
     name: "not when the check still works after the best move: a4 Bxa4+",
