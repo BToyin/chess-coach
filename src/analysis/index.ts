@@ -20,4 +20,5 @@ export {
   toEval,
 } from "./pipeline.ts";
 export { sanOf } from "./san.ts";
+export { see } from "./see.ts";
 export { type MoveNumbers, moveNumbers, needsPass2, type Score, winPercent } from "./win.ts";
