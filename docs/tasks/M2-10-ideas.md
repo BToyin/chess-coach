@@ -17,12 +17,13 @@ The owner judged 27 examples and asked for the idea behind the better move, so t
 ## Interface
 
 ```ts
-type Idea = "mate" | "win_piece" | "move_away" | "protect" | "trade" | "attack" | "develop";
+type Idea = "mate" | "win_piece" | "move_away" | "protect" | "stop_check" | "trade" | "attack" | "develop";
 
-interface MissedIdea { idea: Idea; piece: PieceRole | null }  // piece: null for mate, trade and castling
+interface MissedIdea { idea: Idea; piece: PieceRole | null }  // piece: null for mate, stop_check, trade and castling
 
 // src/patterns/index.ts
-missedIdea(fenBefore: Fen, played: Uci, best: Uci): MissedIdea | null;
+missedIdea(fenBefore: Fen, played: Uci, best: Uci, reply?: Uci | null): MissedIdea | null;
+// reply: the opponent's best reply to the move played. Without it, `stop_check` is never said.
 slipIdea(db, gameId, ply): MissedIdea | null;                 // from the stored move
 topIdea(db, habit, options?): { idea: Idea; count: number } | null;   // options as habitSummaries
 ```

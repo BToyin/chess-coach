@@ -49,6 +49,7 @@ export const IDEAS = [
   "win_piece",
   "move_away",
   "protect",
+  "stop_check",
   "trade",
   "attack",
   "develop",
@@ -59,7 +60,7 @@ export type Idea = (typeof IDEAS)[number];
 /** The idea behind a better move that the move played didn't have. */
 export interface MissedIdea {
   idea: Idea;
-  /** The piece the idea is about; null for `mate`, `trade` and castling. */
+  /** The piece the idea is about; null for `mate`, `stop_check`, `trade` and castling. */
   piece: PieceRole | null;
 }
 
