@@ -1,10 +1,12 @@
 /**
- * M2-02 AC1 to AC9 and M2-09 AC1 and AC2 on constructed games (spec 6.5, 6.4). Every rule is tested with the owner as
- * White and, in the mirrored game, as Black (AC7); see helpers.ts.
+ * M2-02 AC1 to AC9, M2-09 AC1 and AC2, and M2-10 AC6 and AC7 on constructed games (spec 6.5, 6.4).
+ * Every rule is tested with the owner as White and, in the mirrored game, as Black (M2-02 AC7);
+ * see helpers.ts. M2-02 AC6 (slow_down) was dropped by M2-10.
  */
 
 import { describe, expect, it } from "vitest";
 import type { Color, GameHabits, Habit, HabitResult, PieceRole } from "../../../src/core/index.ts";
+import { HABITS } from "../../../src/core/index.ts";
 import { gameHabits } from "../../../src/patterns/index.ts";
 import { addGame, emptyDb, type GameSpec, type Note, plyOf, shuffle } from "./helpers.ts";
 
@@ -277,35 +279,59 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
     });
   });
 
-  describe("M2-02 AC3: careful_when_winning", () => {
-    /** 1.e4 e5 2.Nf3 Nc6 3.h3 with a quiet reply; `second` and `third` are moves 2 and 3. */
-    const careful = (second: Note, third: Note) =>
+  describe("M2-02 AC3, M2-10 AC6: careful_when_winning", () => {
+    /** 1.e4 d5 2.exd5 c6 3.dxc6 g6 4.h3 b6 5.h4 h6: a pawn ahead at move 3, exactly 2 from move 4. */
+    const careful = (notes: Record<number, Note>) =>
       habit("careful_when_winning", {
-        moves: "e2e4 e7e5 g1f3 b8c6 h2h3",
-        notes: { 2: second, 3: third },
+        moves: "e2e4 d7d5 e4d5 c7c6 d5c6 g7g6 h2h3 b7b6 h3h4 h7h6",
+        notes,
       });
     const blunder = { reply: "g8f6" };
 
-    it("a blunder from exactly 80 is a slip", () => {
-      expect(careful({}, { win: 80, blunder })).toEqual(slipsAt(3));
+    it("a blunder from exactly 80 and exactly 2 pawns ahead is a slip", () => {
+      expect(careful({ 4: { win: 80, blunder } })).toEqual(slipsAt(4));
     });
 
-    it("a blunder from 79 isn't a slip, in a game that reached 80 on another move", () => {
-      expect(careful({ win: 80 }, { win: 79, blunder })).toEqual(slipsAt());
+    it("a blunder from 79 isn't a slip, in a game that applies because of another move", () => {
+      expect(careful({ 4: { win: 80 }, 5: { win: 79, blunder } })).toEqual(slipsAt());
+    });
+
+    it("a blunder when only 1 pawn ahead isn't a slip, in a game that applies", () => {
+      expect(careful({ 3: { win: 95, blunder }, 4: { win: 80 } })).toEqual(slipsAt());
     });
 
     it.each([79, 79.99])("doesn't apply when the best win chance was %d", (win) => {
-      expect(careful({}, { win, blunder })).toEqual(NOT_APPLICABLE);
+      expect(careful({ 4: { win, blunder } })).toEqual(NOT_APPLICABLE);
+    });
+
+    it("doesn't apply when only 1 pawn ahead, however good the win chance", () => {
+      expect(careful({ 3: { win: 99, blunder } })).toEqual(NOT_APPLICABLE);
+    });
+
+    it("doesn't apply when the lead and the win chance came at different moves", () => {
+      expect(careful({ 3: { win: 95 }, 4: { win: 79.99, blunder } })).toEqual(NOT_APPLICABLE);
+    });
+
+    it("doesn't apply in a level game with a win chance of 95", () => {
+      const spec = { moves: shuffle(3), notes: { 3: { win: 95, blunder: { reply: "e7e5" } } } };
+      expect(habit("careful_when_winning", spec)).toEqual(NOT_APPLICABLE);
+    });
+
+    it("doesn't apply when the opponent is the one ahead", () => {
+      // 1.a3 e5 2.b3 e4 3.d3 exd3 4.h3 dxc2 5.h4: two pawns down.
+      const spec = {
+        moves: "a2a3 e7e5 b2b3 e5e4 d2d3 e4d3 h2h3 d3c2 h3h4",
+        notes: { 5: { win: 95, blunder } },
+      };
+      expect(habit("careful_when_winning", spec)).toEqual(NOT_APPLICABLE);
     });
 
     it("a costly move that isn't a blunder is no slip", () => {
-      expect(careful({}, { win: 95, drop: 14.9 })).toEqual(slipsAt());
+      expect(careful({ 4: { win: 95, drop: 14.9 } })).toEqual(slipsAt());
     });
 
-    it("every blunder from a winning position is a slip, in the order played", () => {
-      expect(careful({ win: 90, blunder: { reply: "d7d6" } }, { win: 85, blunder })).toEqual(
-        slipsAt(2, 3),
-      );
+    it("every blunder while ahead is a slip, in the order played", () => {
+      expect(careful({ 4: { win: 90, blunder }, 5: { win: 85, blunder } })).toEqual(slipsAt(4, 5));
     });
   });
 
@@ -457,81 +483,33 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
     });
   });
 
-  describe("M2-02 AC6: slow_down", () => {
-    /** 1.e4 e5 2.Nf3 Nc6 3.h3, a blunder with a quiet reply. */
-    const third = (note: Note, others: Note = {}) =>
-      habit("slow_down", {
-        moves: "e2e4 e7e5 g1f3 b8c6 h2h3",
-        notes: { 1: others, 2: others, 3: note },
-      });
-
-    it("a blunder on a fast move is a slip, with a comfortable or a low clock", () => {
-      const comfortable: Note = { spent: 2_999, blunder: { reply: "g8f6", fast: true } };
-      expect(third(comfortable)).toEqual(slipsAt(3));
-      const low: Note = {
-        clock: 100_000,
-        spent: 1_000,
-        blunder: { reply: "g8f6", fast: true, bucket: "low" },
-      };
-      expect(third(low)).toEqual(slipsAt(3));
+  it("M2-10 AC7: a fast blunder with a quiet reply is no slip in any habit", () => {
+    // 1.e4 e5 2.Nf3 Nc6 3.h3 after 1 second
+    const r = check(color, {
+      moves: "e2e4 e7e5 g1f3 b8c6 h2h3",
+      notes: { 3: { spent: 1_000, blunder: { reply: "g8f6", fast: true } } },
     });
-
-    it("not in time trouble", () => {
-      const note: Note = {
-        clock: 20_000,
-        spent: 1_000,
-        blunder: { reply: "g8f6", fast: true, bucket: "time_trouble" },
-      };
-      expect(third(note)).toEqual(slipsAt());
-    });
-
-    it("not when the move took 3 seconds", () => {
-      expect(third({ spent: 3_000, blunder: { reply: "g8f6", fast: false } })).toEqual(slipsAt());
-    });
-
-    it("not when the fast move wasn't a blunder", () => {
-      expect(third({ spent: 500, drop: 14.9 })).toEqual(slipsAt());
-    });
-
-    it("unknown or approximate time spent is never a slip", () => {
-      const blunder = { reply: "g8f6", fast: null };
-      expect(third({ spent: null, blunder })).toEqual(slipsAt());
-      expect(third({ spent: 1_000, approx: true, blunder })).toEqual(slipsAt());
-    });
-
-    it("doesn't apply when time spent is unknown or approximate on every owner move", () => {
-      const blunder = { reply: "g8f6", fast: null };
-      expect(third({ spent: null, blunder }, { spent: null })).toEqual(NOT_APPLICABLE);
-      const approx: Note = { spent: 1_000, approx: true };
-      expect(third({ ...approx, blunder }, approx)).toEqual(NOT_APPLICABLE);
-    });
+    expect(Object.keys(r.results).sort()).toEqual([...HABITS].sort());
+    expect(Object.values(r.results).flatMap((result) => result.slips)).toEqual([]);
   });
 
-  it("one move can be a slip in four habits at once", () => {
-    // 1.Nf3 e5 2.Ng5 Qxg5: a quick blunder in a winning position that moves the knight again.
+  it("one move can be a slip in three habits at once", () => {
+    // 1.Nf3 e5 2.Nxe5 c5 3.Nd3 h6 4.Nxc5 g6 5.Ne6 fxe6: two pawns ahead, the knight moves again
+    // and is lost.
     const r = check(color, {
-      moves: "g1f3 e7e5 f3g5 d8g5",
-      notes: {
-        2: {
-          win: 85,
-          drop: 40,
-          best: "d2d4",
-          spent: 1_500,
-          blunder: { reply: "d8g5", fast: true },
-        },
-      },
+      moves: "g1f3 e7e5 f3e5 c7c5 e5d3 h7h6 d3c5 g7g6 c5e6 f7e6",
+      notes: { 5: { win: 85, drop: 40, best: "d2d4", blunder: { reply: "f7e6" } } },
     });
     expect(r.results).toEqual({
       keep_time: { habit: "keep_time", applies: true, slips: [], goalMet: null },
       look_at_reply: {
         habit: "look_at_reply",
         applies: true,
-        slips: [slip(2, "knight")],
+        slips: [slip(5, "knight")],
         goalMet: false,
       },
-      careful_when_winning: { habit: "careful_when_winning", ...slipsAt(2) },
-      develop_first: { habit: "develop_first", ...slipsAt(2) },
-      slow_down: { habit: "slow_down", ...slipsAt(2) },
+      careful_when_winning: { habit: "careful_when_winning", ...slipsAt(5) },
+      develop_first: { habit: "develop_first", ...slipsAt(5) },
     });
   });
 

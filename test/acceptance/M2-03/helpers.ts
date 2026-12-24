@@ -4,11 +4,10 @@
  *
  * A game is written as a short code: letters, then the outcome (+ won, - lost, = drawn).
  *
- *   T  slip in keep_time             n  no clocks: keep_time and slow_down don't apply
- *   R  slip in look_at_reply         q  time spent unknown: slow_down doesn't apply
- *   W  slip in careful_when_winning  w  a win chance of 85, no slip
- *   D  slip in develop_first         p  partly analysed: one owner move has no engine numbers
- *   S  slip in slow_down             u  not analysed at all
+ *   T  slip in keep_time             n  no clocks: keep_time doesn't apply
+ *   R  slip in look_at_reply         w  a win chance of 85 when 2 pawns ahead, no slip
+ *   W  slip in careful_when_winning  p  partly analysed: one owner move has no engine numbers
+ *   D  slip in develop_first         u  not analysed at all
  *
  * So "RD-" is a lost game with slips in look_at_reply and develop_first, and "+" a clean win.
  */
@@ -21,14 +20,19 @@ import { addGame, type Note } from "../M2-02/helpers.ts";
 const HOUR = 3_600_000;
 const START = 1_767_225_600_000;
 
-/** Each owner move is there for one habit, so that a slip in one is never a slip in another. */
+/**
+ * Each owner move from the fourth on is there for one habit, so that a slip in one is never a slip
+ * in another. The owner is 2 pawns ahead from the fourth move on in every game, so
+ * careful_when_winning applies only where the win chance says so.
+ */
 const MOVES = [
   "e2e4 d7d5",
-  "h2h3 g7g6", // R: ...dxe4 wins a pawn
-  "a2a3 h7h6", // W: a blunder from 85 with a quiet reply
+  "e4d5 c7c6",
+  "d5c6 h7h6",
+  "h2h3 g7g6", // R: ...bxc6 takes a pawn
+  "a2a3 h6h5", // W: a blunder from 85 with a quiet reply
   "g1f3 b7b6",
-  "f3g1 c7c6", // D: the knight moves again, and it cost 6 points; d3 was better
-  "c2c3 e7e6", // S: a fast blunder with a quiet reply
+  "f3g1 e7e6", // D: the knight moves again, and it cost 6 points; d3 was better
   "b2b3 f7f6", // T: 50 s left of 10 minutes
 ];
 
@@ -36,16 +40,16 @@ function notesOf(code: string): Record<number, Note> {
   const has = (letter: string) => code.includes(letter);
   const notes: Record<number, Note> = {
     1: {},
-    2: has("R") ? { blunder: { reply: "d5e4" } } : {},
-    3: has("W") ? { win: 85, blunder: { reply: "h7h6" } } : has("w") ? { win: 85 } : {},
-    4: {},
-    5: has("D") ? { drop: 6, best: "d2d3" } : {},
-    6: has("S") ? { blunder: { reply: "e7e6", fast: true } } : {},
-    7: has("T") ? { clock: 50_000 } : {},
+    2: {},
+    3: {},
+    4: has("R") ? { blunder: { reply: "b7c6" } } : {},
+    5: has("W") ? { win: 85, blunder: { reply: "h6h5" } } : has("w") ? { win: 85 } : {},
+    6: {},
+    7: has("D") ? { drop: 6, best: "d2d3" } : {},
+    8: has("T") ? { clock: 50_000 } : {},
   };
   for (const [move, note] of Object.entries(notes)) {
-    if (has("q")) note.spent = null;
-    if (has("u") || (has("p") && move === "4")) note.notAnalysed = true;
+    if (has("u") || (has("p") && move === "6")) note.notAnalysed = true;
   }
   return notes;
 }
@@ -54,7 +58,7 @@ function notesOf(code: string): Record<number, Note> {
 export function addCoded(db: Database, code: string, endTime: number, id: string): void {
   const outcome = { "+": "won", "-": "lost", "=": "drawn" } as const;
   const last = code.at(-1) as keyof typeof outcome;
-  if (!/^[TRWDSnqwpu]*[-+=]$/.test(code)) throw new Error(`Bad game code ${code}`);
+  if (!/^[TRWDnwpu]*[-+=]$/.test(code)) throw new Error(`Bad game code ${code}`);
   addGame(
     db,
     (endTime / HOUR) % 2 === 0 ? "white" : "black",

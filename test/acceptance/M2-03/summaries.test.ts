@@ -21,24 +21,22 @@ const clean = (games: number) => ({
   look_at_reply: [games, 0, 0, false] as [number, number, number, boolean],
   careful_when_winning: [0, 0, 0, false] as [number, number, number, boolean],
   develop_first: [games, 0, 0, false] as [number, number, number, boolean],
-  slow_down: [games, 0, 0, false] as [number, number, number, boolean],
 });
 
 describe("M2-03 AC1: habitSummaries", () => {
   it("counts games that apply, games with a slip and those not won, and says what is eligible", () => {
-    play(db, ["TRWDS-", "T+", "T=", "R+", "R+", "RD-", "Wn=", "w+", "Dn+", "q-", "S+"]);
+    play(db, ["TRWD-", "T+", "T=", "R+", "R+", "RD-", "Wn=", "w+", "Dn+", "-", "+"]);
     expect(habitSummaries(db)).toEqual(
       summaries({
         keep_time: [9, 3, 2, true], // not the two games without clocks; one win, one draw
         look_at_reply: [11, 4, 2, true],
         careful_when_winning: [3, 2, 2, false], // two slip games are too few
         develop_first: [11, 3, 2, true],
-        slow_down: [8, 2, 1, false], // not without clocks, nor without time spent
       }),
     );
   });
 
-  it("gives five entries of zeros when there are no games, or none is analysed", () => {
+  it("gives four entries of zeros when there are no games, or none is analysed", () => {
     const zeros = summaries(clean(0));
     expect(habitSummaries(db)).toEqual(zeros);
     play(db, times(3, "u-"));
@@ -52,11 +50,13 @@ describe("M2-03 AC1: habitSummaries", () => {
       ...times(3, "D-"),
       ...times(13, "+"),
       ...times(4, "D-"),
-      ...times(2, "S+"), // the last 20 start here
+      ...times(2, "W+"), // the last 20 start here
       ...times(16, "-"),
-      ...times(2, "S+"),
+      ...times(2, "W+"),
     ]);
-    expect(habitSummaries(db)).toEqual(summaries({ ...clean(20), slow_down: [20, 4, 0, true] }));
+    expect(habitSummaries(db)).toEqual(
+      summaries({ ...clean(20), careful_when_winning: [4, 4, 0, true] }),
+    );
     expect(habitSummaries(db, { previous: false })).toEqual(habitSummaries(db));
     expect(habitSummaries(db, { previous: true })).toEqual(
       summaries({ ...clean(20), develop_first: [20, 7, 7, true] }),

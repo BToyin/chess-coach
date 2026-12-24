@@ -185,15 +185,15 @@ describe("M2-03 AC4 and AC6: the evidence rule", () => {
   }
 
   it("a clear winner: the most slip games that weren't won", () => {
-    expect(pickAfter([...times(3, "R-"), ...times(4, "D-"), ...times(3, "S-")])).toEqual(
+    expect(pickAfter([...times(3, "R-"), ...times(4, "D-"), ...times(3, "W-")])).toEqual(
       picked("develop_first", "evidence", [4, 4, 15]),
     );
   });
 
   it("games not won rank above slip games", () => {
-    // look_at_reply 7 slip games, 2 not won; slow_down 3 and 3.
-    expect(pickAfter([...times(5, "R+"), ...times(2, "R-"), ...times(3, "S-")])).toEqual(
-      picked("slow_down", "evidence", [3, 3, 15]),
+    // look_at_reply 7 slip games, 2 not won; careful_when_winning 3 and 3.
+    expect(pickAfter([...times(5, "R+"), ...times(2, "R-"), ...times(3, "W-")])).toEqual(
+      picked("careful_when_winning", "evidence", [3, 3, 15]),
     );
   });
 
@@ -204,8 +204,8 @@ describe("M2-03 AC4 and AC6: the evidence rule", () => {
   });
 
   it("a tie in games not won goes to the habit with more slip games", () => {
-    expect(pickAfter([...times(3, "R-"), ...times(3, "S-"), "S+"])).toEqual(
-      picked("slow_down", "evidence", [4, 3, 15]),
+    expect(pickAfter([...times(3, "R-"), ...times(3, "D-"), "D+"])).toEqual(
+      picked("develop_first", "evidence", [4, 3, 15]),
     );
   });
 
@@ -213,7 +213,6 @@ describe("M2-03 AC4 and AC6: the evidence rule", () => {
     ["T", "R", "keep_time"],
     ["R", "W", "look_at_reply"],
     ["W", "D", "careful_when_winning"],
-    ["D", "S", "develop_first"],
   ])("a tie in both counts goes to list order: %s before %s", (a, b, habit) => {
     expect(pickAfter([...times(3, `${a}-`), ...times(3, `${b}-`)])).toEqual(
       picked(habit, "evidence", [3, 3, 15]),
@@ -235,7 +234,7 @@ describe("M2-03 AC4 and AC6: the evidence rule", () => {
   });
 
   it("nothing eligible: look_at_reply, nothing_stands_out", () => {
-    expect(pickAfter(["R-", ...times(2, "TD-"), ...times(2, "S-")])).toEqual(
+    expect(pickAfter(["R-", ...times(2, "TD-"), ...times(2, "W-")])).toEqual(
       picked("look_at_reply", "nothing_stands_out", [1, 1, 15]),
     );
   });
@@ -299,7 +298,7 @@ describe("M2-03: options and storage", () => {
     expect(currentFocus(db)).toBeNull();
     play(db, ["+"]);
     const focus: Omit<Focus, "id"> = {
-      habit: "slow_down",
+      habit: "careful_when_winning",
       reason: "evidence",
       ...newest(db),
       slipGames: 7,

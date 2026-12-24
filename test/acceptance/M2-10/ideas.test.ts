@@ -1,0 +1,529 @@
+/**
+ * M2-10 AC2 to AC4: the idea behind the better move (spec 6.5), on positions worked out by hand.
+ *
+ * Every case is written with the owner as White and also run mirrored, with the owner as Black.
+ * `best` stands for the engine's move: it is chosen to show one rule, and isn't always the very
+ * best move on the board. "Wins 2" counts pawns: knight and bishop 3, rook 5, queen 9.
+ */
+
+import { describe, expect, it } from "vitest";
+import type { Idea, MissedIdea, PieceRole } from "../../../src/core/index.ts";
+import { missedIdea } from "../../../src/patterns/index.ts";
+import { fenAfter } from "../M1-06/helpers.ts";
+import { after, mirrorFen, mirrorUci } from "./helpers.ts";
+
+interface Case {
+  name: string;
+  /** Moves from the starting position, or a FEN. White, the owner, is to move. */
+  at: string;
+  played: string;
+  best: string;
+  want: [Idea, PieceRole | null] | null;
+}
+
+const BACK_RANK = "6k1/5ppp/8/8/8/8/5PPP/3RR1K1 w - - 0 1";
+const ITALIAN = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5"; // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5
+const SPANISH = "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6"; // 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6
+const KNIGHT_HITS_BISHOP = "e2e4 e7e5 g1f3 b8c6 f1c4 c6a5"; // 3.Bc4 Na5
+const QUEEN_HIT = "e2e4 e7e5 d1h5 g8f6"; // 1.e4 e5 2.Qh5 Nf6
+const PAWN_HIT = "e2e4 g8f6"; // 1.e4 Nf6
+const BISHOP_ON_G4 = "d2d4 d7d5 b1c3 c8g4"; // 1.d4 d5 2.Nc3 Bg4
+const QUEEN_ON_G4 = "d2d4 b8c6 b1c3 d7d6 e2e4 d8d7 a2a3 d7g4"; // she faces Qd1, and Bc8 backs her
+/** A knight ahead, queens on. */
+const KNIGHT_UP = "3q2k1/5ppp/8/8/8/1QN5/5PPP/6K1 w - - 0 1";
+
+const MATE: Case[] = [
+  {
+    name: "a mate on the back rank",
+    at: BACK_RANK,
+    played: "h2h3",
+    best: "d1d8",
+    want: ["mate", null],
+  },
+  {
+    name: "not when the move played was another checkmate",
+    at: BACK_RANK,
+    played: "e1e8",
+    best: "d1d8",
+    want: null,
+  },
+];
+
+const WIN_PIECE: Case[] = [
+  {
+    name: "a free queen: 1.e4 e5 2.Nf3 Qg5 3.Nxg5",
+    at: "e2e4 e7e5 g1f3 d8g5",
+    played: "b1c3",
+    best: "f3g5",
+    want: ["win_piece", "queen"],
+  },
+  {
+    name: "a free pawn: 1.e4 e5 2.Nf3 Bc5 3.Nxe5",
+    at: "e2e4 e7e5 g1f3 f8c5",
+    played: "f1c4",
+    best: "f3e5",
+    want: ["win_piece", "pawn"],
+  },
+  {
+    name: "a protected bishop taken by a pawn (3 - 1): 3.h3 Nf6 4.hxg4 Nxg4",
+    at: `${BISHOP_ON_G4} h2h3 g8f6`,
+    played: "g1f3",
+    best: "h3g4",
+    want: ["win_piece", "bishop"],
+  },
+  {
+    name: "a pawn taken en passant",
+    at: "6k1/5ppp/8/3pP3/8/8/5PPP/6K1 w - d6 0 1",
+    played: "h2h3",
+    best: "e5d6",
+    want: ["win_piece", "pawn"],
+  },
+  {
+    name: "the move played won a pawn, the better one a knight",
+    at: "6k1/5ppp/8/2p1n3/8/2R5/5PPP/4R1K1 w - - 0 1",
+    played: "c3c5",
+    best: "e1e5",
+    want: ["win_piece", "knight"],
+  },
+  {
+    name: "not when the move played won as much: a bishop instead of a knight",
+    at: "6k1/5ppp/8/2b1n3/8/2R5/5PPP/4R1K1 w - - 0 1",
+    played: "c3c5",
+    best: "e1e5",
+    want: null,
+  },
+  {
+    name: "not for an even trade: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nd4 4.Nxd4 exd4",
+    at: "e2e4 e7e5 g1f3 b8c6 b1c3 c6d4",
+    played: "a2a3",
+    best: "f3d4",
+    want: null,
+  },
+];
+
+const MOVE_AWAY: Case[] = [
+  {
+    // 4...axb5 5.Nxb5 would win 2, even though Nc3 protects the bishop.
+    name: "a bishop attacked by a pawn: 4.Ba4, not 4.Nc3",
+    at: SPANISH,
+    played: "b1c3",
+    best: "b5a4",
+    want: ["move_away", "bishop"],
+  },
+  {
+    name: "a knight attacked by a pawn: 1.Nc3 d5 2.e3 d4 3.Ne4",
+    at: "b1c3 d7d5 e2e3 d5d4",
+    played: "g1f3",
+    best: "c3e4",
+    want: ["move_away", "knight"],
+  },
+  {
+    name: "a queen attacked by a knight: 3.Qf3",
+    at: QUEEN_HIT,
+    played: "b1c3",
+    best: "h5f3",
+    want: ["move_away", "queen"],
+  },
+  {
+    name: "a pawn: 1.e4 d5 2.e5",
+    at: "e2e4 d7d5",
+    played: "a2a3",
+    best: "e4e5",
+    want: ["move_away", "pawn"],
+  },
+  {
+    name: "the move played put the queen where she is still attacked: 3.Qg4 Nxg4",
+    at: QUEEN_HIT,
+    played: "h5g4",
+    best: "h5f3",
+    want: ["move_away", "queen"],
+  },
+  {
+    name: "not when the move played also took her to safety: 3.Qe2",
+    at: QUEEN_HIT,
+    played: "h5e2",
+    best: "h5f3",
+    want: null,
+  },
+  {
+    name: "not when she is still attacked after the best move",
+    at: QUEEN_HIT,
+    played: "b1c3",
+    best: "h5g4",
+    want: null,
+  },
+  {
+    name: "not when the move played protected the piece: 4.d3 Nxc4 5.dxc4",
+    at: KNIGHT_HITS_BISHOP,
+    played: "d2d3",
+    best: "c4e2",
+    want: null,
+  },
+  {
+    name: "not when nothing attacked the piece: 1.Nf3 d5 2.Nd4",
+    at: "g1f3 d7d5",
+    played: "a2a3",
+    best: "f3d4",
+    want: null,
+  },
+  {
+    // 1.d4 e5 2.Nf3 e4 3.h3 Bb4+: e4 attacks the knight, but White can't pass while in check.
+    name: "not when the owner is in check, because the question can't be asked",
+    at: "d2d4 e7e5 g1f3 e5e4 h2h3 f8b4",
+    played: "c2c3",
+    best: "f3d2",
+    want: null,
+  },
+];
+
+const PROTECT: Case[] = [
+  {
+    name: "a pawn: 1.e4 Nf6 2.d3",
+    at: PAWN_HIT,
+    played: "h2h3",
+    best: "d2d3",
+    want: ["protect", "pawn"],
+  },
+  {
+    name: "a bishop: 4.d3 Nxc4 5.dxc4",
+    at: KNIGHT_HITS_BISHOP,
+    played: "h2h3",
+    best: "d2d3",
+    want: ["protect", "bishop"],
+  },
+  {
+    // 1.b3 g6 2.Nf3 Bg7 looks at a1 along the diagonal, and 3.d4 closes it.
+    name: "a rook, by blocking the attacker",
+    at: "b2b3 g7g6 g1f3 f8g7",
+    played: "e2e3",
+    best: "d2d4",
+    want: ["protect", "rook"],
+  },
+  {
+    // 3.Bb5 Nd4 4.Nxd4 exd4 trades knights (0), and the attacker of b5 is gone.
+    name: "a bishop, by trading off the attacker",
+    at: "e2e4 e7e5 g1f3 b8c6 f1b5 c6d4",
+    played: "e1g1",
+    best: "f3d4",
+    want: ["protect", "bishop"],
+  },
+  {
+    name: "a bishop, when the move played put it where it is still attacked: 4.Ba6 bxa6",
+    at: "e2e4 e7e5 g1f3 b8c6 f1b5 c6d4",
+    played: "b5a6",
+    best: "f3d4",
+    want: ["protect", "bishop"],
+  },
+  {
+    name: "the most valuable of two: b3 protects the knight on c4 and the pawn on a4",
+    at: "6k1/5ppp/8/8/PrN5/8/1P3PPP/6K1 w - - 0 1",
+    played: "h2h3",
+    best: "b2b3",
+    want: ["protect", "knight"],
+  },
+  {
+    name: "not when the move played protected it too: 2.Nc3 instead of 2.d3",
+    at: PAWN_HIT,
+    played: "b1c3",
+    best: "d2d3",
+    want: null,
+  },
+  {
+    name: "then the next idea that fits: 2.d3 protected the pawn too, but 2.Nc3 brings out a knight",
+    at: PAWN_HIT,
+    played: "d2d3",
+    best: "b1c3",
+    want: ["develop", "knight"],
+  },
+  {
+    name: "not when it is still attacked after the best move: 4.c4 axb5 5.cxb5 loses 2",
+    at: SPANISH,
+    played: "h2h3",
+    best: "c2c4",
+    want: null,
+  },
+];
+
+/** Rooks face each other; Rxd8+ Kxd8 is even. The owner is ahead by the pawns on a2 and b2. */
+const rooks = (pawns: string) => `3rk3/5ppp/8/8/8/8/${pawns}3PPP/3R2K1 w - - 0 1`;
+
+const TRADE: Case[] = [
+  {
+    name: "a rook for a rook, exactly 2 pawns ahead",
+    at: rooks("PP"),
+    played: "h2h3",
+    best: "d1d8",
+    want: ["trade", null],
+  },
+  {
+    name: "not when only 1 pawn ahead",
+    at: rooks("1P"),
+    played: "h2h3",
+    best: "d1d8",
+    want: null,
+  },
+  { name: "not when level", at: rooks("2"), played: "h2h3", best: "d1d8", want: null },
+  {
+    name: "a knight for a bishop: Nxe5 dxe5, a rook ahead",
+    at: "6k1/5ppp/3p4/4b3/8/5N2/5PPP/1R4K1 w - - 0 1",
+    played: "h2h3",
+    best: "f3e5",
+    want: ["trade", null],
+  },
+  {
+    name: "letting the opponent take: Qd5 Qxd5 Nxd5",
+    at: KNIGHT_UP,
+    played: "h2h3",
+    best: "b3d5",
+    want: ["trade", null],
+  },
+  {
+    name: "not when the move played offered the trade too: Qd1 Qxd1+ Nxd1",
+    at: KNIGHT_UP,
+    played: "b3d1",
+    best: "b3d5",
+    want: null,
+  },
+  {
+    name: "not when the opponent can take for free: nothing protects Rd1, but it attacks Rd8",
+    at: "3r2k1/5ppp/8/8/8/5N2/5PPP/R5K1 w - - 0 1",
+    played: "h2h3",
+    best: "a1d1",
+    want: ["attack", "rook"],
+  },
+  {
+    name: "never for a pawn: exd5 exd5, a knight ahead",
+    at: "6k1/5ppp/4p3/3p4/4P3/3P1N2/5PPP/6K1 w - - 0 1",
+    played: "h2h3",
+    best: "e4d5",
+    want: null,
+  },
+];
+
+const ATTACK: Case[] = [
+  {
+    name: "a knight, with a pawn: 1.e4 Nc6 2.d4 a6 3.d5",
+    at: "e2e4 b8c6 d2d4 a7a6",
+    played: "a2a3",
+    best: "d4d5",
+    want: ["attack", "knight"],
+  },
+  {
+    name: "a bishop, with a pawn: 3.h3",
+    at: BISHOP_ON_G4,
+    played: "a2a3",
+    best: "h2h3",
+    want: ["attack", "bishop"],
+  },
+  {
+    name: "a bishop, by opening a line: the knight leaves f3 and Qd1 sees g4",
+    at: "e2e4 d7d6 g1f3 c8g4 b1c3 a7a6",
+    played: "a2a3",
+    best: "f3d4",
+    want: ["attack", "bishop"],
+  },
+  {
+    name: "the most valuable of two: d5 forks the queen on e6 and the knight on c6",
+    at: "d2d4 b8c6 b1c3 d7d6 e2e4 d8d7 a2a3 d7e6",
+    played: "h2h3",
+    best: "d4d5",
+    want: ["attack", "queen"],
+  },
+  {
+    name: "a queen, when the move played attacked only a knight",
+    at: QUEEN_ON_G4,
+    played: "d4d5",
+    best: "f2f3",
+    want: ["attack", "queen"],
+  },
+  {
+    name: "not a knight, when the move played attacked the queen",
+    at: QUEEN_ON_G4,
+    played: "f2f3",
+    best: "d4d5",
+    want: null,
+  },
+  {
+    name: "not when the move played attacked the same bishop: 3.f3",
+    at: BISHOP_ON_G4,
+    played: "f2f3",
+    best: "h2h3",
+    want: null,
+  },
+  {
+    name: "not when it was attacked already: 3.h3 a6 4.f3",
+    at: `${BISHOP_ON_G4} h2h3 a7a6`,
+    played: "a2a3",
+    best: "f2f3",
+    want: null,
+  },
+  {
+    name: "not a pawn: 1.e4 e5 2.Qh5 attacks e5",
+    at: "e2e4 e7e5",
+    played: "d2d3",
+    best: "d1h5",
+    want: null,
+  },
+  {
+    name: "not a protected knight, with a knight: 4.Nd5 looks at f6",
+    at: "e2e4 e7e5 b1c3 g8f6 g1f3 b8c6",
+    played: "a2a3",
+    best: "c3d5",
+    want: null,
+  },
+];
+
+const DEVELOP: Case[] = [
+  {
+    name: "a knight: 1.e4 e5 2.Nf3",
+    at: "e2e4 e7e5",
+    played: "a2a3",
+    best: "g1f3",
+    want: ["develop", "knight"],
+  },
+  {
+    name: "a bishop: 1.e4 e5 2.Bc4",
+    at: "e2e4 e7e5",
+    played: "a2a3",
+    best: "f1c4",
+    want: ["develop", "bishop"],
+  },
+  {
+    name: "castling short",
+    at: ITALIAN,
+    played: "h2h3",
+    best: "e1g1",
+    want: ["develop", null],
+  },
+  {
+    // 1.d4 d5 2.Nc3 Nf6 3.Bf4 e6 4.Qd3 Be7 5.O-O-O
+    name: "castling long",
+    at: "d2d4 d7d5 b1c3 g8f6 c1f4 e7e6 d1d3 f8e7",
+    played: "a2a3",
+    best: "e1c1",
+    want: ["develop", null],
+  },
+  {
+    name: "not when the move played brought out another knight",
+    at: "e2e4 e7e5",
+    played: "b1c3",
+    best: "g1f3",
+    want: null,
+  },
+  {
+    name: "not when the move played castled",
+    at: ITALIAN,
+    played: "e1g1",
+    best: "b1c3",
+    want: null,
+  },
+  {
+    name: "not castling, when the move played brought out a knight",
+    at: ITALIAN,
+    played: "b1c3",
+    best: "e1g1",
+    want: null,
+  },
+];
+
+/** AC4: two or more ideas fit, and the first in the list is said. */
+const ORDER: Case[] = [
+  {
+    name: "mate before win_piece: 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#",
+    at: "e2e4 e7e5 f1c4 b8c6 d1h5 g8f6",
+    played: "d2d3",
+    best: "h5f7",
+    want: ["mate", null],
+  },
+  {
+    name: "win_piece before move_away: 1.e4 e5 2.Bc4 b5 3.Bxb5",
+    at: "e2e4 e7e5 f1c4 b7b5",
+    played: "a2a3",
+    best: "c4b5",
+    want: ["win_piece", "pawn"],
+  },
+  {
+    name: "move_away before protect: ...d5 forks bishop and pawn, and Bd3 saves both",
+    at: "e2e4 e7e5 f1c4 c7c6 g1f3 d7d5",
+    played: "b1c3",
+    best: "c4d3",
+    want: ["move_away", "bishop"],
+  },
+  {
+    name: "move_away before attack: 1.e4 Nf6 2.e5 saves the pawn and hits the knight",
+    at: PAWN_HIT,
+    played: "g1f3",
+    best: "e4e5",
+    want: ["move_away", "pawn"],
+  },
+  {
+    // A queen up: 1.e4 e5 2.Nf3 Qg5 3.Nxg5 Nc6 4.Nf3 h6 5.Bb5 Nd4 6.Nxd4 exd4.
+    name: "protect before trade",
+    at: "e2e4 e7e5 g1f3 d8g5 f3g5 b8c6 g5f3 h7h6 f1b5 c6d4",
+    played: "e1g1",
+    best: "f3d4",
+    want: ["protect", "bishop"],
+  },
+  {
+    name: "protect before develop: 1.e4 Nf6 2.Nc3",
+    at: PAWN_HIT,
+    played: "h2h3",
+    best: "b1c3",
+    want: ["protect", "pawn"],
+  },
+  {
+    // A queen up: 1.e4 e5 2.Nf3 Qg5 3.Nxg5 Bc5 4.d3 Nc6 5.Be3 Bxe3 6.fxe3. Be3 also attacks c5.
+    name: "trade before attack and develop",
+    at: "e2e4 e7e5 g1f3 d8g5 f3g5 f8c5 d2d3 b8c6",
+    played: "a2a3",
+    best: "c1e3",
+    want: ["trade", null],
+  },
+  {
+    name: "attack before develop: 1.e4 e5 2.d3 Qh4 3.Nf3",
+    at: "e2e4 e7e5 d2d3 d8h4",
+    played: "a2a3",
+    best: "g1f3",
+    want: ["attack", "queen"],
+  },
+];
+
+const fenOf = (c: Case) => (c.at.includes("/") ? c.at : after(c.at));
+
+/** `missedIdea` for an owner with White and, mirrored, with Black. Both moves must be legal. */
+function bothColours({ played, best, ...c }: Case): (MissedIdea | null)[] {
+  const fen = fenOf({ played, best, ...c });
+  for (const uci of [played, best]) fenAfter(fen, uci);
+  return [
+    missedIdea(fen, played, best),
+    missedIdea(mirrorFen(fen), mirrorUci(played), mirrorUci(best)),
+  ];
+}
+
+describe.each<[string, Case[]]>([
+  ["mate", MATE],
+  ["win_piece", WIN_PIECE],
+  ["move_away", MOVE_AWAY],
+  ["protect", PROTECT],
+  ["trade", TRADE],
+  ["attack", ATTACK],
+  ["develop", DEVELOP],
+])("M2-10 AC2, AC3: %s", (_idea, cases) => {
+  it.each(cases)("$name", (c) => {
+    const want = c.want && { idea: c.want[0], piece: c.want[1] };
+    expect(bothColours(c)).toEqual([want, want]);
+  });
+});
+
+describe("M2-10 AC4: the first idea in the list", () => {
+  it.each(ORDER)("$name", (c) => {
+    const want = c.want && { idea: c.want[0], piece: c.want[1] };
+    expect(bothColours(c)).toEqual([want, want]);
+  });
+});
+
+it("M2-10 AC3: nothing was missed when the best move was played", () => {
+  for (const c of [...MATE, ...WIN_PIECE, ...MOVE_AWAY, ...PROTECT, ...TRADE, ...ATTACK]) {
+    expect(bothColours({ ...c, played: c.best })).toEqual([null, null]);
+  }
+});
