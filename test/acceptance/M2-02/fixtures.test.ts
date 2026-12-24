@@ -1,5 +1,6 @@
 /**
- * M2-02 on the 12 fixture games, analysed once with the recorded engine output (AC1 to AC5, AC9).
+ * M2-02 on the 12 fixture games, analysed once with the recorded engine output (AC1 to AC5, AC9),
+ * with the two rule changes of M2-09 (its AC3).
  *
  * The expected values were worked out by hand from the stored rows. All games have 10 minutes
  * and no increment: the goal is 300 000 ms after move 20, time trouble is below 60 000 ms. Time
@@ -46,9 +47,9 @@ const GAMES: Record<string, Expected> = {
     time: { goalMet: true },
     reply: [], // 9.Bb5+ c6 is quiet
     winning: [17], // from 90.6
-    // Bc1 at home until move 15. 8.d5 (10.8) when castling was best; 9.Bb5+ (38.9) and
-    // 11.Ba4 (8.8) move the c4 bishop again.
-    develop: [15, 17, 21],
+    // Bc1 at home until move 15. 8.d5 (10.8) when castling was best; 9.Bb5+ (38.9) moves
+    // the c4 bishop again when Qa4+ was best. 11.Ba4 (8.8): best was Be2, the same bishop.
+    develop: [15, 17],
   },
   "rapid-01-no-clocks": {
     won: true,
@@ -57,7 +58,7 @@ const GAMES: Record<string, Expected> = {
     time: null,
     reply: [],
     winning: [17],
-    develop: [15, 17, 21],
+    develop: [15, 17],
   },
   "rapid-02": {
     won: true,
@@ -75,8 +76,8 @@ const GAMES: Record<string, Expected> = {
     time: { goalMet: true },
     reply: [], // 26...Be6 Rd6 is quiet
     winning: [52], // from 89.0
-    // 5...Nfd7 (11.7) moves the knight again. 7...e6 (6.2): the best move was a pawn move, g5.
-    develop: [10],
+    // 5...Nfd7 (11.7): best was Ng4, the same knight. 7...e6 (6.2): best was a pawn move, g5.
+    develop: [],
   },
   "rapid-04": {
     won: true,
@@ -127,21 +128,22 @@ const GAMES: Record<string, Expected> = {
     time: { goalMet: false, slip: 55 }, // 67 400 after ply 53, 37 800 after ply 55
     reply: [33, 35, 37], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
     winning: [33, 35, 37], // from 86.7, 86.8 and 90.0
-    // 6.Bb5 (8.7) moves the bishop again. 5.d5 (6.6): best was dxe5. 9.Bd2 (6.8) develops.
+    // 6.Bb5 (8.7): best was Bd3, the same bishop. 5.d5 (6.6): best was dxe5. 9.Bd2 (6.8) develops.
     // 15.Nf5 (6.3): no knight or bishop at home any more.
-    develop: [11],
+    develop: [],
   },
   "rapid-09": {
     won: false,
     goalClock: 204_500,
     lowest: 8_700,
     time: { goalMet: false, slip: 54 }, // 63 400 after ply 52, 48 600 after ply 54
-    // 17...Bxa1 Qxa1: nothing takes back on a1 (SEE 3). Then Nf6+ and Ne8+. 11...e6 Ne4 is quiet.
-    reply: [[34, "bishop"], 36, 38],
+    // 17...Bxa1 Qxa1: the bishop is lost (SEE 3) but it had just taken a rook, so it wasn't free.
+    // Then Nf6+ and Ne8+. 11...e6 Ne4 is quiet.
+    reply: [34, 36, 38],
     winning: [34], // from 89.5; ply 36 from 33.4
-    // 10...Ng4 (9.2) and 12...Qb4 (6.1) move a piece again; Nb8 and Bc8 at home. 8...Qd4 (13.6)
-    // is the queen's first move; for 8...Qd4 and 11...e6 (19.2) best was a knight already out.
-    develop: [20, 24],
+    // 10...Ng4 (9.2) moves the knight again when b5 was best; Nb8 and Bc8 at home. 12...Qb4 (6.1):
+    // best was Qc7, the same queen. 8...Qd4 (13.6) is the queen's first move; for 8...Qd4 and 11...e6 (19.2) best was a knight already out.
+    develop: [20],
   },
   "rapid-10": {
     won: true,

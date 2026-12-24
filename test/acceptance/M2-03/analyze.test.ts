@@ -145,7 +145,8 @@ describe("M2-03 through coach analyze", () => {
         keep_time: [11, 5, 4, true],
         look_at_reply: [12, 7, 5, true],
         careful_when_winning: [11, 10, 4, true],
-        develop_first: [12, 7, 4, true],
+        // The skewer game, rapid-01 (twice), rapid-07 and rapid-09; the first and last two were lost.
+        develop_first: [12, 5, 3, true],
         slow_down: [0, 0, 0, false],
       }),
     );
