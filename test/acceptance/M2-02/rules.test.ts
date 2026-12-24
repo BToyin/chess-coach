@@ -1,0 +1,483 @@
+/**
+ * M2-02 AC1 to AC9 on constructed games (spec 6.5, 6.4). Every rule is tested with the owner as
+ * White and, in the mirrored game, as Black (AC7); see helpers.ts.
+ */
+
+import { describe, expect, it } from "vitest";
+import type { Color, GameHabits, Habit, HabitResult, PieceRole } from "../../../src/core/index.ts";
+import { gameHabits } from "../../../src/patterns/index.ts";
+import { addGame, emptyDb, type GameSpec, type Note, plyOf, shuffle } from "./helpers.ts";
+
+const NOT_APPLICABLE = { applies: false, slips: [], goalMet: null };
+
+function check(color: Color, spec: GameSpec): GameHabits {
+  const db = emptyDb();
+  const result = gameHabits(db, addGame(db, color, spec));
+  db.close();
+  if (result === null) throw new Error("gameHabits returned null for an analysed game");
+  return result;
+}
+
+describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color) => {
+  /** One habit's result without its name, which is checked here. */
+  function habit(name: Habit, spec: GameSpec): Omit<HabitResult, "habit"> {
+    const { habit: named, ...rest } = check(color, spec).results[name];
+    expect(named).toBe(name);
+    return rest;
+  }
+
+  const slip = (move: number, freePiece: PieceRole | null = null) => ({
+    ply: plyOf(color, move),
+    freePiece,
+  });
+  /** The habit applies, with slips at these owner moves; the goal is "no slip". */
+  const slipsAt = (...moves: number[]) => ({
+    applies: true,
+    slips: moves.map((m) => slip(m)),
+    goalMet: moves.length === 0,
+  });
+
+  describe("M2-02 AC1: keep_time", () => {
+    const game = (moves: number, notes: Record<number, Note> = {}, more: Partial<GameSpec> = {}) =>
+      check(color, { moves: shuffle(moves), notes, ...more });
+
+    it.each([
+      { clock: 300_000, base: 600_000, goalMet: true },
+      { clock: 299_999, base: 600_000, goalMet: false },
+      { clock: 450_000, base: 900_000, goalMet: true },
+      { clock: 449_999, base: 900_000, goalMet: false },
+    ])("$clock ms after move 20 of a $base ms game: goal met is $goalMet", (c) => {
+      const r = game(21, { 20: { clock: c.clock } }, { base: c.base });
+      expect(r.goalClockMs).toBe(c.clock);
+      expect(r.results.keep_time).toEqual({
+        habit: "keep_time",
+        applies: true,
+        slips: [],
+        goalMet: c.goalMet,
+      });
+    });
+
+    it("is judged when move 20 is the owner's last move", () => {
+      const r = game(20, { 20: { clock: 299_999 } });
+      expect(r.goalClockMs).toBe(299_999);
+      expect(r.results.keep_time.goalMet).toBe(false);
+    });
+
+    it("is not judged when the game ended at move 19, but the habit applies", () => {
+      const r = game(19, { 19: { clock: 100_000 } });
+      expect(r.goalClockMs).toBeNull();
+      expect(r.lowestClockMs).toBe(100_000);
+      expect(r.results.keep_time).toMatchObject({ applies: true, slips: [], goalMet: null });
+    });
+
+    it("is not judged when the clock after move 20 is missing", () => {
+      const r = game(21, { 20: { clock: null, spent: null } });
+      expect(r.goalClockMs).toBeNull();
+      expect(r.results.keep_time).toMatchObject({ applies: true, slips: [], goalMet: null });
+    });
+
+    it("with no base time the goal is not judged, and only the 30 s rule makes a slip", () => {
+      const at = (clock: number) => game(21, { 21: { clock } }, { base: null });
+      expect(at(30_000).goalClockMs).toBe(400_000);
+      expect(at(30_000).results.keep_time).toMatchObject({
+        applies: true,
+        slips: [],
+        goalMet: null,
+      });
+      expect(at(29_999).results.keep_time).toMatchObject({
+        applies: true,
+        slips: [slip(21)],
+        goalMet: null,
+      });
+    });
+
+    it.each([
+      { base: 600_000, clock: 60_000, slips: 0, why: "exactly 10%" },
+      { base: 600_000, clock: 59_999, slips: 1, why: "below 10%" },
+      { base: 180_000, clock: 30_000, slips: 0, why: "above 10% and not below 30 s" },
+      { base: 180_000, clock: 29_999, slips: 1, why: "above 10% but below 30 s" },
+    ])("$clock ms left of $base ms ($why): $slips slips", ({ base, clock, slips }) => {
+      const r = game(5, { 4: { clock } }, { base });
+      expect(r.results.keep_time.slips).toEqual(slips === 1 ? [slip(4)] : []);
+    });
+
+    it("one slip at the first move in time trouble, even if the clock recovers and falls again", () => {
+      const r = game(8, {
+        4: { clock: 55_000 },
+        5: { clock: 62_000 },
+        6: { clock: 40_000 },
+        7: { clock: 20_000 },
+        8: { clock: 25_000 },
+      });
+      expect(r.results.keep_time.slips).toEqual([slip(4)]);
+      expect(r.lowestClockMs).toBe(20_000);
+    });
+
+    it("can meet the goal at move 20 and still have a slip later", () => {
+      const r = game(22, { 20: { clock: 310_000 }, 21: { clock: 200_000 }, 22: { clock: 50_000 } });
+      expect(r.results.keep_time).toMatchObject({ slips: [slip(22)], goalMet: true });
+    });
+
+    it("applies when only one of the owner's clocks is known", () => {
+      const missing: Note = { clock: null, spent: null };
+      const r = game(3, { 1: missing, 2: { clock: 580_000 }, 3: missing });
+      expect(r.lowestClockMs).toBe(580_000);
+      expect(r.results.keep_time).toMatchObject({ applies: true, slips: [], goalMet: null });
+    });
+
+    it("doesn't apply without clocks, or when only the opponent's clocks are known", () => {
+      const missing: Note = { clock: null, spent: null };
+      for (const r of [
+        game(21, {}, { clocks: false }),
+        game(3, { 1: missing, 2: missing, 3: missing }),
+      ]) {
+        expect(r.results.keep_time).toEqual({ habit: "keep_time", ...NOT_APPLICABLE });
+        expect(r.goalClockMs).toBeNull();
+        expect(r.lowestClockMs).toBeNull();
+      }
+    });
+  });
+
+  describe("M2-02 AC2: look_at_reply", () => {
+    /** A blunder on the last owner move of `moves`, answered by `reply`. */
+    function blunderAnsweredBy(moves: string, reply: string) {
+      const last = Math.ceil(moves.split(" ").length / 2);
+      return {
+        last,
+        result: habit("look_at_reply", { moves, notes: { [last]: { blunder: { reply } } } }),
+      };
+    }
+
+    const KNIGHT_OUT = "g1f3 e7e5"; // 1.Nf3 e5
+    it.each<{ name: string; moves: string; reply: string; freePiece: PieceRole | null }>([
+      // 1.f3 e5 2.g4 Qh4#
+      { name: "checkmate", moves: "f2f3 e7e5 g2g4", reply: "d8h4", freePiece: null },
+      // 1.e4 e5 2.f4 Qh4+
+      { name: "a quiet check", moves: "e2e4 e7e5 f2f4", reply: "d8h4 g2g3", freePiece: null },
+      // 2.Ng5: d2 blocks the bishop on c1, so nothing protects the knight. SEE 3.
+      {
+        name: "taking a free knight",
+        moves: `${KNIGHT_OUT} f3g5`,
+        reply: "d8g5 d2d4",
+        freePiece: "knight",
+      },
+      // 2.d3 Nc6 3.Ng5: now Bc1 takes back. SEE 3 - 9 = -6.
+      {
+        name: "taking a protected knight with the queen",
+        moves: `${KNIGHT_OUT} d2d3 b8c6 f3g5`,
+        reply: "d8g5 c1g5",
+        freePiece: null,
+      },
+      // 1.e4 Nf6 2.h3 Nxe4: a free pawn. SEE 1, below WINS_MATERIAL_SEE.
+      {
+        name: "taking a free pawn",
+        moves: "e2e4 g8f6 h2h3",
+        reply: "f6e4 d2d3",
+        freePiece: null,
+      },
+      // 1.b3 g6 2.Nc3 Bg7 3.Ba3 d6 4.Nd5 opens the diagonal to a1; Bxa1 Qxa1. SEE 5 - 3 = 2.
+      {
+        name: "winning rook for bishop (exactly 2 pawns)",
+        moves: "b2b3 g7g6 b1c3 f8g7 c1a3 d7d6 c3d5",
+        reply: "g7a1 d1a1",
+        freePiece: "rook",
+      },
+      // 1.Nf3 d5 2.g3 d4 3.e4 dxe3 e.p.: the target square is empty, but it is a capture. SEE 0.
+      {
+        name: "capturing en passant",
+        moves: "g1f3 d7d5 g2g3 d5d4 e2e4",
+        reply: "d4e3 d2e3",
+        freePiece: null,
+      },
+    ])("a reply $name is a slip (free piece: $freePiece)", ({ moves, reply, freePiece }) => {
+      const { last, result } = blunderAnsweredBy(moves, reply);
+      expect(result).toEqual({ applies: true, slips: [slip(last, freePiece)], goalMet: false });
+    });
+
+    it("a quiet reply isn't a slip, even when a capture or a check comes later in the line", () => {
+      // 1.e4 e5 2.Nf3 Nc6 3.h3, then Nf6 4.Nc3 Nxe4: the capture is not the first move.
+      const capture = blunderAnsweredBy("e2e4 e7e5 g1f3 b8c6 h2h3", "g8f6 b1c3 f6e4 c3e4");
+      expect(capture.result).toEqual(slipsAt());
+      // 1.f3 e5 2.h3 d5 (quiet) 3.g4 Qh4#
+      const mate = blunderAnsweredBy("f2f3 e7e5 h2h3", "d7d5 g2g4 d8h4");
+      expect(mate.result).toEqual(slipsAt());
+    });
+
+    it("a blunder with no stored refutation isn't a slip", () => {
+      expect(blunderAnsweredBy("e2e4 e7e5 f2f4", "").result).toEqual(slipsAt());
+    });
+
+    it("applies to a game with no blunder, and its goal is then met", () => {
+      expect(habit("look_at_reply", { moves: shuffle(3), clocks: false })).toEqual(slipsAt());
+    });
+  });
+
+  describe("M2-02 AC3: careful_when_winning", () => {
+    /** 1.e4 e5 2.Nf3 Nc6 3.h3 with a quiet reply; `second` and `third` are moves 2 and 3. */
+    const careful = (second: Note, third: Note) =>
+      habit("careful_when_winning", {
+        moves: "e2e4 e7e5 g1f3 b8c6 h2h3",
+        notes: { 2: second, 3: third },
+      });
+    const blunder = { reply: "g8f6" };
+
+    it("a blunder from exactly 80 is a slip", () => {
+      expect(careful({}, { win: 80, blunder })).toEqual(slipsAt(3));
+    });
+
+    it("a blunder from 79 isn't a slip, in a game that reached 80 on another move", () => {
+      expect(careful({ win: 80 }, { win: 79, blunder })).toEqual(slipsAt());
+    });
+
+    it.each([79, 79.99])("doesn't apply when the best win chance was %d", (win) => {
+      expect(careful({}, { win, blunder })).toEqual(NOT_APPLICABLE);
+    });
+
+    it("a costly move that isn't a blunder is no slip", () => {
+      expect(careful({}, { win: 95, drop: 14.9 })).toEqual(slipsAt());
+    });
+
+    it("every blunder from a winning position is a slip, in the order played", () => {
+      expect(careful({ win: 90, blunder: { reply: "d7d6" } }, { win: 85, blunder })).toEqual(
+        slipsAt(2, 3),
+      );
+    });
+  });
+
+  describe("M2-02 AC4: develop_first", () => {
+    const develop = (moves: string, notes: Record<number, Note>) =>
+      habit("develop_first", { moves, notes });
+
+    describe("(a) the engine's move developed a piece and the move played didn't", () => {
+      it("a pawn move that costs exactly 5 points is a slip", () => {
+        expect(develop("e2e4 e7e5 h2h3", { 2: { drop: 5, best: "g1f3" } })).toEqual(slipsAt(2));
+      });
+
+      it("the same with a bishop as the better move", () => {
+        expect(develop("e2e4 e7e5 h2h3", { 2: { drop: 5, best: "f1c4" } })).toEqual(slipsAt(2));
+      });
+
+      // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5
+      const ITALIAN = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5";
+
+      it("castling counts as developing: missing it is a slip", () => {
+        expect(develop(`${ITALIAN} h2h3`, { 4: { drop: 6, best: "e1g1" } })).toEqual(slipsAt(4));
+      });
+
+      it("castling counts as developing: playing it is not a slip", () => {
+        expect(develop(`${ITALIAN} e1g1`, { 4: { drop: 6, best: "b1c3" } })).toEqual(slipsAt());
+      });
+
+      it("no slip when the move played also developed a piece", () => {
+        expect(develop("e2e4 e7e5 b1c3", { 2: { drop: 9, best: "g1f3" } })).toEqual(slipsAt());
+      });
+
+      it("no slip when the engine's move was with a piece already out, or a pawn", () => {
+        // 1.e4 e5 2.Nf3 Nf6 3.h3: better was Nxe5 or d4.
+        for (const best of ["f3e5", "d2d4"]) {
+          expect(develop("e2e4 e7e5 g1f3 g8f6 h2h3", { 3: { drop: 9, best } })).toEqual(slipsAt());
+        }
+      });
+    });
+
+    describe("(b) a piece that had already moved, moved again without capturing", () => {
+      it.each([
+        // 1.e4 e5 2.Nf3 Nc6 3.Ng5
+        { piece: "knight", moves: "e2e4 e7e5 g1f3 b8c6 f3g5", at: 3 },
+        // 1.e4 e5 2.Bc4 Nc6 3.Bb3
+        { piece: "bishop", moves: "e2e4 e7e5 f1c4 b8c6 c4b3", at: 3 },
+        // 1.e4 e5 2.Qh5 Nc6 3.Qf3
+        { piece: "queen", moves: "e2e4 e7e5 d1h5 b8c6 h5f3", at: 3 },
+        // 1.h4 e5 2.Rh3 Nc6 3.Rg3
+        { piece: "rook", moves: "h2h4 e7e5 h1h3 b8c6 h3g3", at: 3 },
+        // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 5.Re1
+        {
+          piece: "rook that castled",
+          moves: "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 f1e1",
+          at: 5,
+        },
+        // 1.e4 e5 2.Qh5 Nc6 3.Qd1 Nf6 4.Qe2: back on her own square, but she has moved
+        {
+          piece: "queen that went home",
+          moves: "e2e4 e7e5 d1h5 b8c6 h5d1 g8f6 d1e2",
+          at: 4,
+        },
+      ])("the $piece: a slip", ({ moves, at }) => {
+        expect(develop(moves, { [at]: { drop: 5, best: "d2d3" } })).toEqual(slipsAt(at));
+      });
+
+      it("no slip when it captures", () => {
+        const notes = { 3: { drop: 9, best: "d2d3" } };
+        expect(develop("e2e4 e7e5 g1f3 b8c6 f3e5", notes)).toEqual(slipsAt());
+      });
+
+      it("no slip for a pawn or the king moving again, or the queen's first move", () => {
+        // 1.e4 d6 2.e5; 1.e4 e5 2.Ke2 Nc6 3.Ke3; 1.e4 e5 2.Qh5
+        expect(develop("e2e4 d7d6 e4e5", { 2: { drop: 9, best: "d2d4" } })).toEqual(slipsAt());
+        expect(develop("e2e4 e7e5 e1e2 b8c6 e2e3", { 3: { drop: 9, best: "d2d3" } })).toEqual(
+          slipsAt(),
+        );
+        expect(develop("e2e4 e7e5 d1h5", { 2: { drop: 9, best: "d2d4" } })).toEqual(slipsAt());
+      });
+    });
+
+    // 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Bc4 Bc5 5.d3 d6: only the bishop on c1 is still at home.
+    const ONE_AT_HOME = "e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1c4 f8c5 d2d3 d7d6";
+
+    it("one bishop still at home is enough", () => {
+      expect(develop(`${ONE_AT_HOME} f3g5`, { 6: { drop: 9, best: "h2h3" } })).toEqual(slipsAt(6));
+    });
+
+    it("no slip once every knight and bishop is out, even if castling was better", () => {
+      const allOut = `${ONE_AT_HOME} c1e3 h7h6`;
+      expect(develop(`${allOut} c3d5`, { 7: { drop: 9, best: "h2h3" } })).toEqual(slipsAt());
+      expect(develop(`${allOut} h2h3`, { 7: { drop: 9, best: "e1g1" } })).toEqual(slipsAt());
+    });
+  });
+
+  describe("M2-02 AC5: no nagging", () => {
+    it.each([0, 4.99])(
+      "a pawn move or a repeated piece move that costs %d is never a slip",
+      (drop) => {
+        const result = habit("develop_first", {
+          moves: "e2e4 e7e5 g1f3 b8c6 f3g5 h7h6 h2h3",
+          notes: { 3: { drop, best: "f1c4" }, 4: { drop, best: "b1c3" } },
+        });
+        expect(result).toEqual(slipsAt());
+      },
+    );
+
+    it("the owner's move 15 can be a slip, move 16 can't", () => {
+      // Pawn move, then a repeated knight move, after both knights went out and back.
+      const pawn = (before: number) => ({
+        moves: `${shuffle(before)} h2h3`,
+        notes: { [before + 1]: { drop: 9, best: "b1c3" } },
+      });
+      expect(habit("develop_first", pawn(14))).toEqual(slipsAt(15));
+      const pawn16 = {
+        moves: `${shuffle(14)} e2e4 e7e5 h2h3`,
+        notes: { 16: { drop: 9, best: "b1c3" } },
+      };
+      expect(habit("develop_first", pawn16)).toEqual(slipsAt());
+      const knight16 = { moves: shuffle(16), notes: { 16: { drop: 9, best: "f3e5" } } };
+      expect(habit("develop_first", knight16)).toEqual(slipsAt());
+    });
+  });
+
+  describe("M2-02 AC6: slow_down", () => {
+    /** 1.e4 e5 2.Nf3 Nc6 3.h3, a blunder with a quiet reply. */
+    const third = (note: Note, others: Note = {}) =>
+      habit("slow_down", {
+        moves: "e2e4 e7e5 g1f3 b8c6 h2h3",
+        notes: { 1: others, 2: others, 3: note },
+      });
+
+    it("a blunder on a fast move is a slip, with a comfortable or a low clock", () => {
+      const comfortable: Note = { spent: 2_999, blunder: { reply: "g8f6", fast: true } };
+      expect(third(comfortable)).toEqual(slipsAt(3));
+      const low: Note = {
+        clock: 100_000,
+        spent: 1_000,
+        blunder: { reply: "g8f6", fast: true, bucket: "low" },
+      };
+      expect(third(low)).toEqual(slipsAt(3));
+    });
+
+    it("not in time trouble", () => {
+      const note: Note = {
+        clock: 20_000,
+        spent: 1_000,
+        blunder: { reply: "g8f6", fast: true, bucket: "time_trouble" },
+      };
+      expect(third(note)).toEqual(slipsAt());
+    });
+
+    it("not when the move took 3 seconds", () => {
+      expect(third({ spent: 3_000, blunder: { reply: "g8f6", fast: false } })).toEqual(slipsAt());
+    });
+
+    it("not when the fast move wasn't a blunder", () => {
+      expect(third({ spent: 500, drop: 14.9 })).toEqual(slipsAt());
+    });
+
+    it("unknown or approximate time spent is never a slip", () => {
+      const blunder = { reply: "g8f6", fast: null };
+      expect(third({ spent: null, blunder })).toEqual(slipsAt());
+      expect(third({ spent: 1_000, approx: true, blunder })).toEqual(slipsAt());
+    });
+
+    it("doesn't apply when time spent is unknown or approximate on every owner move", () => {
+      const blunder = { reply: "g8f6", fast: null };
+      expect(third({ spent: null, blunder }, { spent: null })).toEqual(NOT_APPLICABLE);
+      const approx: Note = { spent: 1_000, approx: true };
+      expect(third({ ...approx, blunder }, approx)).toEqual(NOT_APPLICABLE);
+    });
+  });
+
+  it("one move can be a slip in four habits at once", () => {
+    // 1.Nf3 e5 2.Ng5 Qxg5: a quick blunder in a winning position that moves the knight again.
+    const r = check(color, {
+      moves: "g1f3 e7e5 f3g5 d8g5",
+      notes: {
+        2: {
+          win: 85,
+          drop: 40,
+          best: "d2d4",
+          spent: 1_500,
+          blunder: { reply: "d8g5", fast: true },
+        },
+      },
+    });
+    expect(r.results).toEqual({
+      keep_time: { habit: "keep_time", applies: true, slips: [], goalMet: null },
+      look_at_reply: {
+        habit: "look_at_reply",
+        applies: true,
+        slips: [slip(2, "knight")],
+        goalMet: false,
+      },
+      careful_when_winning: { habit: "careful_when_winning", ...slipsAt(2) },
+      develop_first: { habit: "develop_first", ...slipsAt(2) },
+      slow_down: { habit: "slow_down", ...slipsAt(2) },
+    });
+  });
+
+  it.each([
+    { outcome: "won", won: true },
+    { outcome: "lost", won: false },
+    { outcome: "drawn", won: false },
+  ] as const)("a game the owner $outcome: won is $won", ({ outcome, won }) => {
+    const r = check(color, { moves: shuffle(2), outcome });
+    expect(r).toMatchObject({ gameId: "test:game", endTime: 1_767_225_600_000, won });
+  });
+
+  describe("M2-02 AC8: not analysed", () => {
+    const habits = (spec: GameSpec) => {
+      const db = emptyDb();
+      return gameHabits(db, addGame(db, color, spec));
+    };
+
+    it.each([1, 2, 4])("null when only owner move %d of 4 has no engine numbers", (n) => {
+      expect(habits({ moves: shuffle(4) })).not.toBeNull();
+      expect(habits({ moves: shuffle(4), notes: { [n]: { notAnalysed: true } } })).toBeNull();
+    });
+
+    it("null for a game with no owner move", () => {
+      expect(habits({ moves: "" })).toBeNull();
+    });
+
+    it("null for an unknown game, and other games don't count", () => {
+      const db = emptyDb();
+      addGame(db, color, { moves: shuffle(2) }, "test:analysed");
+      addGame(
+        db,
+        color,
+        { moves: shuffle(2), notes: { 2: { notAnalysed: true } } },
+        "test:not-analysed",
+      );
+      expect(gameHabits(db, "test:unknown")).toBeNull();
+      expect(gameHabits(db, "test:not-analysed")).toBeNull();
+      expect(gameHabits(db, "test:analysed")).not.toBeNull();
+    });
+  });
+});
