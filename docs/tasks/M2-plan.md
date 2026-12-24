@@ -24,14 +24,15 @@ One lane: each task waits for the one before it.
 | 1 | [M2-01 SEE](M2-01-see.md) | Tester, Implementer | yes | medium | – |
 | 2 | [M2-02 Habit checks](M2-02-habit-checks.md) | Tester, Implementer | yes | medium | – |
 | 3 | [M2-03 Focus](M2-03-focus.md) | Tester, Implementer | yes | medium | – |
-| 3 | [M2-04 Example review](M2-04-example-review.md) | Tester + owner | – | high | Judge the examples (about 1 session) |
+| 3a | [M2-09 Fairer habit rules](M2-09-fairer-rules.md) (added 2026-12-24) | Planner, Tester, Implementer | yes | high | Approve |
+| 3b | [M2-04 Example review](M2-04-example-review.md) | Tester + owner | – | high | Judge the examples (about 1 session) |
 | 4 | [M2-05 `coach report`](M2-05-report-focus.md) | Implementer | no | medium | – |
 | 5 | [M2-06 `coach report --last`](M2-06-last-game-focus.md) | Tester (updated tests), Implementer | yes (updated tests) | high | Try it on real games, then approve |
 | 6 | [M2-07 Opening notes](M2-07-opening-notes.md) | Implementer | no | medium | – |
 | 7 | [M2-08 M1 leftovers](M2-08-m1-leftovers.md) | Implementer | no | medium | – |
 | 8 | [M2-AUDIT](M2-AUDIT.md) | Reviewer | – | low | Read the audit |
 
-M2-04 is a Tester task and can run alongside M2-03. The report is usable after M2-06.
+M2-04 is a Tester task and starts once M2-09 has merged. The report is usable after M2-06.
 
 ## Where the habits come from
 
@@ -57,7 +58,7 @@ Dropped: motif detectors, the classifier, `coach report --patterns`, golden sets
 
 ## Owner time
 
-About 4 to 5 sessions: this plan; M2-00; judging the examples; trying M2-06; the audit.
+About 4 to 5 sessions: this plan; M2-00; M2-09; judging the examples; trying M2-06; the audit.
 
 ## Definition of done for M2
 
