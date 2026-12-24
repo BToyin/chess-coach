@@ -55,6 +55,13 @@ describe("look_at_reply", () => {
     const r = check({ moves, notes: { 5: { blunder: { reply: "g2h1q" } } } });
     expect(r.results.look_at_reply.slips).toEqual([{ ply: 9, freePiece: "rook" }]);
   });
+
+  it("takes nothing off when the piece that is taken back had captured nothing (M2-09)", () => {
+    // 1.Nf3 e5 2.d4 exd4 3.Ne5 Nc6 4.Nd3 b6 5.Nb4 Nxb4: the knight moved to an empty square.
+    const moves = "g1f3 e7e5 d2d4 e5d4 f3e5 b8c6 e5d3 b7b6 d3b4";
+    const r = check({ moves, notes: { 5: { blunder: { reply: "c6b4" } } } });
+    expect(r.results.look_at_reply.slips).toEqual([{ ply: 9, freePiece: "knight" }]);
+  });
 });
 
 describe("develop_first", () => {
@@ -65,6 +72,12 @@ describe("develop_first", () => {
     // 1.d4 d5 2.Nc3 Nf6 3.Bf4 e6 4.Qd3 Be7 5.O-O-O O-O 6.Re1, with Bf1 and Ng1 at home
     const moves = "d2d4 d7d5 b1c3 g8f6 c1f4 e7e6 d1d3 f8e7 e1c1 e8g8 d1e1";
     expect(slips(moves, 6, "h2h3")).toEqual([11]);
+  });
+
+  it("no slip when the best move was with the rook that castling moved (M2-09)", () => {
+    // The same game, but better was Rd2.
+    const moves = "d2d4 d7d5 b1c3 g8f6 c1f4 e7e6 d1d3 f8e7 e1c1 e8g8 d1e1";
+    expect(slips(moves, 6, "d1d2")).toEqual([]);
   });
 
   it("a knight that went back to its starting square is at home again", () => {

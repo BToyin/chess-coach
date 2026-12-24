@@ -25,14 +25,16 @@ export function developSlips(moves: readonly OwnerMove[]): OwnerMove[] {
   const landedOn = new Set<Square>(); // every square an owner piece has moved to so far
   return moves.slice(0, DEVELOP_MAX_MOVE).filter((move) => {
     const { uci, san, side } = move.ply;
+    const { bestUci, bestSan } = move.numbers;
     // The piece now on a square has moved before if any earlier move ended there.
     const movedAgain = /^[QRBN]/.test(san) && landedOn.has(uci.slice(0, 2));
     for (const square of destinations(uci, san)) landedOn.add(square);
 
     if (move.numbers.drop < HABIT_COST_MIN || !hasPieceAtHome(move)) return false;
-    const missedDeveloping =
-      develops(move.numbers.bestUci, move.numbers.bestSan, side) && !develops(uci, san, side);
-    return missedDeveloping || (movedAgain && !san.includes("x"));
+    const missedDeveloping = develops(bestUci, bestSan, side) && !develops(uci, san, side);
+    // When the engine wanted the same piece, only the square was wrong.
+    const samePiece = bestUci.slice(0, 2) === uci.slice(0, 2);
+    return missedDeveloping || (movedAgain && !san.includes("x") && !samePiece);
   });
 }
 

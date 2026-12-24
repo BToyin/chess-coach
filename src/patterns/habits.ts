@@ -8,18 +8,19 @@ import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import { parseSan } from "chessops/san";
 import { isDrop } from "chessops/types";
-import { makeUci } from "chessops/util";
+import { makeUci, parseSquare } from "chessops/util";
 import { contextSettings, timeBucketOf } from "../analysis/context.ts";
 import { see } from "../analysis/see.ts";
 import {
   CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
-  type Fen,
   type GameHabits,
   type Habit,
   type HabitResult,
   type HabitSlip,
+  PIECE_VALUES,
   type PieceRole,
+  type Ply,
   type San,
   type Thresholds,
   WINNING_MIN,
@@ -90,19 +91,35 @@ function lookAtReply(moves: readonly OwnerMove[]): HabitResult {
   for (const { ply, blunder } of moves) {
     const reply = blunder?.facts.refutationSan[0];
     if (reply === undefined || !/[x+#]/.test(reply)) continue;
-    slips.push({ ply: ply.ply, freePiece: freePiece(ply.fenAfter, reply) });
+    slips.push({ ply: ply.ply, freePiece: freePiece(ply, reply) });
   }
   return noSlipGoal("look_at_reply", true, slips);
 }
 
-/** The piece the reply takes, if that capture wins at least `WINS_MATERIAL_SEE`; else null. */
-function freePiece(fen: Fen, reply: San): PieceRole | null {
+/**
+ * The piece the reply takes, if that capture wins at least `WINS_MATERIAL_SEE`; else null. When it
+ * takes back the piece that just moved, what that piece had captured is taken off first.
+ */
+function freePiece(blunder: Ply, reply: San): PieceRole | null {
   if (!reply.includes("x")) return null;
+  const fen = blunder.fenAfter;
   const pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
   const move = parseSan(pos, reply);
   if (!move || isDrop(move)) throw new Error(`Illegal stored reply ${reply} in ${fen}`);
-  if (see(fen, makeUci(move)) < WINS_MATERIAL_SEE) return null;
+  const takesBack = move.to === parseSquare(blunder.uci.slice(2, 4));
+  const won = see(fen, makeUci(move)) - (takesBack ? capturedValue(blunder) : 0);
+  if (won < WINS_MATERIAL_SEE) return null;
   return pos.board.getRole(move.to) ?? null;
+}
+
+/** The value of the piece a move captured, or 0. A promotion's gain isn't counted. */
+function capturedValue({ uci, san, fenBefore }: Ply): number {
+  if (!san.includes("x")) return 0;
+  const target = parseSquare(uci.slice(2, 4));
+  const { board } = parseFen(fenBefore).unwrap();
+  // En passant lands on an empty square: the captured piece is a pawn.
+  const role = (target === undefined ? undefined : board.getRole(target)) ?? "pawn";
+  return PIECE_VALUES[role];
 }
 
 function carefulWhenWinning(moves: readonly OwnerMove[]): HabitResult {
