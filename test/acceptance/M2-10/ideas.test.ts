@@ -18,6 +18,8 @@ interface Case {
   at: string;
   played: string;
   best: string;
+  /** The opponent's best reply to the move played. Left out: none is given. */
+  reply?: string;
   want: [Idea, PieceRole | null] | null;
 }
 
@@ -91,6 +93,13 @@ const WIN_PIECE: Case[] = [
     played: "c3c5",
     best: "e1e5",
     want: null,
+  },
+  {
+    name: "with check too: 1.e4 e5 2.Qh5 Nf6 3.Qxe5+",
+    at: QUEEN_HIT,
+    played: "b1c3",
+    best: "h5e5",
+    want: ["win_piece", "pawn"],
   },
   {
     name: "not for an even trade: 1.e4 e5 2.Nf3 Nc6 3.Nc3 Nd4 4.Nxd4 exd4",
@@ -174,6 +183,14 @@ const MOVE_AWAY: Case[] = [
     best: "f3d2",
     want: null,
   },
+  {
+    // ...d5 attacks the bishop. On b5 nothing can take it, but Black must answer the check first.
+    name: "not when the best move gives check: 1.e4 e5 2.Bc4 d5 3.Bb5+",
+    at: "e2e4 e7e5 f1c4 d7d5",
+    played: "a2a3",
+    best: "c4b5",
+    want: null,
+  },
 ];
 
 const PROTECT: Case[] = [
@@ -240,6 +257,167 @@ const PROTECT: Case[] = [
     at: SPANISH,
     played: "h2h3",
     best: "c2c4",
+    want: null,
+  },
+  {
+    // After 2.Bb5+ c6 the pawn on e4 is still attacked. The bishop did come out.
+    name: "not when the best move gives check: 1.e4 d5 2.Bb5+",
+    at: "e2e4 d7d5",
+    played: "a2a3",
+    best: "f1b5",
+    want: ["develop", "bishop"],
+  },
+];
+
+/**
+ * ...Ba4+ comes next: nothing guards a4, and behind the king on c2 stands the rook on d1. White
+ * could still answer b3, but the rule only asks if the checking piece is safe when it lands.
+ */
+const BISHOP_CHECK = "4b1k1/5ppp/8/8/8/8/PPK2PPP/3R4 w - - 0 1";
+/** ...Re1 is mate: no white piece can reach e1 or f1. */
+const BACK_RANK_THREAT = "4r1k1/5ppp/8/R7/8/8/1P3PPP/6K1 w - - 0 1";
+/** 1.f4 e6: ...Qh4+ is there, and after 2.g4 it is mate. */
+const QUEEN_CHECK = "f2f4 e7e6";
+/** The bishops on h5 and e8 face each other, each protected: Bxe8 Rxe8 is even. */
+const bishops = (kingside: string) => `r3b1k1/p5pp/8/7B/6P1/8/PPK2${kingside}/3R4 w - - 0 1`;
+
+const STOP_CHECK: Case[] = [
+  {
+    name: "by blocking the line: b3",
+    at: BISHOP_CHECK,
+    played: "h2h3",
+    best: "b2b3",
+    reply: "e8a4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "by guarding the square: Rd4, and Ba4+ loses the bishop",
+    at: BISHOP_CHECK,
+    played: "h2h3",
+    best: "d1d4",
+    reply: "e8a4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "by moving the king: after Kb1, Ba4 is no check",
+    at: BISHOP_CHECK,
+    played: "h2h3",
+    best: "c2b1",
+    reply: "e8a4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "by taking the piece that would give it, for a piece of the same value",
+    at: bishops("3"),
+    played: "a2a3",
+    best: "h5e8",
+    reply: "e8a4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "a queen check that becomes mate: 1.f4 e6 2.g4 Qh4#, better 2.g3",
+    at: QUEEN_CHECK,
+    played: "g2g4",
+    best: "g2g3",
+    reply: "d8h4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "a threatened mate, by guarding the back rank: Ra1",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "a5a1",
+    reply: "e8e1",
+    want: ["stop_check", null],
+  },
+  {
+    name: "a threatened mate, by moving the king: after Kf1, Re1+ loses the rook",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "g1f1",
+    reply: "e8e1",
+    want: ["stop_check", null],
+  },
+  {
+    // The rule asks if the check is still safe, not if it is still mate.
+    name: "not when a safe check is left: after h3, Re1+ is no mate, but nothing can take the rook",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "h2h3",
+    reply: "e8e1",
+    want: null,
+  },
+  {
+    name: "not when the check still works after the best move: a4 Bxa4+",
+    at: BISHOP_CHECK,
+    played: "h2h3",
+    best: "a2a4",
+    reply: "e8a4",
+    want: null,
+  },
+  {
+    name: "then the next idea that fits: 2.Nc3 leaves ...Qh4+, but brings out a knight",
+    at: QUEEN_CHECK,
+    played: "g2g4",
+    best: "b1c3",
+    reply: "d8h4",
+    want: ["develop", "knight"],
+  },
+  {
+    name: "not when the move played opened the line: the pawn on b3 blocked it",
+    at: "4b1k1/5ppp/8/8/8/1P6/P1K2PPP/3R4 w - - 0 1",
+    played: "b3b4",
+    best: "c2b1",
+    reply: "e8a4",
+    want: null,
+  },
+  {
+    name: "not when the move played walked into the check: Kc2",
+    at: "4b1k1/5ppp/8/8/8/8/PP3PPP/1K1R4 w - - 0 1",
+    played: "b1c2",
+    best: "h2h3",
+    reply: "e8a4",
+    want: null,
+  },
+  {
+    name: "not when the check lost the piece before the move played: the knight on c3 guarded a4",
+    at: "4b1k1/5ppp/8/8/8/2N5/PPK2PPP/3R4 w - - 0 1",
+    played: "c3d5",
+    best: "c2b1",
+    reply: "e8a4",
+    want: null,
+  },
+  {
+    name: "not when the reply isn't a check: ...Bc6",
+    at: BISHOP_CHECK,
+    played: "h2h3",
+    best: "b2b3",
+    reply: "e8c6",
+    want: null,
+  },
+  {
+    // The rook on c8 gives check now. Rc3 blocks it, and ...Ba4+ comes next.
+    name: "not when the owner is in check, because the question can't be asked",
+    at: "2r1b1k1/5ppp/8/8/8/3R4/PPK2PPP/8 w - - 0 1",
+    played: "d3c3",
+    best: "c2b1",
+    reply: "e8a4",
+    want: null,
+  },
+  {
+    // Rd8+ Be8 only delays it.
+    name: "not when the best move gives check",
+    at: "6k1/5ppp/2b5/8/8/6P1/PPK2P1P/3R4 w - - 0 1",
+    played: "h2h3",
+    best: "d1d8",
+    reply: "c6a4",
+    want: null,
+  },
+  {
+    name: "not when no reply is given",
+    at: BISHOP_CHECK,
+    played: "h2h3",
+    best: "b2b3",
     want: null,
   },
 ];
@@ -371,6 +549,13 @@ const ATTACK: Case[] = [
     best: "c3d5",
     want: null,
   },
+  {
+    name: "not with check: Nc7+ also hits the rook on a8",
+    at: "r3k3/pp3ppp/8/1N6/8/8/5PPP/6K1 w - - 0 1",
+    played: "h2h3",
+    best: "b5c7",
+    want: null,
+  },
 ];
 
 const DEVELOP: Case[] = [
@@ -472,6 +657,53 @@ const ORDER: Case[] = [
     want: ["protect", "pawn"],
   },
   {
+    // ...Qxh2+ takes a pawn with check. g3 closes the bishop's line to h2, and hits the queen.
+    name: "protect before stop_check and attack",
+    at: "6k1/5ppp/3b4/8/7q/8/P4PPP/4R1K1 w - - 0 1",
+    played: "a2a3",
+    best: "g2g3",
+    reply: "h4h2",
+    want: ["protect", "pawn"],
+  },
+  {
+    name: "stop_check before trade: Bxe8 Rxe8, 2 pawns ahead",
+    at: bishops("P1P"),
+    played: "a2a3",
+    best: "h5e8",
+    reply: "e8a4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "the same without a reply: trade",
+    at: bishops("P1P"),
+    played: "a2a3",
+    best: "h5e8",
+    want: ["trade", null],
+  },
+  {
+    name: "stop_check before attack: Rd4 guards a4 and hits the knight on h4",
+    at: "4b1k1/5ppp/8/8/7n/8/PPK2P1P/3R4 w - - 0 1",
+    played: "h2h3",
+    best: "d1d4",
+    reply: "e8a4",
+    want: ["stop_check", null],
+  },
+  {
+    name: "the same without a reply: attack",
+    at: "4b1k1/5ppp/8/8/7n/8/PPK2P1P/3R4 w - - 0 1",
+    played: "h2h3",
+    best: "d1d4",
+    want: ["attack", "knight"],
+  },
+  {
+    name: "stop_check before develop: 1.f4 e6 2.Nf3 guards h4",
+    at: QUEEN_CHECK,
+    played: "g2g4",
+    best: "g1f3",
+    reply: "d8h4",
+    want: ["stop_check", null],
+  },
+  {
     // A queen up: 1.e4 e5 2.Nf3 Qg5 3.Nxg5 Bc5 4.d3 Nc6 5.Be3 Bxe3 6.fxe3. Be3 also attacks c5.
     name: "trade before attack and develop",
     at: "e2e4 e7e5 g1f3 d8g5 f3g5 f8c5 d2d3 b8c6",
@@ -490,13 +722,22 @@ const ORDER: Case[] = [
 
 const fenOf = (c: Case) => (c.at.includes("/") ? c.at : after(c.at));
 
-/** `missedIdea` for an owner with White and, mirrored, with Black. Both moves must be legal. */
-function bothColours({ played, best, ...c }: Case): (MissedIdea | null)[] {
-  const fen = fenOf({ played, best, ...c });
-  for (const uci of [played, best]) fenAfter(fen, uci);
+/** `missedIdea` for an owner with White and, mirrored, with Black. Every move must be legal. */
+function bothColours(c: Case): (MissedIdea | null)[] {
+  const { played, best, reply } = c;
+  const fen = fenOf(c);
+  fenAfter(fen, best);
+  const next = fenAfter(fen, played);
+  if (reply === undefined) {
+    return [
+      missedIdea(fen, played, best),
+      missedIdea(mirrorFen(fen), mirrorUci(played), mirrorUci(best)),
+    ];
+  }
+  fenAfter(next, reply);
   return [
-    missedIdea(fen, played, best),
-    missedIdea(mirrorFen(fen), mirrorUci(played), mirrorUci(best)),
+    missedIdea(fen, played, best, reply),
+    missedIdea(mirrorFen(fen), mirrorUci(played), mirrorUci(best), mirrorUci(reply)),
   ];
 }
 
@@ -505,6 +746,7 @@ describe.each<[string, Case[]]>([
   ["win_piece", WIN_PIECE],
   ["move_away", MOVE_AWAY],
   ["protect", PROTECT],
+  ["stop_check", STOP_CHECK],
   ["trade", TRADE],
   ["attack", ATTACK],
   ["develop", DEVELOP],
@@ -526,4 +768,12 @@ it("M2-10 AC3: nothing was missed when the best move was played", () => {
   for (const c of [...MATE, ...WIN_PIECE, ...MOVE_AWAY, ...PROTECT, ...TRADE, ...ATTACK]) {
     expect(bothColours({ ...c, played: c.best })).toEqual([null, null]);
   }
+});
+
+it("M2-10 AC2: a reply of null is the same as none", () => {
+  expect(missedIdea(BISHOP_CHECK, "h2h3", "b2b3", null)).toBeNull();
+  expect(missedIdea(after(QUEEN_CHECK), "g2g4", "g1f3", null)).toEqual({
+    idea: "develop",
+    piece: "knight",
+  });
 });

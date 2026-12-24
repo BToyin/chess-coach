@@ -2,8 +2,8 @@
  * M2-10 on the 12 fixture games: the idea behind the better move for every slip of look_at_reply,
  * careful_when_winning and develop_first, each worked out by hand on the board (spec 6.5).
  *
- * null means that the rules find no idea. For most of those the better move stopped a check or an
- * attack that was coming, which isn't one of the seven ideas.
+ * null means that none of the eight ideas is true. "The reply" is the stored best reply to the move
+ * played, which decides `stop_check`.
  */
 
 import type { Database } from "better-sqlite3";
@@ -19,7 +19,7 @@ const RAPID_01: Record<number, Want> = {
   // 8.d5, best O-O. Nothing was attacked: Bxc3 and Bxf3 are even trades.
   15: ["develop", null],
   // 9.Bb5+, best Qa4+. Ne5 attacked the bishop on c4, but the move played also saved it. Qa4+ wins
-  // the loose bishop on b4; it is a check, so "what does it attack?" can't be asked.
+  // the loose bishop on b4; it is a check, so no attack is named.
   17: null,
 };
 
@@ -30,9 +30,9 @@ const SLIPS: Record<string, Record<number, Want>> = {
     7: ["attack", "knight"],
     // 5.Ne5, best d5. The same knight; Ne5 looks at it too, but Nxc6 dxc6 is even.
     9: ["attack", "knight"],
-    // 28.Red1, best a4. It keeps the bishop from a4, where it gave check and won the rook on d1.
-    // Nothing was attacked yet, and a pawn is never a trade.
-    55: null,
+    // 28.Red1 Ba4+ won the rook on d1. The check was there before: nothing guarded a4. After the
+    // best move, a4, Bxa4+ Rxa4 loses 2. Nothing was attacked yet.
+    55: ["stop_check", null],
   },
   "rapid-01": RAPID_01,
   "rapid-01-no-clocks": RAPID_01,
@@ -40,7 +40,7 @@ const SLIPS: Record<string, Record<number, Want>> = {
   // 26...Be6, best Bc6. Rd1 attacked the bishop on d7, but on e6 it was safe too (Bxe6 Rxe6).
   // Bc6 looks at the pawn on f3 only. No white piece can take on c6, so it offers no trade.
   "rapid-03": { 52: null },
-  // 11.Bf4 allowed Nf3#. Best Qa4+ is a check: no white piece was attacked (Nxd3+ Qxd3).
+  // 11.Bf4 allowed Nf3#. Best Qa4+ is a check, so stopping the mate isn't said.
   "rapid-04": { 21: null },
   // 22.fxe5 allowed Qxg2#. Best Rxe3 dxe3 loses 2, so it wins nothing, but without the knight on e3
   // the king can take back on g2. The pawn on g2 is the one it saves.
@@ -50,16 +50,19 @@ const SLIPS: Record<string, Record<number, Want>> = {
   "rapid-07": {
     24: ["develop", "knight"], // 12...c5, best Nd7. Nothing was attacked yet; e5 comes next.
     26: ["develop", "knight"], // 13...a5, best Nc6. cxb4 cxb4 is even, so b4 wasn't attacked.
-    // 56...f4, best Rf4+. It leaves the file where Re8+ won the rook. Kxe4 wasn't legal, so
-    // the rook wasn't attacked yet.
+    // 56...f4 allowed Re8+, which won the rook, and it was there before. Best Rf4+ leaves the file,
+    // but it is a check, so stopping theirs isn't said.
     112: null,
   },
   "rapid-08": {
-    // 17.Bc4, best Kh1. It steps out of Nf3+; nothing was attacked, and a king move is no trade.
+    // 17.Bc4 allowed Nf3+, best Kh1. Before it, gxf3 exf3 Bxf3 won 3 (3 - 1 + 1), so
+    // the check wasn't safe. Nothing was attacked, and a king move is no trade.
     33: null,
-    // 18.Bd2, best Ne2. It hits the loose bishop on f4; Bd2 is blocked by Ne3.
+    // 18.Bd2, best Ne2. It hits the loose bishop on f4; Bd2 is blocked by Ne3. The reply, Nf3+,
+    // loses 3 to gxf3 exf3 Qxf3, so it isn't a safe check.
     35: ["attack", "bishop"],
-    // 19.f3, best Be2. It guards f3, where Nf3+ was coming. No black piece can take on e2.
+    // 19.f3, best Be2. It guards f3, but the reply, exf3, is no check. No black piece can take on
+    // e2, so it offers no trade.
     37: null,
   },
   "rapid-09": {
@@ -67,7 +70,8 @@ const SLIPS: Record<string, Record<number, Want>> = {
     20: ["attack", "bishop"],
     // 17...Bxa1, best bxc4. Both win 2: rook for bishop, and bishop for pawn.
     34: null,
-    // 18...bxc4, best Nd7. White's threat, Nf6+, takes nothing, so nothing was attacked.
+    // 18...bxc4, best Nd7. White's check, Nf6+, was safe, and it still is: Nxf6 Qxf6 is even.
+    // It takes nothing, so nothing was attacked.
     36: ["develop", "knight"],
     38: null, // 19...Kg7, best Kh8. Black was in check: both are king moves.
   },
@@ -123,7 +127,8 @@ describe("M2-10: the fixture games", () => {
   it("the idea missed most, per habit", () => {
     // Attack at plies 7 and 9 of the skewer game, 17 of rapid-06 and 35 of rapid-08.
     expect(topIdea(db, "look_at_reply")).toEqual({ idea: "attack", count: 4 });
-    // Of its five slips only rapid-08's ply 35 has an idea.
+    // Of its five slips two have an idea, once each: ply 55 of the skewer game stops a check, and
+    // ply 35 of rapid-08 attacks.
     expect(topIdea(db, "careful_when_winning")).toBeNull();
     // Develop at ply 15 of rapid-01, twice, and plies 24 and 26 of rapid-07.
     expect(topIdea(db, "develop_first")).toEqual({ idea: "develop", count: 4 });

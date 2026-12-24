@@ -31,6 +31,13 @@ const quiet = (kind: Kind): Note => ({ best: BEST[kind], blunder: { reply: "b7b6
 
 const GAME = "e2e4 g8f6 h2h3 b7b6";
 
+/** 1.f4 e6 2.g4 Qh4#. Better was 2.Nf3, which guards h4 and brings out a knight. */
+const FOOLS_MATE = "f2f4 e7e6 g2g4";
+const matedAt2 = (reply: string): GameSpec => ({
+  moves: FOOLS_MATE,
+  notes: { 2: { best: "g1f3", blunder: { reply } } },
+});
+
 /** Stores games, oldest first, each an hour after the one before. The colours alternate. */
 function play(...specs: (Note | GameSpec)[]): void {
   for (const spec of specs) {
@@ -49,6 +56,18 @@ describe.each<Color>(["white", "black"])("M2-10: slipIdea, the owner plays %s", 
   it("uses the stored position, the move played and the engine's best move", () => {
     addGame(db, color, { moves: GAME, notes: { 2: hit("protect") } });
     expect(slipIdea(db, "test:game", plyOf(color, 2))).toEqual({ idea: "protect", piece: "pawn" });
+  });
+
+  it("uses the first move of the stored refutation as the reply", () => {
+    const ply = plyOf(color, 2);
+    addGame(db, color, matedAt2("d8h4"), "test:check");
+    expect(slipIdea(db, "test:check", ply)).toEqual({ idea: "stop_check", piece: null });
+    // Another reply, or a move that is no blunder and so has none stored: the next idea.
+    const develop = { idea: "develop", piece: "knight" };
+    addGame(db, color, matedAt2("b7b6 a2a3 d8h4"), "test:quiet");
+    expect(slipIdea(db, "test:quiet", ply)).toEqual(develop);
+    addGame(db, color, { moves: FOOLS_MATE, notes: { 2: { best: "g1f3" } } }, "test:no-blunder");
+    expect(slipIdea(db, "test:no-blunder", ply)).toEqual(develop);
   });
 
   it("null when no idea fits, or the best move was played", () => {
@@ -85,6 +104,11 @@ describe("M2-10 AC5: topIdea", () => {
     expect(topIdea(db, "look_at_reply")).toEqual({ idea: "protect", count: 2 });
     play(...times(2, hit("move_away")));
     expect(topIdea(db, "look_at_reply")).toEqual({ idea: "move_away", count: 2 });
+  });
+
+  it("counts a check that wasn't stopped, and lists it before develop", () => {
+    play(...times(2, hit("develop")), ...times(2, matedAt2("d8h4")));
+    expect(topIdea(db, "look_at_reply")).toEqual({ idea: "stop_check", count: 2 });
   });
 
   it("counts every slip of a game", () => {
