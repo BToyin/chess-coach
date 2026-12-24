@@ -1,13 +1,16 @@
 /**
- * M2-04 AC1 and AC2: the examples the owner judges, and the page that shows them. The answers and
- * `pnpm eval:habits` (AC3 to AC5) come after the owner has answered.
+ * M2-04 AC1 to AC3: the examples the owner judges, the pages that show them, and the answers to
+ * the first set. `pnpm eval:habits` (AC4, AC5) comes after the answers to the second set.
+ *
+ * The first set (E01 to E40) is kept as the owner saw it: the rules changed after the answers
+ * (D26), so it can't be built again. The second set (N01 to N15) is built from the fixture games.
  */
 
 import { readFileSync } from "node:fs";
-import { Chess } from "chessops/chess";
-import { makeFen, parseFen } from "chessops/fen";
-import { makeSan, parseSan } from "chessops/san";
-import { parseSquare, parseUci } from "chessops/util";
+import type { Chess } from "chessops/chess";
+import { makeFen } from "chessops/fen";
+import { makeSan } from "chessops/san";
+import { parseUci } from "chessops/util";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DATA_FILE, dataText, PAGE_FILE } from "../../../evals/build-review.ts";
 import {
@@ -15,57 +18,83 @@ import {
   type Example,
   type FoundSlip,
   findSlips,
-  spread,
   withAnalysedGames,
 } from "../../../evals/examples.ts";
 import { MADE_UP } from "../../../evals/made-up.ts";
 import { DARK, renderReviewPage } from "../../../evals/page.ts";
-import { FAST_MOVE_MS, HABITS, type Habit, TIME_TROUBLE_MS } from "../../../src/core/index.ts";
+import { play, position, square } from "../../../evals/words.ts";
+import {
+  AHEAD_MIN,
+  type Color,
+  HABITS,
+  type Habit,
+  IDEAS,
+  PIECE_VALUES,
+} from "../../../src/core/index.ts";
+import { missedIdea } from "../../../src/patterns/index.ts";
 import { contrast, PALETTE } from "../../../src/report/board-page/index.ts";
 import { readFixture } from "../../helpers/load-fixtures.ts";
 import { checkFile } from "../../privacy/privacy.ts";
 
-const committedData = readFileSync(DATA_FILE, "utf8");
-const committedPage = readFileSync(PAGE_FILE, "utf8");
-const examples: Example[] = JSON.parse(committedData);
+const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+
+/** An example of the first set, as far as these tests need it. */
+interface OldExample {
+  id: string;
+  habit: string;
+  kind: "slip" | "look_alike" | "made_up";
+  game: string | null;
+  ply: number;
+  fenBefore: string;
+  uci: string;
+  bestUci: string | null;
+  coach: string;
+}
+const firstData = read("evals/examples.json");
+const firstPage = read("docs/evidence/M2-04/review.html");
+const first: OldExample[] = JSON.parse(firstData);
+
+const data = readFileSync(DATA_FILE, "utf8");
+const page = readFileSync(PAGE_FILE, "utf8");
+const examples: Example[] = JSON.parse(data);
 
 /** Spec 6.5, "Words", copied by hand. The games are 10 minutes, so the goal is 5. */
 const RULES: Record<Habit, string> = {
   keep_time: "Have 5 minutes left at move 20.",
   look_at_reply:
     "Before you move, look at every check and capture they would have, even from across the board.",
-  careful_when_winning: "When you're ahead, make the safe move, not the clever one.",
+  careful_when_winning:
+    "When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade.",
   develop_first:
     "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
-  slow_down: "Count to three before every move.",
 };
 
-/** Every slip in the fixture games, worked out by hand for M2-02 and M2-09. */
-const SLIPS: Record<Habit, string[]> = {
-  keep_time: ["missed-rook-skewer:69", "rapid-07:100", "rapid-08:55", "rapid-09:54", "rapid-10:93"],
-  look_at_reply: [
-    ...["missed-rook-skewer:7", "missed-rook-skewer:9", "missed-rook-skewer:55"],
-    ...["rapid-04:21", "rapid-05:43", "rapid-06:17", "rapid-07:112"],
-    ...["rapid-08:33", "rapid-08:35", "rapid-08:37", "rapid-09:34", "rapid-09:36", "rapid-09:38"],
-  ],
-  careful_when_winning: [
-    ...["missed-rook-skewer:7", "missed-rook-skewer:55", "rapid-01:17", "rapid-02:32"],
-    ...["rapid-03:52", "rapid-06:17", "rapid-07:100"],
-    ...["rapid-08:33", "rapid-08:35", "rapid-08:37", "rapid-09:34", "rapid-10:13"],
-  ],
-  develop_first: [
-    ...["missed-rook-skewer:9", "rapid-01:15", "rapid-01:17"],
-    ...["rapid-07:24", "rapid-07:26", "rapid-09:20"],
-  ],
-  // From the clocks in the PGN: 4.Bc4 took 1.9 s and 3.Bc4 took 0.7 s, both early in the game.
-  slow_down: ["missed-rook-skewer:7", "rapid-06:5"],
+/** What the coach should say, by hand: spec 6.5, "Said about one move", after "At move N". */
+const SAID: Record<string, string | null> = {
+  N01: "At move 9 the better move attacked their queen.",
+  N02: "At move 6 your bishop was attacked. The better move took it out of danger.",
+  N03: null,
+  N04: "At move 22 your pawn was attacked. The better move protected it.",
+  N05: "At move 24 you were ahead. The better move offered a trade.",
+  N06: "At move 12 the better move brought out a knight.",
+  N07: "At move 28 they had a dangerous check coming. The better move stopped it.",
+  N08: "At move 5 your knight was attacked. The better move protected it.",
+  N09: "At move 18 the better move attacked their bishop.",
+  N10: "At move 8 the better move castled.",
+  N11: "At move 4 you could win a knight.",
+  N12: null,
+  N13: "At move 27 they had a dangerous check coming. The better move stopped it.",
+  N14: null,
+  N15: "At move 32 you were ahead. The better move offered a trade.",
 };
+
+/** The `careful_when_winning` slips left after M2-10, by hand. */
+const CAREFUL = [
+  ...["missed-rook-skewer:55", "rapid-03:52"],
+  ...["rapid-08:33", "rapid-08:35", "rapid-08:37"],
+];
 
 const keyOf = (e: { game: string | null; ply: number }) => `${e.game}:${e.ply}`;
-const of = (habit: Habit, kind: Example["kind"]) =>
-  examples.filter((e) => e.habit === habit && e.kind === kind);
-
-const position = (fen: string) => Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
 
 /** The SAN of a legal move; throws on an illegal one. */
 function sanOf(pos: Chess, uci: string): string {
@@ -74,8 +103,13 @@ function sanOf(pos: Chess, uci: string): string {
   return makeSan(pos, move);
 }
 
-let fresh: { examples: Example[]; slips: Record<Habit, FoundSlip[]> };
+function material(pos: Chess, color: Color): number {
+  let total = 0;
+  for (const [, p] of pos.board) total += p.color === color ? PIECE_VALUES[p.role] : 0;
+  return total;
+}
 
+let fresh: { examples: Example[]; slips: Record<Habit, FoundSlip[]> };
 beforeAll(async () => {
   fresh = await withAnalysedGames((db) => ({
     examples: collectExamples(db),
@@ -83,74 +117,35 @@ beforeAll(async () => {
   }));
 }, 60_000);
 
-describe("M2-04 AC1: the examples", () => {
-  it("finds exactly the slips worked out by hand", () => {
-    for (const habit of HABITS) expect(fresh.slips[habit].map(keyOf)).toEqual(SLIPS[habit]);
+describe("M2-04 AC1: the second set", () => {
+  it("has at most 15 examples, numbered N01, N02, ... without a gap", () => {
+    expect(examples.length).toBeLessThanOrEqual(15);
+    expect(examples.map((e) => e.id)).toEqual(Object.keys(SAID));
   });
 
-  it.each(HABITS)("%s: every slip up to 8, made up to 5 when there are fewer", (habit) => {
-    const slips = of(habit, "slip").map(keyOf);
-    expect(new Set(slips).size).toBe(slips.length);
-    expect(slips).toHaveLength(Math.min(8, SLIPS[habit].length));
-    for (const slip of slips) expect(SLIPS[habit]).toContain(slip);
-    expect(of(habit, "made_up")).toHaveLength(Math.max(0, 5 - SLIPS[habit].length));
+  it("has every careful_when_winning slip and every idea the fixture games have", () => {
+    const real = examples.filter((e) => e.kind === "slip");
+    const careful = real.filter((e) => e.habit === "careful_when_winning").map(keyOf);
+    expect(careful.sort()).toEqual(CAREFUL);
+    expect(fresh.slips.careful_when_winning.map(keyOf)).toEqual(CAREFUL);
+    const all = HABITS.flatMap((h) => fresh.slips[h]).flatMap((s) => s.idea?.idea ?? []);
+    expect(new Set(real.flatMap((e) => e.idea ?? []))).toEqual(new Set(all));
   });
 
-  it("spreads a cut list over the games before it takes a second one from a game", () => {
-    expect(new Set(of("look_at_reply", "slip").map((e) => e.game)).size).toBe(7); // of 7
-    expect(new Set(of("careful_when_winning", "slip").map((e) => e.game)).size).toBe(8); // of 9
-    const slip = (game: string, ply: number) => ({ game, ply, freePiece: null });
-    const many = [1, 2, 3, 4, 5, 6, 7, 8].map((ply) => slip("a", ply));
-    const picked = spread([...many, slip("b", 1), slip("c", 1)], new Set(["a:1"]));
-    expect(picked.map(keyOf)).toEqual(["a:2", "b:1", "c:1", "a:3", "a:4", "a:5", "a:6", "a:7"]);
+  it("has every idea but mate, which speaks for itself", () => {
+    expect(IDEAS.filter((idea) => !examples.some((e) => e.idea === idea))).toEqual(["mate"]);
   });
 
-  it("has 8 look-alikes, none of them a slip, with at least one per habit", () => {
-    const alike = examples.filter((e) => e.kind === "look_alike");
-    expect(alike).toHaveLength(8);
-    for (const e of alike) expect(SLIPS[e.habit]).not.toContain(keyOf(e));
-    expect(new Set(alike.map((e) => e.habit)).size).toBe(HABITS.length);
-  });
-
-  it("numbers the examples E01, E02, ... in page order", () => {
-    expect(examples).toHaveLength(40);
-    expect(examples.map((e) => e.id)).toEqual(
-      examples.map((_, i) => `E${String(i + 1).padStart(2, "0")}`),
-    );
-  });
-
-  it("marks made-up examples, and only those have no game", () => {
+  it("shows no position twice, and only made-up ones have no game", () => {
+    expect(new Set(examples.map((e) => e.fenBefore)).size).toBe(examples.length);
     for (const e of examples) expect(e.game === null).toBe(e.kind === "made_up");
+    expect(examples.filter((e) => e.kind === "made_up")).toHaveLength(MADE_UP.length);
   });
 
-  it("made-up lines are playable from the start, fast, and not in time trouble", () => {
-    for (const made of MADE_UP) {
-      const pos = Chess.default();
-      let fen = "";
-      for (const san of made.line) {
-        fen = makeFen(pos.toSetup());
-        const move = parseSan(pos, san);
-        if (!move) throw new Error(`Illegal ${san} in ${made.name}`);
-        pos.play(move);
-      }
-      expect(pos.turn).not.toBe(made.myColor);
-      const example = examples.find((e) => e.kind === "made_up" && e.fenBefore === fen);
-      expect(example?.san).toBe(made.line.at(-1));
-      expect(made.timeSpentMs).toBeLessThan(FAST_MOVE_MS);
-      expect(made.clockMs).toBeGreaterThan(TIME_TROUBLE_MS * 2); // 10% of 10 minutes
-    }
-  });
-
-  it("every position is legal and every move can be played", () => {
+  it("the coach says the sentence of spec 6.5, and the habit's rule", () => {
     for (const e of examples) {
-      const pos = position(e.fenBefore);
-      expect(pos.turn).toBe(e.color);
-      expect(sanOf(pos, e.uci)).toBe(e.san);
-      if (e.bestUci) expect(sanOf(pos, e.bestUci)).toBe(e.bestSan);
-      if (e.bestUci) expect(e.bestUci).not.toBe(e.uci);
-      const move = parseUci(e.uci);
-      if (move) pos.play(move);
-      if (e.replyUci) expect(sanOf(pos, e.replyUci)).toBe(e.replySan);
+      expect([e.id, e.ideaSentence]).toEqual([e.id, SAID[e.id]]);
+      expect(e.rule).toBe(RULES[e.habit]);
     }
   });
 
@@ -163,58 +158,80 @@ describe("M2-04 AC1: the examples", () => {
     }
   });
 
-  it("the coach says the rule of spec 6.5", () => {
-    for (const e of examples) expect(e.coach).toBe(RULES[e.habit]);
-  });
-
-  it("a sentence that names a piece on a square is true on the board", () => {
-    let checked = 0;
+  it("every move can be played", () => {
     for (const e of examples) {
       const pos = position(e.fenBefore);
-      const move = parseUci(e.uci);
-      if (move) pos.play(move);
-      const at = (name = "") => pos.board.get(parseSquare(name) ?? -1);
-      for (const [, role, square] of e.what.matchAll(/could take your (\w+) on ([a-h][1-8])/g)) {
-        expect(at(square)).toMatchObject({ role, color: e.color });
-        expect(e.replyUci?.slice(2, 4)).toBe(square);
+      expect(pos.turn).toBe(e.color);
+      expect(sanOf(pos, e.uci)).toBe(e.san);
+      expect(sanOf(pos, e.bestUci)).toBe(e.bestSan);
+      expect(e.bestUci).not.toBe(e.uci);
+      if (e.replyUci) expect(sanOf(play(pos, e.uci), e.replyUci)).toBe(e.replySan);
+    }
+  });
+
+  it("made-up examples have the idea they say, and are slips as far as the board shows", () => {
+    const made = examples.filter((e) => e.kind === "made_up");
+    for (const e of made) {
+      expect(missedIdea(e.fenBefore, e.uci, e.bestUci, e.replyUci)?.idea).toBe(e.idea);
+      expect(e.replySan).toMatch(/[x+#]/);
+      const pos = position(e.fenBefore);
+      const lead = material(pos, e.color) - material(pos, e.color === "white" ? "black" : "white");
+      if (e.habit === "careful_when_winning") expect(lead).toBeGreaterThanOrEqual(AHEAD_MIN);
+      else expect(e.habit).toBe("look_at_reply");
+    }
+  });
+
+  it("a sentence that names a piece on a square, or checkmate, is true on the board", () => {
+    let checked = 0;
+    for (const e of examples) {
+      const pos = play(position(e.fenBefore), e.uci);
+      for (const [, role, name = ""] of e.what.matchAll(/take your (\w+) on ([a-h][1-8])/g)) {
+        expect(pos.board.get(square(name))).toMatchObject({ role, color: e.color });
         checked++;
       }
-      const home = /(?:^|\. )(The [^.]*) still at home/.exec(e.what)?.[1] ?? "";
-      for (const [, role, square] of home.matchAll(/(\w+) on ([a-h][1-8])/g)) {
-        expect(at(square)?.role).toBe(role);
-        expect(["b1", "g1", "c1", "f1", "b8", "g8", "c8", "f8"]).toContain(square);
-        checked++;
-      }
-      if (e.what.includes("checkmate")) {
-        const reply = e.replyUci ? parseUci(e.replyUci) : undefined;
-        if (reply) pos.play(reply);
-        expect(pos.isCheckmate()).toBe(true);
+      if (e.replySan?.endsWith("#")) {
+        expect(e.what).toContain("checkmate");
+        expect(play(pos, e.replyUci ?? "").isCheckmate()).toBe(true);
         checked++;
       }
     }
-    expect(checked).toBeGreaterThan(20);
+    expect(checked).toBeGreaterThanOrEqual(8);
+  });
+
+  it("in the rook trade example, every answer to the check is met by mate", () => {
+    const e = examples.find((x) => x.id === "N05");
+    const inCheck = play(play(position(e?.fenBefore ?? ""), e?.uci ?? ""), e?.replyUci ?? "");
+    const answers = [...inCheck.allDests()].flatMap(([from, to]) => [...to].map((t) => [from, t]));
+    expect(answers).toEqual([[square("f3"), square("e1")]]);
+    expect(play(play(inCheck, "f3e1"), "d1e1").isCheckmate()).toBe(true);
   });
 });
 
-describe("M2-04 AC2: the page", () => {
-  /** What a reader can see: no styles, script, drawings or tags. */
-  const visible = committedPage
+/** What a reader can see: no styles, script, drawings or tags. */
+const visibleIn = (html: string) =>
+  html
     .replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replaceAll("&#39;", "'")
     .replaceAll("&quot;", '"');
-  const count = (text: string, part: string | RegExp) => text.split(part).length - 1;
+const count = (text: string, part: string | RegExp) => text.split(part).length - 1;
+
+describe.each([
+  { name: "first page", html: firstPage, json: firstData, ids: first.map((e) => e.id) },
+  { name: "second page", html: page, json: data, ids: examples.map((e) => e.id) },
+])("M2-04 AC2: the $name", ({ html, json, ids }) => {
+  const visible = visibleIn(html);
 
   it("asks one question per example, with three answers", () => {
-    expect(count(visible, "Is this fair advice?")).toBe(examples.length + 1); // and the title
-    expect(count(visible.replace("Would this help you?", ""), "?")).toBe(examples.length + 1);
-    const sections = committedPage.split('<section class="card example"').slice(1);
-    expect(sections).toHaveLength(examples.length);
+    expect(count(visible, "Is this fair advice?")).toBe(ids.length + 1); // and the title
+    expect(count(visible.replace("Would this help you?", ""), "?")).toBe(ids.length + 1);
+    const sections = html.split('<section class="card example"').slice(1);
+    expect(sections).toHaveLength(ids.length);
     sections.forEach((section, i) => {
       const answers = [...section.matchAll(/<button type="button" class="answer" [^>]*>([^<]+)/g)];
       expect(answers.map((a) => a[1])).toEqual(["Yes", "No", "Not sure"]);
-      expect(count(section, "Is this fair advice?")).toBe(1);
-      expect(section).toContain(`Example ${i + 1} of ${examples.length}`);
+      expect(section).toContain(`data-id="${ids[i]}"`);
+      expect(section).toContain(`Example ${i + 1} of ${ids.length}`);
       expect(section).toMatch(
         /<svg class="board"[^>]* role="img" aria-label="Chess board[^"]{80,}"/,
       );
@@ -222,29 +239,44 @@ describe("M2-04 AC2: the page", () => {
   });
 
   it("needs no network: nothing is loaded and nothing is sent", () => {
-    expect(committedPage).not.toMatch(/https?:|\/\/[a-z]|@import|url\(|<link|<img|<iframe/i);
-    expect(committedPage).not.toMatch(
-      /\bsrc=|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|import\(/,
-    );
-    for (const [, target] of committedPage.matchAll(/href="([^"]*)"/g)) {
+    expect(html).not.toMatch(/https?:|\/\/[a-z]|@import|url\(|<link|<img|<iframe/i);
+    expect(html).not.toMatch(/\bsrc=|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|import\(/);
+    for (const [, target] of html.matchAll(/href="([^"]*)"/g)) {
       expect(target).toMatch(/^#/);
-      expect(committedPage).toContain(`id="${target?.slice(1)}"`);
+      expect(html).toContain(`id="${target?.slice(1)}"`);
     }
-    expect(committedPage).not.toMatch(/\b(alert|confirm|prompt)\(/);
+    expect(html).not.toMatch(/\b(alert|confirm|prompt)\(/);
   });
 
   it("shows no percentages, habit ids, engine words or games", () => {
     expect(visible).not.toContain("%");
     expect(visible).not.toMatch(/refutation|centipawn|engine|blunder|win chance/i);
-    for (const habit of HABITS) expect(committedPage).not.toContain(habit);
-    expect(committedPage).not.toMatch(/rapid-|missed-rook|made-up-/);
+    for (const id of [...HABITS, "slow_down"]) expect(html).not.toContain(id);
+    expect(html).not.toMatch(/rapid-|missed-rook|made-up-|look.?alike/);
   });
 
-  it("says which examples are made up, but not which ones were not counted", () => {
-    expect(count(visible, "Made up, not from your games")).toBe(
-      examples.filter((e) => e.kind === "made_up").length,
-    );
-    expect(committedPage).not.toMatch(/look.?alike|slip|counted/i);
+  it("holds no names, ratings or links (spec 4)", () => {
+    for (const text of [json, html]) {
+      expect(text).not.toMatch(/chess\.com|lichess\.org|username|rating|\bfixture:/i);
+    }
+    expect(checkFile("evals/examples.json", json)).toEqual([]);
+  });
+});
+
+describe("M2-04 AC2: the second page's own rules", () => {
+  it("shows the idea first and the rule under it, or the rule alone", () => {
+    const sections = page.split('<section class="card example"').slice(1).map(visibleIn);
+    sections.forEach((section, i) => {
+      const { ideaSentence, rule } = examples[i] as Example;
+      const text = section.replace(/\s+/g, " ");
+      const said = ideaSentence ? `${ideaSentence} The general rule: ${rule}` : rule;
+      expect(text).toContain(`The coach would say: ${said} Is this fair advice?`);
+    });
+  });
+
+  it("says which examples are made up", () => {
+    const made = examples.filter((e) => e.kind === "made_up").length;
+    expect(count(visibleIn(page), "Made up, not from your games")).toBe(made);
   });
 
   it("text meets the contrast rules in the dark theme", () => {
@@ -258,20 +290,50 @@ describe("M2-04 AC2: the page", () => {
     }
   });
 
-  it("holds no names, ratings or links (spec 4)", () => {
-    for (const text of [committedData, committedPage]) {
-      expect(text).not.toMatch(/chess\.com|lichess\.org|username|rating|\bfixture:/i);
-    }
-    expect(checkFile("evals/examples.json", committedData)).toEqual([]);
-  });
-});
-
-describe("M2-04: the committed files", () => {
-  it("are what the generator makes, byte for byte, on two runs", async () => {
+  it("is what the generator makes, byte for byte, on two runs", async () => {
     const again = await withAnalysedGames(collectExamples);
     for (const run of [fresh.examples, again]) {
-      expect(dataText(run) === committedData).toBe(true);
-      expect(renderReviewPage(run) === committedPage).toBe(true);
+      expect(dataText(run) === data).toBe(true);
+      expect(renderReviewPage(run) === page).toBe(true);
     }
   }, 60_000);
+});
+
+describe("M2-04 AC3: the answers to the first set", () => {
+  const text = read("evals/golden/habits.jsonl");
+  const answers = text
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+
+  it("has the owner's 27 answers: E01 to E27, 15 yes and 12 no", () => {
+    expect(answers.map((a) => a.id)).toEqual(first.slice(0, 27).map((e) => e.id));
+    const no = answers.filter((a) => a.answer === "no").map((a) => Number(a.id.slice(1)));
+    expect(no).toEqual([5, 7, 11, 12, 14, 15, 18, 20, 21, 24, 25, 26]);
+    expect(answers.filter((a) => a.answer === "yes")).toHaveLength(27 - no.length);
+  });
+
+  it("holds positions, moves and answers only, the same as on the page", () => {
+    answers.forEach((a, i) => {
+      const e = first[i] as OldExample;
+      const { answer, counts, ...rest } = a;
+      const { id, habit, kind, fenBefore: fen, uci: move, bestUci: best } = e;
+      expect(rest).toEqual({ id, habit, kind, fen, move, best });
+      expect([answer, counts]).toEqual([expect.stringMatching(/^(yes|no)$/), expect.any(Boolean)]);
+    });
+    expect(checkFile("evals/golden/habits.jsonl", text)).toEqual([]);
+  });
+
+  it("an answer counts only while its slip and what the coach says are unchanged", () => {
+    answers.forEach((a, i) => {
+      const e = first[i] as OldExample;
+      const habit = HABITS.find((h) => h === e.habit);
+      const slip = habit && fresh.slips[habit].find((s) => keyOf(s) === keyOf(e));
+      const same = habit && slip?.idea === null && e.coach === RULES[habit];
+      expect([a.id, a.counts]).toEqual([a.id, same === true && e.kind === "slip"]);
+    });
+    // By hand: three clocks, four replies and one early move whose better move has no idea.
+    const counted = answers.filter((a) => a.counts).map((a) => a.id);
+    expect(counted).toEqual(["E03", "E04", "E06", "E09", "E10", "E19", "E23", "E27"]);
+  });
 });

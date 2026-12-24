@@ -1,7 +1,7 @@
 /**
  * The review page (M2-04 AC2): one self-contained HTML file in the look of the M1 board page. The
  * boards are drawn here, so the page's script only turns pages and keeps the answers. It says
- * which examples are made up, but never which ones the rules counted.
+ * which examples are made up.
  */
 
 import { readFileSync } from "node:fs";
@@ -83,9 +83,7 @@ const between = (uci: string) => `from ${uci.slice(0, 2)} to ${uci.slice(2, 4)}`
 /** The arrows of an example, in the order drawn, with their legend. */
 function arrows(e: Example): { uci: string; kind: ArrowKind; legend: string }[] {
   return [
-    ...(e.bestUci
-      ? [{ uci: e.bestUci, kind: "best" as const, legend: "Green: the computer's choice" }]
-      : []),
+    { uci: e.bestUci, kind: "best" as const, legend: "Green: the better move" },
     { uci: e.uci, kind: "played" as const, legend: "Red: your move" },
     ...(e.replyUci
       ? [{ uci: e.replyUci, kind: "opponent" as const, legend: "Orange: their reply" }]
@@ -158,9 +156,10 @@ function exampleHtml(e: Example, index: number, total: number): string {
     .sort((a, b) => Number(b.kind === "played") - Number(a.kind === "played"))
     .map((a) => `<li><span class="swatch sw-${a.kind}"></span>${escapeHtml(a.legend)}</li>`)
     .join("");
-  const cost = e.cost
-    ? `<p class="cost"><span class="muted">What the move cost you:</span> <strong>${escapeHtml(e.cost)}</strong></p>`
-    : "";
+  const rule = escapeHtml(e.rule);
+  const coach = e.ideaSentence
+    ? `<p class="says">${escapeHtml(e.ideaSentence)}</p><p class="rule">The general rule: ${rule}</p>`
+    : `<p class="says">${rule}</p>`;
   const buttons = ANSWERS.map(
     ([value, label]) =>
       `<button type="button" class="answer" data-answer="${value}" aria-pressed="false">${label}</button>`,
@@ -179,8 +178,7 @@ ${boardSvg(e)}
 <div class="facts-side">
 <h3>What happened</h3>
 <p class="what">${escapeHtml(e.what)}</p>
-${cost}
-<div class="coach"><h3>The coach would say:</h3><p>${escapeHtml(e.coach)}</p></div>
+<div class="coach"><h3>The coach would say:</h3>${coach}</div>
 <div class="question" role="group" aria-labelledby="${e.id}-question">
 <h3 id="${e.id}-question">Is this fair advice?</h3>
 <div class="answers">${buttons}</div>
@@ -238,7 +236,8 @@ progress::-moz-progress-bar{background:var(--better)}
 .code{font-size:.85rem;margin:6px 0 0}
 .what{font-size:1.05rem}
 .coach{margin:18px 0;padding:12px 14px;border-left:6px solid var(--better);border-radius:6px;background:var(--better-tint)}
-.coach p{margin:0;font-size:1.1rem;font-weight:600}
+.says{margin:0;font-size:1.1rem;font-weight:600}
+.rule{margin:8px 0 0;font-size:.95rem}
 .question h3{font-size:1.1rem;margin-bottom:8px}
 .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .answer,.nav-btn{min-height:48px;padding:8px 12px;border:2px solid var(--text);border-radius:10px;background:var(--surface);font-weight:700}
@@ -249,7 +248,7 @@ progress::-moz-progress-bar{background:var(--better)}
 #next{margin-left:auto}
 .ready{background:var(--better);border-color:var(--better);color:var(--on-accent)}
 .out label{display:block;font-weight:600;margin:12px 0 6px}
-textarea{width:100%;min-height:7em;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--page);color:var(--text);font:1rem/1.5 ui-monospace,Menlo,Consolas,monospace}
+textarea{width:100%;min-height:10em;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--page);color:var(--text);font:1rem/1.5 ui-monospace,Menlo,Consolas,monospace}
 #status{min-height:1.5em;margin:8px 0 0}
 footer{margin-top:28px;font-size:.9rem;color:var(--muted)}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
@@ -284,9 +283,9 @@ ${pieceSymbols()}
 </defs></svg>
 <main>
 <header>
-<p class="eyebrow">Chess Coach · example review</p>
+<p class="eyebrow">Chess Coach · example review, second set</p>
 <h1>Would this help you?</h1>
-<p>Each example shows one of your moves and what the coach would say about it. A few are made up, and say so. Judge the advice, not the move. If you can't tell, "Not sure" is a good answer.</p>
+<p>The coach now names the idea behind the better move, as you asked. Each example shows one move and what the coach would say about it. Some are made up, and say so. Judge the advice, not the move. If you can't tell, "Not sure" is a good answer.</p>
 </header>
 <div class="progress">
 <p id="count" aria-live="polite">0 of ${total} answered</p>

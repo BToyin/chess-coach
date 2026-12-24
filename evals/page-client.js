@@ -1,7 +1,7 @@
 // The review page's script (M2-04 AC2): shows one example at a time and keeps the answers.
 // `page.ts` puts it inside the page. Without it, every example is shown one under the other.
 (() => {
-  const KEY = "chess-coach:example-review";
+  const KEY = "chess-coach:example-review-2";
   const cards = [...document.querySelectorAll(".example")];
   const ids = cards.map((card) => card.dataset.id);
   const byId = (id) => document.getElementById(id);

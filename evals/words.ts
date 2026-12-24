@@ -1,95 +1,92 @@
 /**
- * The words of the example review (M2-04): what happened, how much it cost, and what the coach
- * would say (the rules of spec 6.5). Every sentence is worked out from the position, except the
- * notes, which explain a quiet reply or a better move and were checked by hand.
+ * The words of the example review (M2-04): what happened, and what the coach would say (spec 6.5).
+ * Every sentence is worked out from the position, except the notes, which explain a quiet reply or
+ * a better move and were checked by hand.
  */
 
 import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import { parseSquare, parseUci } from "chessops/util";
 import {
-  BLUNDER_DROP,
+  CLOCK_GOAL_MOVE,
+  CLOCK_GOAL_SHARE,
   type Color,
   type Fen,
-  HABIT_COST_MIN,
   type Habit,
-  PIECE_VALUES,
+  type Idea,
+  type MissedIdea,
   type PieceRole,
   type San,
   type Uci,
 } from "../src/core/index.ts";
-import { clockText } from "../src/report/words.ts";
 
-/** Spec 6.5 "Words". `{goal}` is the clock goal. */
-const RULES: Readonly<Record<Habit, string>> = {
-  keep_time: "Have {goal} left at move 20.",
+/** Spec 6.5 "Words", for a 10-minute game. */
+export const RULES: Readonly<Record<Habit, string>> = {
+  keep_time: `Have ${10 * CLOCK_GOAL_SHARE} minutes left at move ${CLOCK_GOAL_MOVE}.`,
   look_at_reply:
     "Before you move, look at every check and capture they would have, even from across the board.",
-  careful_when_winning: "When you're ahead, make the safe move, not the clever one.",
+  careful_when_winning:
+    "When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade.",
   develop_first:
     "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
-  slow_down: "Count to three before every move.",
 };
 
-export function coachSentence(habit: Habit, goalMs: number, freePiece: PieceRole | null): string {
-  const rule = RULES[habit].replace("{goal}", `${goalMs / 60_000} minutes`);
-  return freePiece === null
-    ? rule
-    : `You left a ${freePiece} that could be taken for free. ${rule}`;
+/** Spec 6.5, "Said about one move". */
+const IDEA_SENTENCES: Readonly<Record<Idea, string>> = {
+  mate: "You had checkmate.",
+  win_piece: "You could win a {piece}.",
+  move_away: "Your {piece} was attacked. The better move took it out of danger.",
+  protect: "Your {piece} was attacked. The better move protected it.",
+  stop_check: "They had a dangerous check coming. The better move stopped it.",
+  trade: "You were ahead. The better move offered a trade.",
+  attack: "The better move attacked their {piece}.",
+  develop: "The better move brought out a {piece}.",
+};
+
+/** "At move 12 your bishop was attacked. ...", as in the example of spec 6.5, `--last`. */
+export function ideaSentence({ idea, piece }: MissedIdea, move: number): string {
+  const text =
+    idea === "develop" && piece === null ? "The better move castled." : IDEA_SENTENCES[idea];
+  if (text.includes("{piece}") && piece === null) throw new Error(`${idea} needs a piece`);
+  const said = text.replace("{piece}", piece ?? "");
+  return `At move ${move} ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
 }
 
 /** What the reply does, where "they could take your ..." doesn't say it. By game and ply. */
 const NOTES: Readonly<Record<string, string>> = {
   "missed-rook-skewer:55":
     "After your move, their bishop could give check. When your king moves away, they take the rook behind it.",
-  "missed-rook-skewer:67":
-    "After your move, their king could step to e6. That attacks one of your bishops and lets their rook attack the other.",
-  "rapid-01:5": "Your bishop came out to c4.",
-  "rapid-01:17":
-    "Your bishop gave check, but a pawn could block it. A check with your queen would also have attacked their bishop on b4.",
-  "rapid-02:32":
-    "Your knight on e4 was under attack, and you moved the other knight to attack their queen. The queen could then go to c2 and attack the e4 knight too.",
   "rapid-03:52":
     "After your move, their rook could go to d6 and attack your bishop. If the bishop moves away, they take the rook behind it.",
-  "rapid-05:19": "After your move, their pawn could go to g4 and attack your knight.",
-  "rapid-06:5": "Their pawn on e5 had no defender, so you could have taken it.",
   "rapid-07:24":
     "Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.",
-  "rapid-07:26":
-    "Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.",
-  "rapid-07:100": "You attacked their rook, but it could just move away.",
-  "rapid-07:112":
-    "After your move, their rook could give check. When your king moves away, they take the rook behind it.",
   "rapid-08:33":
     "After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.",
   "rapid-08:35":
     "After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.",
-  "rapid-09:22": "After your move, their knight could go to e4 and attack your queen.",
-  "rapid-10:13":
-    "You brought out a knight. Pushing your pawn to e5 would have attacked their knight on f6 and let your queen attack b7.",
+  "made-up-protect":
+    "After your move, their bishop could take your knight on d4. If your queen takes back, their knight takes her.",
+  "made-up-win-piece":
+    "After your move, their knight could take your pawn on f7. There it attacks both your queen and your rook.",
+  "made-up-trade-rooks":
+    "After your move, their rook could give check on d1. Your knight can only get in the way, and then they take it with checkmate.",
+  "made-up-trade-queens":
+    "You were in check. After your move, their queen could give check again on f4 and then take your bishop on b4.",
 };
-
-/** Notes whose better move, not the reply, is the point: the reply arrow would only distract. */
-export const NO_REPLY_ARROW: ReadonlySet<string> = new Set([
-  "rapid-01:5",
-  "rapid-06:5",
-  "rapid-10:13",
-]);
 
 /** The owner move an example is about. */
 export interface Moment {
   /** `<game>:<ply>`, the key of `NOTES`. */
   key: string;
   habit: Habit;
+  ply: number;
   color: Color;
   fenBefore: Fen;
   uci: Uci;
   san: San;
+  bestSan: San;
   replyUci: Uci | null;
   replySan: San | null;
-  winBefore: number;
-  drop: number;
-  timeSpentMs: number | null;
   /** Minor pieces moved earlier in the game have left their square; this one had too. */
   movedBefore: boolean;
 }
@@ -189,59 +186,23 @@ function developSentence(m: Moment): string {
     ? `You moved the same ${role} again.${attacked ? " It was under attack." : ""}`
     : `You moved a ${role}.`;
   const note = m.key.startsWith("rapid-07") ? ` ${NOTES[m.key]}` : "";
-  return `${what} ${stillAtHome(pos, m.color)}${note}`;
+  const castling = m.bestSan.startsWith("O-O") ? " You hadn't castled yet." : "";
+  return `${what} ${stillAtHome(pos, m.color)}${castling}${note}`;
 }
 
 const opposite = (color: Color): Color => (color === "white" ? "black" : "white");
 
-function material(pos: Chess, color: Color): number {
-  let total = 0;
-  for (const [, piece] of pos.board) if (piece.color === color) total += PIECE_VALUES[piece.role];
-  return total;
-}
-
-/** "in less than 2 seconds". */
-function quickly(ms: number): string {
-  const seconds = Math.floor(ms / 1000) + 1;
-  return seconds === 1 ? "in less than a second" : `in less than ${seconds} seconds`;
-}
-
 /** One plain line on what happened. */
-export function whatHappened(m: Moment): string {
+export function whatHappened(m: Moment, idea: Idea | null): string {
   switch (m.habit) {
     case "look_at_reply":
       return replySentence(m);
-    case "careful_when_winning": {
-      const pos = position(m.fenBefore);
-      const ahead = material(pos, m.color) > material(pos, opposite(m.color));
-      const lead = ahead ? "You were ahead." : "You had the better position.";
-      return `${lead} ${replySentence(m)}`;
-    }
+    case "careful_when_winning":
+      // The sentence about a trade says it already.
+      return idea === "trade" ? replySentence(m) : `You were ahead. ${replySentence(m)}`;
     case "develop_first":
       return developSentence(m);
-    case "slow_down":
-      return `You played this ${quickly(m.timeSpentMs ?? 0)}. ${replySentence(m)}`;
     case "keep_time":
-      throw new Error("keep_time is about the clock: use clockSentence");
+      throw new Error("keep_time is about the clock, so it has no position to show");
   }
-}
-
-/** The clocks of a `keep_time` example in words. */
-export function clockSentence(c: {
-  goalMs: number;
-  move: number;
-  thenMs: number;
-  lowestMs: number;
-}): string {
-  const then = `At move 20 you had ${clockText(c.goalMs)} left. By move ${c.move} you were down to ${clockText(c.thenMs)}.`;
-  return c.lowestMs < c.thenMs ? `${then} Your lowest was ${clockText(c.lowestMs)}.` : then;
-}
-
-/** Below this win chance the owner was already losing, so a small cost needs that context. */
-const LOSING_MAX = 20;
-
-/** How much the move cost, in words: under 5 points, under 15 (a blunder), or more. */
-export function costWords({ winBefore, drop }: Pick<Moment, "winBefore" | "drop">): string {
-  const cost = drop < HABIT_COST_MIN ? "Nothing much" : drop < BLUNDER_DROP ? "A little" : "A lot";
-  return winBefore < LOSING_MAX ? `${cost}, because you were already losing` : cost;
 }
