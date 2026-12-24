@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **high**: `src/core/` and a migration (spec 8.7) |
 | Depends on | M1-19 |
-| Owned paths | `src/core/`, `src/db/migrations/002-focuses.sql`, `test/unit/core/`, `test/unit/db/`, `docs/tasks/M2-00-contracts.md` |
+| Owned paths | `src/core/`, `src/db/migrations/002-focuses.sql`, `test/unit/core/`, `test/unit/db/`, `test/acceptance/M1-01/init.test.ts` (the list of migrations), `docs/SPEC.md`, `docs/tasks/M2-00-contracts.md`, `docs/tasks/M2-03-focus.md`, `docs/tasks/M2-05-report-focus.md`, `docs/tasks/M2-plan.md` |
 
 ## Goal
 
@@ -54,15 +54,17 @@ interface Focus {
 - **AC2 Constants.** Given `src/core/constants.ts`, then it has `CLOCK_GOAL_MOVE` 20, `CLOCK_GOAL_SHARE` 0.5, `WINNING_MIN` 80, `DEVELOP_MAX_MOVE` 15, `HABIT_COST_MIN` 5, `FOCUS_GAMES` 10, `HABIT_MIN_SLIP_GAMES` 3, `OPENING_TIP_MIN_GAMES` 2, `GOING_WELL_MIN_GAMES` 5, `GOING_WELL_MAX_SHARE` 0.1 and `TREND_MIN_CHANGE` 5, each with its spec reference. `WINDOW_GAMES` and `MIN_ANALYSED_GAMES` are reused.
 - **AC3 Table.** Given a database at migration 001 with data, when migrations run, then `focuses` exists as in spec 5, every other table and row is unchanged, and running them again changes nothing.
 - **AC4 Question 10.** `MONTH_END_MARGIN_MS` is in `src/core/constants.ts` with its present value.
-- **AC5 Question 12.** `CHESSCOM_RETRY_AFTER_MAX_MS` (10 minutes) is in the constants, and the two error texts in question 12 are in `src/core/errors.ts`.
+- **AC5 Question 12.** `CHESSCOM_RETRY_AFTER_MAX_MS` (10 minutes) is in the constants, and the two error texts in question 12 are in `src/core/errors.ts`, used only when the caller asks for them, so nothing changes before M2-08.
 - **AC6 Question 25.** On macOS, the fix of `EngineNotFoundError` can carry the `brew install stockfish` hint; the platform is passed in, never read inside `src/core/`.
 - **AC7 Nothing else moves.** No behaviour of any command changes: existing transcripts are byte-identical.
+- **AC8 Owner's answers.** Then spec 6.5, D23 and questions 20, 22 and 29 say the owner accepted the defaults on 2026-12-23, and the Reviewer's wording notes on PR 37 are fixed, except "even from across the board", which the owner judges at M2-06.
 
 ## Evidence expected
 
 - AC1, AC2, AC4 to AC6: the typecheck and named unit tests.
 - AC3: a migration test on a database with rows.
 - AC7: evidence snapshots in `pnpm check`.
+- AC8: the diff.
 
 ## Out of scope
 

@@ -20,7 +20,7 @@
 - **AC2 First focus.** Given no focus, at least 5 analysed games and one with clocks, when analyze finishes, then the focus is `keep_time` with reason `first`. If no game has clocks, the evidence rule is used.
 - **AC3 Kept for 10 games.** Given a focus with 9 analysed games since it was picked, then it stays; with 10, a new one is picked.
 - **AC4 Evidence.** Given a new pick, then the eligible habit with the most slip games that weren't won, above 0, wins; ties go to the one with more slip games, then to list order; the same habit may be picked again.
-- **AC5 Too few games.** Given fewer than 5 analysed games, then the focus is `look_at_reply` with reason `too_few_games`. When 5 are analysed it ends, and AC2 applies as if there were no focus.
+- **AC5 Too few games.** Given 1 to 4 analysed games, then the focus is `look_at_reply` with reason `too_few_games`. When 5 are analysed it ends, and AC2 applies as if there were no focus. Given no analysed game, then no focus is stored.
 - **AC6 Nothing stands out.** Given 5 or more analysed games and nothing eligible, then the focus is `look_at_reply` with reason `nothing_stands_out`, kept for 10 games.
 - **AC7 Counting games.** Given older games analysed later with `--all`, then they don't count towards the 10; only games that ended after the focus was picked do.
 - **AC8 Safe to repeat.** Given analyze runs twice with no new games, whatever the current focus's reason, then no second focus is stored.

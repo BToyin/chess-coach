@@ -27,29 +27,43 @@ export class CoachError extends Error {
   }
 }
 
+export interface ConfigInvalidErrorOptions extends ErrorOptions {
+  /** Say only to edit the field: `coach init` can't repair it (spec 15, question 12). */
+  editField?: boolean;
+}
+
 export class ConfigInvalidError extends CoachError {
   /** The config field at fault, e.g. "engine.path". */
   readonly field: string;
 
-  constructor(field: string, reason: string, options?: ErrorOptions) {
+  constructor(field: string, reason: string, options?: ConfigInvalidErrorOptions) {
     super(
       "CONFIG_INVALID",
       `Config field "${field}" is invalid: ${reason}`,
-      `Fix "${field}" in ~/.chess-coach/config.json, or run "coach init".`,
+      options?.editField
+        ? `Edit "${field}" in ~/.chess-coach/config.json.`
+        : `Fix "${field}" in ~/.chess-coach/config.json, or run "coach init".`,
       options,
     );
     this.field = field;
   }
 }
 
+export interface EngineNotFoundErrorOptions extends ErrorOptions {
+  /** The owner's platform, passed in by the caller; "darwin" adds how to install on macOS. */
+  platform?: NodeJS.Platform;
+}
+
 export class EngineNotFoundError extends CoachError {
   readonly path: string;
 
-  constructor(path: string, options?: ErrorOptions) {
+  constructor(path: string, options?: EngineNotFoundErrorOptions) {
     super(
       "ENGINE_NOT_FOUND",
       `Stockfish not found at ${path}`,
-      "Install Stockfish and set engine.path in ~/.chess-coach/config.json.",
+      options?.platform === "darwin"
+        ? 'Install Stockfish and set engine.path in ~/.chess-coach/config.json. On macOS: run "brew install stockfish", then "coach init --force".'
+        : "Install Stockfish and set engine.path in ~/.chess-coach/config.json.",
       options,
     );
     this.path = path;
@@ -70,15 +84,22 @@ export class EngineTimeoutError extends CoachError {
   }
 }
 
+export interface ChessComNotFoundErrorOptions extends ErrorOptions {
+  /** True during `coach init`, when there is no config file to check (spec 15, question 12). */
+  duringInit?: boolean;
+}
+
 export class ChessComNotFoundError extends CoachError {
   /** What was not found, e.g. "player" or "archive". */
   readonly resource: string;
 
-  constructor(resource: string, detail: string, options?: ErrorOptions) {
+  constructor(resource: string, detail: string, options?: ChessComNotFoundErrorOptions) {
     super(
       "CHESSCOM_NOT_FOUND",
       `chess.com has no ${resource}: ${detail}`,
-      "Check the username in ~/.chess-coach/config.json, or run coach init.",
+      options?.duringInit
+        ? "Check the username and run coach init again."
+        : "Check the username in ~/.chess-coach/config.json, or run coach init.",
       options,
     );
     this.resource = resource;

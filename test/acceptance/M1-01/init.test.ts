@@ -62,7 +62,7 @@ describe("AC1 writes config", () => {
     const db = openDatabase(join(home, ".chess-coach", "coach.db"));
     const migrations = db.prepare("SELECT name FROM schema_migrations").all();
     db.close();
-    expect(migrations).toEqual([{ name: "001-initial.sql" }]);
+    expect(migrations).toEqual([{ name: "001-initial.sql" }, { name: "002-focuses.sql" }]);
   });
 
   it("uses the stockfish found on PATH as the default engine path", async () => {
