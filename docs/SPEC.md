@@ -329,7 +329,7 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 |---|---|---|---|
 | `keep_time` | The clock is known | The owner's clock reached `time_trouble` (6.4). At most one per game | At least `CLOCK_GOAL_SHARE` (50%) of the base time left after the owner's move `CLOCK_GOAL_MOVE` (20): 5 minutes in a 10-minute game. Not judged if the game ended sooner |
 | `look_at_reply` | Always | A blunder (6.2) whose best reply, the first move of the stored refutation, is a check or a capture | No slip |
-| `careful_when_winning` | Before one of their moves, the owner was **ahead**: a win chance of at least `WINNING_MIN` (80) and at least `AHEAD_MIN` (2) pawns' worth more pieces than the opponent (6.3 values, pawns included) | A blunder played while ahead | No slip |
+| `careful_when_winning` | Before one of their moves, the owner was **ahead**: a win chance of at least `WINNING_MIN` (80) and at least `AHEAD_MIN` (2) pawns' worth more pieces than the opponent (6.3 values, pawns included) | A blunder played while ahead, when the coach can name the idea behind the better move (below) | No slip |
 | `develop_first` | Always | One of the owner's first `DEVELOP_MAX_MOVE` (15) moves that cost at least `HABIT_COST_MIN` (5) win-percentage points while a knight or bishop was still on its own starting square, and either (a) the engine's best move developed a piece and the move played didn't, or (b) it moved a queen, rook, bishop or knight that had already moved, without capturing, and the engine's best move was with a different piece. **Developing** means castling, or moving a knight or bishop off its own starting square | No slip |
 
 - **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice is often right too, for example when it is attacked. So when the engine's best move uses the same piece, only the square was wrong, and it isn't a slip (M2-09).
@@ -376,21 +376,23 @@ The other two reasons have fixed sentences:
 | Idea | True when | Said about one move | Said about a pattern |
 |---|---|---|---|
 | `mate` | The best move is checkmate | You had checkmate. | look for checkmate first |
+| `stop_mate` | The opponent's best reply to the move played is checkmate, they were already threatening it before that move, and the best move stops it | They were threatening checkmate. The better move stopped it. | check if they threaten checkmate, and stop it |
 | `win_piece` | The best move is a capture that wins at least 1 pawn by SEE | You could win a {piece}. | see if you can take something safely |
 | `move_away` | An owner piece was attacked, the best move takes it to a safe square, and the move played leaves it attacked | Your {piece} was attacked. The better move took it out of danger. | move an attacked piece out of danger |
 | `protect` | An owner piece or pawn was attacked, the best move makes it safe without moving it, and the move played leaves it attacked | Your {piece} was attacked. The better move protected it. | protect a piece or pawn that is attacked |
-| `stop_check` | The opponent's best reply to the move played is a safe check (or checkmate) that they could already have given before it, and the best move stops it | They had a dangerous check coming. The better move stopped it. | ask what check they could give next, and stop it |
-| `trade` | The owner is at least `AHEAD_MIN` pawns' worth ahead, and the best move takes a piece, or lets the opponent take one, for a piece of the same value (never a pawn) | You were ahead. The better move offered a trade. | when you're ahead, offer a trade |
+| `stop_check` | The opponent's best reply to the move played is a safe check that they could already have given before it, and the best move stops it | They had a dangerous check coming. The better move stopped it. | ask what check they could give next, and stop it |
+| `trade` | The owner is at least `AHEAD_MIN` pawns' worth ahead, and the best move takes a piece, or lets the opponent take one, for a piece of the same value (never a pawn) | You were ahead. The better move was to trade pieces. | when you're ahead, offer a trade |
 | `attack` | The best move newly attacks an opponent's knight, bishop, rook or queen | The better move attacked their {piece}. | look for a move that attacks one of their pieces |
-| `develop` | The best move castles, or takes a knight or bishop off its starting square | The better move brought out a {piece}. / The better move castled. | bring out a knight or bishop, or castle |
+| `develop` | The best move castles, or takes a knight or bishop off its starting square | The better move brought out a {piece}. / The better move was to castle. | bring out a knight or bishop, or castle |
 
 - **Attacked** means the other side, if it were their move, has a capture there that wins at least 1 pawn by SEE. **Safe** is the opposite. When the question can't be asked because the side to skip its move is in check, nothing counts as attacked.
-- When the best move gives check, `move_away`, `protect`, `stop_check` and `attack` aren't said: the other side must answer the check first, and their threat may still be there afterwards. A check that takes a piece still counts for `win_piece`.
-- A **safe** check is one that doesn't lose the checking piece by SEE. It "stops" when the same move is no longer legal, no longer check, or no longer safe, or when it was checkmate and no longer is.
+- When the best move gives check, `move_away`, `protect`, `stop_mate`, `stop_check` and `attack` aren't said: the other side must answer the check first, and their threat may still be there afterwards. A check that takes a piece still counts for `win_piece`.
+- A **safe** check is one that doesn't lose the checking piece by SEE. It "stops" when the same move is no longer legal, no longer check, or no longer safe. A checkmate is stopped when the same move is no longer checkmate.
 - `attack` isn't said when the owner was in check: they may have been attacking that piece already.
 - An idea is said only if the move played didn't do the same: it isn't said when the move played also wins the same value or more, trades, attacks a piece of the same or higher value, or develops.
 - With several pieces that fit, the most valuable one is named (a bishop before a knight).
 - `keep_time` has no idea: its slips are about the clock.
+- `careful_when_winning` counts only slips with an idea. Without one, its rule ("move it away, protect it or trade") didn't fit the position in any of the three fixture examples.
 - **The idea missed most:** over the focus habit's slips in the last `WINDOW_GAMES` analysed games, the idea found most often, if it was found at least `IDEA_MIN_COUNT` (2) times (ties: table order).
 - Ideas are worked out from stored moves and never run the engine.
 
@@ -1103,7 +1105,8 @@ Each question has an **assumed default**, used if the owner does not answer befo
 31. **Ideas behind the better move (M2-10).** Not yet answered; each is built as listed unless the owner says otherwise:
     - `slow_down` is dropped, because the Planner read the owner's "one of my issues is not playing too fast" as "I don't play too fast".
     - "Ahead" means at least 2 pawns' worth more pieces, as well as a win chance of 80% or more.
-    - The eight ideas, their order and their sentences are those of section 6.5. When none fits, the coach says nothing about the idea.
+    - The nine ideas, their order and their sentences are those of section 6.5. When none fits, the coach says nothing about the idea.
+    - A mistake while ahead counts for `careful_when_winning` only when the coach can name the idea behind the better move.
     - The report names an idea as "what you miss most" only if it was missed at least twice.
 
 ---

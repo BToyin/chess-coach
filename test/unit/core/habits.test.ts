@@ -87,9 +87,10 @@ describe("AC1 types", () => {
 });
 
 describe("M2-10 AC1 ideas", () => {
-  it("IDEAS lists the eight ideas in the order of spec 6.5", () => {
+  it("IDEAS lists the nine ideas in the order of spec 6.5", () => {
     expect(IDEAS).toEqual([
       "mate",
+      "stop_mate",
       "win_piece",
       "move_away",
       "protect",

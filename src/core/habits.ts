@@ -46,6 +46,7 @@ export interface GameHabits {
 /** What a better move was for, in the order they are tried (spec 6.5, M2-10). */
 export const IDEAS = [
   "mate",
+  "stop_mate",
   "win_piece",
   "move_away",
   "protect",
@@ -60,7 +61,7 @@ export type Idea = (typeof IDEAS)[number];
 /** The idea behind a better move that the move played didn't have. */
 export interface MissedIdea {
   idea: Idea;
-  /** The piece the idea is about; null for `mate`, `stop_check`, `trade` and castling. */
+  /** The piece the idea is about; null for `mate`, `stop_mate`, `stop_check`, `trade` and castling. */
   piece: PieceRole | null;
 }
 

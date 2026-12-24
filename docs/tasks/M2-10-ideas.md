@@ -17,9 +17,9 @@ The owner judged 27 examples and asked for the idea behind the better move, so t
 ## Interface
 
 ```ts
-type Idea = "mate" | "win_piece" | "move_away" | "protect" | "stop_check" | "trade" | "attack" | "develop";
+type Idea = "mate" | "stop_mate" | "win_piece" | "move_away" | "protect" | "stop_check" | "trade" | "attack" | "develop";
 
-interface MissedIdea { idea: Idea; piece: PieceRole | null }  // piece: null for mate, stop_check, trade and castling
+interface MissedIdea { idea: Idea; piece: PieceRole | null }  // piece: null for mate, stop_mate, stop_check, trade and castling
 
 // src/patterns/index.ts
 missedIdea(fenBefore: Fen, played: Uci, best: Uci, reply?: Uci | null): MissedIdea | null;
@@ -35,7 +35,7 @@ topIdea(db, habit, options?): { idea: Idea; count: number } | null;   // options
 - **AC3 Only when true.** Given a position where no idea fits, or the move played did the same thing, then it returns null, or the next idea in the list that fits.
 - **AC4 Order.** Given a position where two ideas fit, then the first in the list is returned.
 - **AC5 The idea missed most.** Given the last 20 analysed games, then `topIdea` returns the idea found most often among that habit's slips, if at least 2 times; ties go to list order; `keep_time` has none.
-- **AC6 Ahead in pieces.** Given a win chance of 80 or more but less than 2 pawns' worth more pieces, then `careful_when_winning` neither applies nor slips on that move; with both, it does.
+- **AC6 Ahead in pieces.** Given a win chance of 80 or more but less than 2 pawns' worth more pieces, then `careful_when_winning` neither applies nor slips on that move; with both, it does, and a blunder there is a slip only when `slipIdea` finds an idea.
 - **AC7 No `slow_down`.** Then no result, summary or focus has it. The other habits' results on the fixture games don't change.
 - **AC8 Spec in step.** Then the spec, the README and the M2 task files match, with D26 and question 31.
 
