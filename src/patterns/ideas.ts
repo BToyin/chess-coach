@@ -138,7 +138,9 @@ function stopCheck({ before, best, reply }: Choice): Finding {
   return checkStrength(best.after, reply) < checkStrength(passed, reply) ? null : undefined;
 }
 
+/** Never said when the owner was in check: they may have been attacking that piece already. */
 function attack(choice: Choice): Finding {
+  if (choice.before.isCheck()) return undefined;
   const target = newTarget(choice, choice.best);
   const playedTarget = newTarget(choice, choice.played);
   if (!target || !playedTarget) return target;

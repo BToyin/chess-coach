@@ -39,6 +39,12 @@ it.each(["2b1n3", "2n1b3"])("names the bishop when a knight is attacked as well 
   expect(missedIdea(fen, "h2h3", "d4d5")).toEqual({ idea: "attack", piece: "bishop" });
 });
 
+it("attack isn't said when the owner was in check", () => {
+  // The rook on d1 already attacked the knight on d5, but the check had to be answered first.
+  const fen = "4r1k1/5ppp/8/3n4/8/8/5PPP/3RK3 w - - 0 1";
+  expect(missedIdea(fen, "e1d2", "e1f1")).toBeNull();
+});
+
 it("throws for an unreadable position or an illegal move", () => {
   expect(() => missedIdea("not a position", "h2h3", "f2f3")).toThrow();
   expect(() => missedIdea(ROOK_HIT, "h2h5", "f2f3")).toThrow("Illegal move h2h5");
