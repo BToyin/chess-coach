@@ -49,7 +49,7 @@ function destinations(uci: Uci, san: San): Square[] {
 }
 
 /** Developing is castling, or moving a knight or bishop off its own starting square. */
-function develops(uci: Uci, san: San, side: Color): boolean {
+export function develops(uci: Uci, san: San, side: Color): boolean {
   const from = uci.slice(0, 2);
   return (
     isCastling(san) ||

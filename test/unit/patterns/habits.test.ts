@@ -2,7 +2,7 @@
 
 import { afterAll, describe, expect, it } from "vitest";
 import type { GameHabits, HabitSlip } from "../../../src/core/index.ts";
-import { gameHabits } from "../../../src/patterns/index.ts";
+import { gameHabits, slipIdea } from "../../../src/patterns/index.ts";
 import { analyzedHome, cleanHomes, openHomeDb } from "../../acceptance/M1-06/helpers.ts";
 import { addGame, emptyDb, type GameSpec } from "../../acceptance/M2-02/helpers.ts";
 
@@ -22,12 +22,16 @@ function check(spec: GameSpec, overrides?: Parameters<typeof gameHabits>[2]): Ga
 const plies = (slips: HabitSlip[]) => slips.map((s) => s.ply);
 
 describe("determinism (spec 10.1)", () => {
-  it("analysing the 12 fixture games twice gives byte-identical habit results", async () => {
+  it("analysing the 12 fixture games twice gives byte-identical habit results and ideas", async () => {
     const analyse = async () => {
       const db = openHomeDb((await analyzedHome()).home);
       try {
         const ids = db.prepare<[], string>("SELECT id FROM games ORDER BY id").pluck().all();
-        return ids.map((id) => gameHabits(db, id));
+        return ids.map((id) => {
+          const habits = gameHabits(db, id);
+          const slips = Object.values(habits?.results ?? {}).flatMap((r) => r.slips);
+          return habits && { habits, ideas: slips.map((s) => slipIdea(db, id, s.ply)) };
+        });
       } finally {
         db.close();
       }
