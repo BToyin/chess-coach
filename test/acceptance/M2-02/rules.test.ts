@@ -287,51 +287,67 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
         notes,
       });
     const blunder = { reply: "g8f6" };
+    /** A blunder, when bringing out the knight with Nc3 was better: that has an idea. */
+    const missed = (win: number): Note => ({ win, best: "b1c3", blunder });
+    /** The same, when a3 was better: that does nothing. */
+    const noIdea = (win: number): Note => ({ win, best: "a2a3", blunder });
 
     it("a blunder from exactly 80 and exactly 2 pawns ahead is a slip", () => {
-      expect(careful({ 4: { win: 80, blunder } })).toEqual(slipsAt(4));
+      expect(careful({ 4: missed(80) })).toEqual(slipsAt(4));
     });
 
     it("a blunder from 79 isn't a slip, in a game that applies because of another move", () => {
-      expect(careful({ 4: { win: 80 }, 5: { win: 79, blunder } })).toEqual(slipsAt());
+      expect(careful({ 4: { win: 80 }, 5: missed(79) })).toEqual(slipsAt());
     });
 
     it("a blunder when only 1 pawn ahead isn't a slip, in a game that applies", () => {
-      expect(careful({ 3: { win: 95, blunder }, 4: { win: 80 } })).toEqual(slipsAt());
+      expect(careful({ 3: missed(95), 4: { win: 80 } })).toEqual(slipsAt());
     });
 
     it.each([79, 79.99])("doesn't apply when the best win chance was %d", (win) => {
-      expect(careful({ 4: { win, blunder } })).toEqual(NOT_APPLICABLE);
+      expect(careful({ 4: missed(win) })).toEqual(NOT_APPLICABLE);
     });
 
     it("doesn't apply when only 1 pawn ahead, however good the win chance", () => {
-      expect(careful({ 3: { win: 99, blunder } })).toEqual(NOT_APPLICABLE);
+      expect(careful({ 3: missed(99) })).toEqual(NOT_APPLICABLE);
     });
 
     it("doesn't apply when the lead and the win chance came at different moves", () => {
-      expect(careful({ 3: { win: 95 }, 4: { win: 79.99, blunder } })).toEqual(NOT_APPLICABLE);
+      expect(careful({ 3: { win: 95 }, 4: missed(79.99) })).toEqual(NOT_APPLICABLE);
     });
 
     it("doesn't apply in a level game with a win chance of 95", () => {
-      const spec = { moves: shuffle(3), notes: { 3: { win: 95, blunder: { reply: "e7e5" } } } };
+      const spec = {
+        moves: shuffle(2),
+        notes: { 2: { win: 95, best: "b1c3", blunder: { reply: "e7e5" } } },
+      };
       expect(habit("careful_when_winning", spec)).toEqual(NOT_APPLICABLE);
     });
 
     it("doesn't apply when the opponent is the one ahead", () => {
-      // 1.a3 e5 2.b3 e4 3.d3 exd3 4.h3 dxc2 5.h4: two pawns down.
+      // 1.a3 e5 2.b3 e4 3.d3 exd3 4.h3 dxc2 5.h4: two pawns down. Better was 5.Qxc2.
       const spec = {
         moves: "a2a3 e7e5 b2b3 e5e4 d2d3 e4d3 h2h3 d3c2 h3h4",
-        notes: { 5: { win: 95, blunder } },
+        notes: { 5: { win: 95, best: "d1c2", blunder } },
       };
       expect(habit("careful_when_winning", spec)).toEqual(NOT_APPLICABLE);
     });
 
     it("a costly move that isn't a blunder is no slip", () => {
-      expect(careful({ 4: { win: 95, drop: 14.9 } })).toEqual(slipsAt());
+      expect(careful({ 4: { win: 95, drop: 14.9, best: "b1c3" } })).toEqual(slipsAt());
     });
 
-    it("every blunder while ahead is a slip, in the order played", () => {
-      expect(careful({ 4: { win: 90, blunder }, 5: { win: 85, blunder } })).toEqual(slipsAt(4, 5));
+    it("every blunder while ahead with an idea is a slip, in the order played", () => {
+      expect(careful({ 4: missed(90), 5: missed(85) })).toEqual(slipsAt(4, 5));
+    });
+
+    it("a blunder while ahead without an idea is no slip: the habit applies, the goal is met", () => {
+      expect(careful({ 4: noIdea(90) })).toEqual({ applies: true, slips: [], goalMet: true });
+    });
+
+    it("of two blunders while ahead, only the one with an idea is a slip", () => {
+      expect(careful({ 4: noIdea(90), 5: missed(85) })).toEqual(slipsAt(5));
+      expect(careful({ 4: missed(90), 5: noIdea(85) })).toEqual(slipsAt(4));
     });
   });
 

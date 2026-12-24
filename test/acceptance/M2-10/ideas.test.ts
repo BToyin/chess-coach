@@ -51,6 +51,82 @@ const MATE: Case[] = [
   },
 ];
 
+/** ...Re1 is mate: no white piece can reach e1 or f1. */
+const BACK_RANK_THREAT = "4r1k1/5ppp/8/R7/8/8/1P3PPP/6K1 w - - 0 1";
+/** ...Re1 is mate here too, but the bishop can take the rook. */
+const LOOSE_ROOK = "6k1/5ppp/8/4r3/8/8/1B3PPP/6K1 w - - 0 1";
+/** ...Qxg2 is mate, backed by the bishop on b7. f3 closes its line, and hits the queen. */
+const QUEEN_ON_G2 = "6k1/1b3ppp/8/8/6q1/8/P4PPP/R5K1 w - - 0 1";
+
+const STOP_MATE: Case[] = [
+  {
+    name: "by guarding the back rank: Ra1",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "a5a1",
+    reply: "e8e1",
+    want: ["stop_mate", null],
+  },
+  {
+    name: "by moving the king: after Kf1, Re1+ loses the rook",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "g1f1",
+    reply: "e8e1",
+    want: ["stop_mate", null],
+  },
+  {
+    // Re1+ is still a safe check, but it is no longer mate.
+    name: "by giving the king a way out: h3",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "h2h3",
+    reply: "e8e1",
+    want: ["stop_mate", null],
+  },
+  {
+    name: "not when it is still mate after the best move: b3",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "b2b3",
+    reply: "e8e1",
+    want: null,
+  },
+  {
+    name: "not when the move played allowed it: the rook on a1 guarded e1",
+    at: "4r1k1/5ppp/8/8/8/8/1P3PPP/R5K1 w - - 0 1",
+    played: "a1a5",
+    best: "h2h3",
+    reply: "e8e1",
+    want: null,
+  },
+  {
+    // Ra8+ Re8 only delays it.
+    name: "not when the best move gives check",
+    at: "6k1/4rppp/8/R7/8/8/1P3PPP/6K1 w - - 0 1",
+    played: "b2b4",
+    best: "a5a8",
+    reply: "e7e1",
+    want: null,
+  },
+  {
+    // The bishop on c5 gives check now. After Kh1, Re1 is mate; after Kf1, the king takes on e1.
+    name: "not when the owner is in check, because the question can't be asked",
+    at: "4r1k1/5ppp/8/2b5/8/8/6PP/6K1 w - - 0 1",
+    played: "g1h1",
+    best: "g1f1",
+    reply: "e8e1",
+    want: null,
+  },
+  {
+    name: "not when no reply is given",
+    at: BACK_RANK_THREAT,
+    played: "b2b4",
+    best: "h2h3",
+    want: null,
+  },
+];
+
 const WIN_PIECE: Case[] = [
   {
     name: "a free queen: 1.e4 e5 2.Nf3 Qg5 3.Nxg5",
@@ -274,8 +350,6 @@ const PROTECT: Case[] = [
  * could still answer b3, but the rule only asks if the checking piece is safe when it lands.
  */
 const BISHOP_CHECK = "4b1k1/5ppp/8/8/8/8/PPK2PPP/3R4 w - - 0 1";
-/** ...Re1 is mate: no white piece can reach e1 or f1. */
-const BACK_RANK_THREAT = "4r1k1/5ppp/8/R7/8/8/1P3PPP/6K1 w - - 0 1";
 /** 1.f4 e6: ...Qh4+ is there, and after 2.g4 it is mate. */
 const QUEEN_CHECK = "f2f4 e7e6";
 /** The bishops on h5 and e8 face each other, each protected: Bxe8 Rxe8 is even. */
@@ -315,36 +389,11 @@ const STOP_CHECK: Case[] = [
     want: ["stop_check", null],
   },
   {
-    name: "a queen check that becomes mate: 1.f4 e6 2.g4 Qh4#, better 2.g3",
+    name: "a check that only the move played made mate: 1.f4 e6 2.g4 Qh4#, better 2.g3",
     at: QUEEN_CHECK,
     played: "g2g4",
     best: "g2g3",
     reply: "d8h4",
-    want: ["stop_check", null],
-  },
-  {
-    name: "a threatened mate, by guarding the back rank: Ra1",
-    at: BACK_RANK_THREAT,
-    played: "b2b4",
-    best: "a5a1",
-    reply: "e8e1",
-    want: ["stop_check", null],
-  },
-  {
-    name: "a threatened mate, by moving the king: after Kf1, Re1+ loses the rook",
-    at: BACK_RANK_THREAT,
-    played: "b2b4",
-    best: "g1f1",
-    reply: "e8e1",
-    want: ["stop_check", null],
-  },
-  {
-    // Re1+ is still a safe check, but it is no longer mate.
-    name: "a threatened mate, by giving the king a way out: h3",
-    at: BACK_RANK_THREAT,
-    played: "b2b4",
-    best: "h2h3",
-    reply: "e8e1",
     want: ["stop_check", null],
   },
   {
@@ -508,6 +557,28 @@ const ATTACK: Case[] = [
     want: ["attack", "queen"],
   },
   {
+    name: "a bishop before a knight: d5 forks Nc6 and Be6",
+    at: "6k1/5ppp/2n1b3/8/3P4/8/5PPP/6K1 w - - 0 1",
+    played: "h2h3",
+    best: "d4d5",
+    want: ["attack", "bishop"],
+  },
+  {
+    name: "a bishop before a knight, the other way round: d5 forks Bc6 and Ne6",
+    at: "6k1/5ppp/2b1n3/8/3P4/8/5PPP/6K1 w - - 0 1",
+    played: "h2h3",
+    best: "d4d5",
+    want: ["attack", "bishop"],
+  },
+  {
+    // 1.d4 e6 2.h3 Bb4+ 3.c3
+    name: "not when the owner was in check",
+    at: "d2d4 e7e6 h2h3 f8b4",
+    played: "c1d2",
+    best: "c2c3",
+    want: null,
+  },
+  {
     name: "a queen, when the move played attacked only a knight",
     at: QUEEN_ON_G4,
     played: "d4d5",
@@ -619,6 +690,36 @@ const ORDER: Case[] = [
     played: "d2d3",
     best: "h5f7",
     want: ["mate", null],
+  },
+  {
+    name: "stop_mate before win_piece: Bxe5 takes the rook that threatens Re1#",
+    at: LOOSE_ROOK,
+    played: "b2a3",
+    best: "b2e5",
+    reply: "e5e1",
+    want: ["stop_mate", null],
+  },
+  {
+    name: "the same without a reply: win_piece",
+    at: LOOSE_ROOK,
+    played: "b2a3",
+    best: "b2e5",
+    want: ["win_piece", "rook"],
+  },
+  {
+    name: "stop_mate before protect and attack: f3",
+    at: QUEEN_ON_G2,
+    played: "a2a3",
+    best: "f2f3",
+    reply: "g4g2",
+    want: ["stop_mate", null],
+  },
+  {
+    name: "the same without a reply: protect",
+    at: QUEEN_ON_G2,
+    played: "a2a3",
+    best: "f2f3",
+    want: ["protect", "pawn"],
   },
   {
     name: "win_piece before move_away: 1.e4 e5 2.Bc4 b5 3.Bxb5",
@@ -743,6 +844,7 @@ function bothColours(c: Case): (MissedIdea | null)[] {
 
 describe.each<[string, Case[]]>([
   ["mate", MATE],
+  ["stop_mate", STOP_MATE],
   ["win_piece", WIN_PIECE],
   ["move_away", MOVE_AWAY],
   ["protect", PROTECT],

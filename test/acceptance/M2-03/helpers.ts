@@ -30,7 +30,7 @@ const MOVES = [
   "e4d5 c7c6",
   "d5c6 h7h6",
   "h2h3 g7g6", // R: ...bxc6 takes a pawn
-  "a2a3 h6h5", // W: a blunder from 85 with a quiet reply
+  "a2a3 h6h5", // W: a blunder from 85 with a quiet reply; cxb7 was better, it attacks the rook
   "g1f3 b7b6",
   "f3g1 e7e6", // D: the knight moves again, and it cost 6 points; d3 was better
   "b2b3 f7f6", // T: 50 s left of 10 minutes
@@ -43,7 +43,11 @@ function notesOf(code: string): Record<number, Note> {
     2: {},
     3: {},
     4: has("R") ? { blunder: { reply: "b7c6" } } : {},
-    5: has("W") ? { win: 85, blunder: { reply: "h6h5" } } : has("w") ? { win: 85 } : {},
+    5: has("W")
+      ? { win: 85, best: "c6b7", blunder: { reply: "h6h5" } }
+      : has("w")
+        ? { win: 85 }
+        : {},
     6: {},
     7: has("D") ? { drop: 6, best: "d2d3" } : {},
     8: has("T") ? { clock: 50_000 } : {},

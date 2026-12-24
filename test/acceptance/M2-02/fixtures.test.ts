@@ -1,6 +1,6 @@
 /**
  * M2-02 on the 12 fixture games, analysed once with the recorded engine output (AC1 to AC5, AC9),
- * with the two rule changes of M2-09 (its AC3) and the two of M2-10 (its AC6 and AC7).
+ * with the two rule changes of M2-09 (its AC3) and those of M2-10 (its AC6 and AC7).
  *
  * The expected values were worked out by hand from the stored rows. All games have 10 minutes
  * and no increment: the goal is 300 000 ms after move 20, time trouble is below 60 000 ms.
@@ -35,7 +35,7 @@ const GAMES: Record<string, Expected> = {
     // 4.Bc4 Nxe4 takes a pawn (SEE 1); 5.Ne5 Nxe5 dxe5 is an even trade; 28.Red1 Ba4+ is a check.
     // 34.h4 Ke6 is quiet.
     reply: [7, 9, 55],
-    winning: [55], // from 93.1, 3 ahead; ply 7 from 81.0 but level, ply 9 from 59.6, 67 from 50.7
+    winning: [55], // from 93.1, 3 ahead, and a4 stops the check; ply 7 from 81.0 but level, ply 9 from 59.6, 67 from 50.7
     // 5.Ne5: the knight moves again (17.0; Nb1 and Bc1 at home). 4.Bc4 (21.5) develops.
     develop: [9],
   },
@@ -74,7 +74,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 179_900,
     time: { goalMet: true },
     reply: [], // 26...Be6 Rd6 is quiet
-    winning: [52], // from 89.0, exactly 2 ahead
+    winning: [], // the blunder at ply 52 was from 89.0, exactly 2 ahead, but Bc6 has no idea
     // 5...Nfd7 (11.7): best was Ng4, the same knight. 7...e6 (6.2): best was a pawn move, g5.
     develop: [],
   },
@@ -126,7 +126,9 @@ const GAMES: Record<string, Expected> = {
     lowest: 300,
     time: { goalMet: false, slip: 55 }, // 67 400 after ply 53, 37 800 after ply 55
     reply: [33, 35, 37], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
-    winning: [33, 35, 37], // from 86.7, 86.8 and 90.0, exactly 2 ahead
+    // From 86.7, 86.8 and 90.0, exactly 2 ahead. Only Ne2 at ply 35 has an idea: it attacks a
+    // bishop. Kh1 and Be2 have none.
+    winning: [35],
     // 6.Bb5 (8.7): best was Bd3, the same bishop. 5.d5 (6.6): best was dxe5. 9.Bd2 (6.8) develops.
     // 15.Nf5 (6.3): no knight or bishop at home any more.
     develop: [],

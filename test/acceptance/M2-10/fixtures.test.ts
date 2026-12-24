@@ -2,8 +2,8 @@
  * M2-10 on the 12 fixture games: the idea behind the better move for every slip of look_at_reply,
  * careful_when_winning and develop_first, each worked out by hand on the board (spec 6.5).
  *
- * null means that none of the eight ideas is true. "The reply" is the stored best reply to the move
- * played, which decides `stop_check`.
+ * null means that none of the nine ideas is true. "The reply" is the stored best reply to the move
+ * played, which decides `stop_mate` and `stop_check`.
  */
 
 import type { Database } from "better-sqlite3";
@@ -37,14 +37,13 @@ const SLIPS: Record<string, Record<number, Want>> = {
   "rapid-01": RAPID_01,
   "rapid-01-no-clocks": RAPID_01,
   "rapid-02": {},
-  // 26...Be6, best Bc6. Rd1 attacked the bishop on d7, but on e6 it was safe too (Bxe6 Rxe6).
-  // Bc6 looks at the pawn on f3 only. No white piece can take on c6, so it offers no trade.
-  "rapid-03": { 52: null },
+  "rapid-03": {}, // the blunder at ply 52 is below
   // 11.Bf4 allowed Nf3#. Best Qa4+ is a check, so stopping the mate isn't said.
   "rapid-04": { 21: null },
-  // 22.fxe5 allowed Qxg2#. Best Rxe3 dxe3 loses 2, so it wins nothing, but without the knight on e3
-  // the king can take back on g2. The pawn on g2 is the one it saves.
-  "rapid-05": { 43: ["protect", "pawn"] },
+  // 22.fxe5 allowed Qxg2#, which was already threatened. After the best move, Rxe3, the knight that
+  // guarded g2 is gone and the king can take back. It also protects the pawn on g2, but the mate
+  // comes first.
+  "rapid-05": { 43: ["stop_mate", null] },
   // 9.a3, best Nd5. It hits the queen on f6 (Nxf6 Nxf6: 9 - 3); a3 hits only a bishop.
   "rapid-06": { 17: ["attack", "queen"] },
   "rapid-07": {
@@ -80,6 +79,10 @@ const SLIPS: Record<string, Record<number, Want>> = {
 
 /** Blunders that are no slip in these habits: `slipIdea` answers for any analysed owner move. */
 const OTHERS: [string, number, Want][] = [
+  // 26...Be6, best Bc6. Rd1 attacked the bishop on d7, but on e6 it was safe too (Bxe6 Rxe6).
+  // Bc6 looks at the pawn on f3 only. No white piece can take on c6, so it offers no trade. The
+  // owner was ahead, but without an idea it is no slip of careful_when_winning.
+  ["rapid-03", 52, null],
   // 16...Na5, best Nc5. Bf3 attacked the knight on e4 (its own Nc6 doesn't cover it).
   ["rapid-02", 32, ["move_away", "knight"]],
   ["rapid-06", 5, ["win_piece", "pawn"]], // 3.Bc4, best Nxe5: a free pawn
@@ -127,7 +130,7 @@ describe("M2-10: the fixture games", () => {
   it("the idea missed most, per habit", () => {
     // Attack at plies 7 and 9 of the skewer game, 17 of rapid-06 and 35 of rapid-08.
     expect(topIdea(db, "look_at_reply")).toEqual({ idea: "attack", count: 4 });
-    // Of its five slips two have an idea, once each: ply 55 of the skewer game stops a check, and
+    // Its two slips have two ideas, once each: ply 55 of the skewer game stops a check, and
     // ply 35 of rapid-08 attacks.
     expect(topIdea(db, "careful_when_winning")).toBeNull();
     // Develop at ply 15 of rapid-01, twice, and plies 24 and 26 of rapid-07.
