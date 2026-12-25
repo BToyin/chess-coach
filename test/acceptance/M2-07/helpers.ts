@@ -1,7 +1,11 @@
 /** Set-up for the M2-07 tests: a game written as in a score sheet, stored as already analysed. */
 
 import type { Database } from "better-sqlite3";
-import type { Color, GameResult } from "../../../src/core/index.ts";
+import { Chess } from "chessops/chess";
+import { parseFen } from "chessops/fen";
+import { makeSan, parseSan } from "chessops/san";
+import { makeUci } from "chessops/util";
+import type { Color, GameResult, Ply } from "../../../src/core/index.ts";
 import { insertNewGames } from "../../../src/db/repos/games.ts";
 import { insertMoveEvals } from "../../../src/db/repos/move-evals.ts";
 import { insertPlies } from "../../../src/db/repos/plies.ts";
@@ -15,6 +19,11 @@ export interface OpeningGame {
   moves: string;
   /** What an owner move cost, by the owner's move number; default 0. */
   costs?: Record<number, number>;
+  /**
+   * The engine's best move, as in a score sheet, by the owner's move number. Default: the move
+   * played, or for a move with a cost, some move of another piece.
+   */
+  best?: Record<number, string>;
   /** Default "1/2-1/2". */
   result?: GameResult;
   /** False: the engine never looked at it. */
@@ -23,7 +32,7 @@ export interface OpeningGame {
 
 /** Stores a game an hour after the ones before it, without clock times. Returns its id. */
 export function addOpening(db: Database, game: OpeningGame): string {
-  const { color, moves, costs = {}, result = "1/2-1/2", analysed = true } = game;
+  const { color, moves, costs = {}, best = {}, result = "1/2-1/2", analysed = true } = game;
   const count = Number(db.prepare("SELECT COUNT(*) FROM games").pluck().get());
   const id = `test:opening-${count}`;
   insertNewGames(db, [
@@ -68,11 +77,23 @@ export function addOpening(db: Database, game: OpeningGame): string {
           winBefore: 50,
           winAfter: 50 - drop,
           drop,
-          bestUci: ply.uci,
-          bestSan: ply.san,
+          ...bestMove(ply, best[index + 1], drop > 0),
           pass: 1 as const,
         };
       }),
   );
   return id;
+}
+
+function bestMove(ply: Pick<Ply, "fenBefore" | "uci" | "san">, san?: string, costly = false) {
+  if (san === undefined && !costly) return { bestUci: ply.uci, bestSan: ply.san };
+  const position = Chess.fromSetup(parseFen(ply.fenBefore).unwrap()).unwrap();
+  const move =
+    san === undefined
+      ? [...position.allDests()]
+          .flatMap(([from, dests]) => [...dests].map((to) => ({ from, to })))
+          .find((other) => !ply.uci.startsWith(makeUci(other).slice(0, 2)))
+      : parseSan(position, san);
+  if (!move) throw new Error(`No best move ${san ?? "with another piece"} before ${ply.san}`);
+  return { bestUci: makeUci(move), bestSan: makeSan(position, move) };
 }

@@ -106,6 +106,34 @@ describe("M2-07 AC2: the Italian mistake", () => {
     expect(mistake("white", moved, 5, 4.99)).toBe(false);
   });
 
+  it.each([
+    ["to another square", "Bd3"],
+    ["by capturing", "Bxf7+"],
+  ])("it doesn't count when the best move was with that same bishop, %s", (_, best) => {
+    const game: OpeningGame = { color: "white", moves: moved, costs: { 5: 20 } };
+    expect(gameOpening(db, addOpening(db, { ...game, best: { 5: best } }))?.mistake).toBe(false);
+  });
+
+  it.each([
+    ["castling", "O-O"],
+    ["a pawn move", "d3"],
+  ])("it counts when the best move left the bishop on c4: %s", (_, best) => {
+    const game: OpeningGame = { color: "white", moves: moved, costs: { 5: 20 } };
+    expect(gameOpening(db, addOpening(db, { ...game, best: { 5: best } }))?.mistake).toBe(true);
+  });
+
+  it("a game still counts for another move where the bishop could have stayed", () => {
+    const game: OpeningGame = {
+      color: "white",
+      moves: `${ITALIAN} c3 Nf6 Bb3 d6 Bc4 a6 Bd3`,
+      costs: { 5: 8, 7: 8 },
+    };
+    const mistakeWith = (best: Record<number, string>) =>
+      gameOpening(db, addOpening(db, { ...game, best }))?.mistake;
+    expect(mistakeWith({ 5: "Bd3", 7: "O-O" })).toBe(true);
+    expect(mistakeWith({ 5: "Bd3", 7: "Bb3" })).toBe(false);
+  });
+
   it("a costly move of another piece doesn't count, nor a bishop that was elsewhere", () => {
     expect(mistake("white", moved, 4, 20)).toBe(false); // c3
     expect(mistake("white", moved, 3, 20)).toBe(false); // Bc4 itself
@@ -137,6 +165,11 @@ describe("M2-07 AC3: the Pirc mistake", () => {
   it("...Bg4 with neither done, at a cost of 5 or more", () => {
     expect(mistake("black", early, 3, 5)).toBe(true);
     expect(mistake("black", early, 3, 4.99)).toBe(false);
+  });
+
+  it("...Bg4 still counts when the best move was with that same bishop", () => {
+    const game: OpeningGame = { color: "black", moves: early, costs: { 3: 8 }, best: { 3: "Bd7" } };
+    expect(gameOpening(db, addOpening(db, game))?.mistake).toBe(true);
   });
 
   it("one of the two isn't enough: only ...Bg7, or only castling", () => {
@@ -301,12 +334,12 @@ describe("M2-07 AC5: only there", () => {
             return game ? [[id.replace("fixture:", ""), game.opening, game.mistake]] : [];
           });
         expect(found).toEqual([
-          ["rapid-01", "italian", true], // 9.Bb5+
+          ["rapid-01", "italian", true], // 9.Bb5+; better was 9.Qa4+
           ["rapid-01-no-clocks", "italian", true], // the same game
           ["rapid-03", "pirc", false],
           ["rapid-06", "italian", false],
           ["rapid-07", "pirc", false], // 10...Bg4 after ...Bg7 and castling
-          ["rapid-08", "italian", true], // 6.Bb5
+          ["rapid-08", "italian", false], // 6.Bb5; better was 6.Bd3, the same bishop
           ["rapid-09", "pirc", false],
         ]);
         const all = details(homeDb);

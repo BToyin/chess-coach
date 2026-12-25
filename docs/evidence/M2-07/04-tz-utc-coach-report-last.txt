@@ -1,5 +1,5 @@
 $ TZ=UTC coach report --last
-# commit: 195bc99ae910820a78a25b979f3690f6d6695d24-dirty
+# commit: 299fff3e69c6599e2d46113f8b21cc15f3716976-dirty
 # exit code: 0
 
 Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.

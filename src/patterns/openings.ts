@@ -30,8 +30,7 @@ export function gameOpening(db: Database, gameId: string): GameOpening | null {
   const costly = (move: OwnerMove) => move.numbers.drop >= HABIT_COST_MIN;
   const isMistake = opening === "italian" ? leavesC4 : playsBg4TooSoon;
   const early = moves.slice(0, DEVELOP_MAX_MOVE);
-  const plies = early.map((move) => move.ply);
-  return { opening, mistake: early.some((move, i) => costly(move) && isMistake(plies, i)) };
+  return { opening, mistake: early.some((move, i) => costly(move) && isMistake(early, i)) };
 }
 
 /** Which of the two openings a whole game is, if any. */
@@ -48,17 +47,23 @@ function openingOf(plies: readonly Ply[]): Opening | null {
   return italian ? "italian" : null;
 }
 
-/** Italian: the bishop on c4 moves again without capturing. */
-function leavesC4(plies: readonly Ply[], index: number): boolean {
-  const ply = plies[index];
-  return ply?.uci.startsWith("c4") === true && ply.san.startsWith("B") && !captures(ply);
+/**
+ * Italian: the bishop on c4 moves again without capturing. Not when the engine's best move was
+ * with that bishop too: then "leave it there" would be wrong.
+ */
+function leavesC4(moves: readonly OwnerMove[], index: number): boolean {
+  const move = moves[index];
+  if (!move) return false;
+  const { ply, numbers } = move;
+  const bishopLeaves = ply.uci.startsWith("c4") && ply.san.startsWith("B") && !captures(ply);
+  return bishopLeaves && !numbers.bestUci.startsWith("c4");
 }
 
 /** Pirc: ...Bg4 while the bishop hasn't been to g7, or the owner hasn't castled, or both. */
-function playsBg4TooSoon(plies: readonly Ply[], index: number): boolean {
-  const ply = plies[index];
+function playsBg4TooSoon(moves: readonly OwnerMove[], index: number): boolean {
+  const ply = moves[index]?.ply;
   if (!ply || !goesTo(ply, "B", "g4")) return false;
-  const before = plies.slice(0, index);
+  const before = moves.slice(0, index).map((move) => move.ply);
   return !(before.some((p) => landsOn(p, "B", "g7")) && before.some((p) => isCastling(p.san)));
 }
 
