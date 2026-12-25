@@ -179,14 +179,20 @@ export interface AnalyzeRun {
   err: string[];
 }
 
-/** `coach analyze` (its run function) in a fresh fixture home: 12 fixture games, replay engine. */
+/**
+ * `coach analyze --verbose` (its run function) in a fresh fixture home: 12 fixture games, replay
+ * engine.
+ */
 export async function analyzedHome(): Promise<AnalyzeRun> {
   const home = makeFixtureHome();
   homes.push(home);
   return { home, ...(await analyzeAgain(home)) };
 }
 
-/** `coach analyze` again in an existing home. */
+/**
+ * `coach analyze --verbose` again in an existing home. Since M2-06 the list of games and moves is
+ * printed only with `--verbose`.
+ */
 export async function analyzeAgain(home: string): Promise<{ out: string[]; err: string[] }> {
   const out: string[] = [];
   const err: string[] = [];
@@ -196,7 +202,7 @@ export async function analyzeAgain(home: string): Promise<{ out: string[]; err: 
     err: (l) => err.push(l),
     progress: () => {},
   };
-  await runAnalyze(deps);
+  await runAnalyze(deps, { verbose: true });
   return { out, err };
 }
 

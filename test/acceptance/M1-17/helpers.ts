@@ -1,6 +1,6 @@
 /**
  * Shared set-up for the M1-17 acceptance tests (black-box: the task file, spec 4, the fixture
- * games' metadata and the observable output of `coach report --last`).
+ * games' metadata and the observable output of `coach report --last --board`).
  *
  * The expected game names are worked out by hand from each fixture's PGN tags (`TimeControl`,
  * `Result`, `Termination`), its `myColor` and its `endTime`, in the wording the task file gives:
@@ -204,9 +204,10 @@ export function coach(home: string, command: string, timeZone: string): string[]
 }
 
 /**
- * The name `coach report --last` gives each game: for each game in turn, every other game's end
- * time is moved to 0 (1970), so that game is the "last game", and the name is read from the
- * report's first line, "Your last game: <name>.". The home is changed; use one for this only.
+ * The name `coach report --last --board` (the M1 report, since M2-06) gives each game: for each
+ * game in turn, every other game's end time is moved to 0 (1970), so that game is the "last
+ * game", and the name is read from the report's first line, "Your last game: <name>.". The home
+ * is changed; use one for this only.
  */
 export function reportNames(home: string, timeZone: string): Record<string, string> {
   const dbPath = join(home, ".chess-coach", "coach.db");
@@ -221,7 +222,7 @@ export function reportNames(home: string, timeZone: string): Record<string, stri
     } finally {
       db.close();
     }
-    const out = coach(home, "report --last --no-open", timeZone);
+    const out = coach(home, "report --last --board --no-open", timeZone);
     const line = out.find((l) => l.startsWith("Your last game: "));
     if (!line) throw new Error(`No "Your last game:" line for ${game}:\n${out.join("\n")}`);
     names[game] = line.slice("Your last game: ".length).replace(/\.$/, "");

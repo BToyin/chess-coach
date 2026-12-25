@@ -365,7 +365,7 @@ describe("M1-06 AC7: stored row", () => {
 });
 
 describe("M1-06 AC9: output", () => {
-  it("coach analyze reports the number of blunders found in each game", () => {
+  it("coach analyze --verbose reports the number of blunders found in each game", () => {
     // Each game's line is found by its name (M1-17 AC1), in this process's time zone.
     for (const g of confirmed) {
       const n = g.blunders.length;
