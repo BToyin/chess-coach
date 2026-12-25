@@ -252,6 +252,19 @@ describe("M2-05 AC3: also watch, going well", () => {
     expect(view(db).alsoWatch).toBeNull();
   });
 
+  it("the focus itself never goes well: the next best habit does, or none", () => {
+    play(db, times(5, "+"));
+    pick(db, "keep_time", "first");
+    expect(view(db).goingWell).toBe("look_at_reply");
+    pick(db, "look_at_reply", "nothing_stands_out");
+    expect(view(db).goingWell).toBe("keep_time");
+    // Only the clock goes well here, and it is the focus.
+    play(db, times(5, "RD-"));
+    pick(db, "keep_time", "first");
+    expect(view(db).goingWell).toBeNull();
+    expect(text(lines(db))).not.toContain("Going well");
+  });
+
   it("going well: at most 1 in 10, in at least 5 games", () => {
     const well = (codes: string[]) => {
       db.close();

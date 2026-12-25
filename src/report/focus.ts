@@ -65,6 +65,7 @@ export interface FocusView {
   idea: { idea: Idea; count: number } | null;
   trend: Trend;
   progress: Progress;
+  /** Neither is ever the focus itself: the report would contradict itself. */
   alsoWatch: Habit | null;
   goingWell: Habit | null;
 }
@@ -106,7 +107,7 @@ export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): 
     trend: trendOf(db, summary, games.length, overrides),
     progress: progressOf(db, focus, games, minGames, overrides),
     alsoWatch: rankHabits(summaries).find((s) => s.habit !== focus.habit)?.habit ?? null,
-    goingWell: goingWell(summaries),
+    goingWell: goingWell(summaries.filter((s) => s.habit !== focus.habit)),
   };
 }
 
