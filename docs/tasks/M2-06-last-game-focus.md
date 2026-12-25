@@ -8,7 +8,7 @@
 | Tester | **yes**, for the updated M1-06 and M1-17 tests only (spec 8.3) |
 | Proposed risk | **high**: the owner reads the wording and the changed behaviour before approving |
 | Depends on | M2-05 |
-| Owned paths | `src/report/`, `src/cli/commands/report.ts`, `src/cli/commands/analyze.ts`, `README.md`, `test/acceptance/M1-05/`, `test/acceptance/M1-06/`, `test/acceptance/M1-07/`, `test/acceptance/M1-13/`, `test/acceptance/M1-17/`, `test/acceptance/M1-19/`, `docs/evidence/M1-05/`, `docs/evidence/M1-06/`, `docs/evidence/M1-07/`, `docs/evidence/M1-13/`, `docs/evidence/M1-14/`, `docs/evidence/M1-17/`, `docs/evidence/M1-19/` |
+| Owned paths | `src/report/`, `src/cli/commands/report.ts`, `src/cli/commands/analyze.ts`, `README.md`, `test/acceptance/M1-05/`, `test/acceptance/M1-06/`, `test/acceptance/M1-07/`, `test/acceptance/M1-13/`, `test/acceptance/M1-17/`, `test/acceptance/M1-19/`, `test/acceptance/M2-03/analyze.test.ts`, `docs/evidence/M1-05/`, `docs/evidence/M1-06/`, `docs/evidence/M1-07/`, `docs/evidence/M1-13/`, `docs/evidence/M1-14/`, `docs/evidence/M1-17/`, `docs/evidence/M1-19/` |
 
 ## Goal
 
@@ -20,7 +20,7 @@ After a game, the coach first says whether the owner kept to the focus, then giv
 - **AC2 One thing to take away.** Then exactly one rule follows, chosen as in spec 6.5, with the move numbers where it happened and no move codes.
 - **AC3 Free piece.** Given that rule is `look_at_reply` and a slip has `freePiece`, then the line says which piece could be taken for free.
 - **AC4 Boards on request.** Given `--last` without `--board`, then no page is written and no browser opens; the last line names `coach report --last --board`. Given `--last --board`, then the output and page are what `--last` gave in M1, and `--no-open` still writes the page without opening it.
-- **AC5 Analyze ends with the focus.** Given `coach analyze` finishes, then it prints how many games it analysed, then the focus and its rule, and no list of moves. `--verbose` prints the M1 list.
+- **AC5 Analyze ends with the focus.** Given `coach analyze` finishes, then it prints how many games it analysed, then the focus and its rule, and no list of moves. `--verbose` prints exactly the M1 output instead, without the focus. When there is nothing to analyse, the output is the same line as before, alone.
 - **AC6 No focus or not analysed.** Then both commands say what to run next.
 - **AC7 One example of the focus.** Given a focus with slips in the last 20 analysed games, when `coach report --board` runs, then the board page shows only the slip that cost most, under the habit's name and rule, with no engine run; `--no-open` works as with `--last`. Given `keep_time`, or no slip, then it says there is no example and writes no page.
 - **AC8 Earlier tests.** Given a Tester-written test of M1-06 or M1-17 that this changes, then a Tester updates it in its own commit (spec 8.3); the numbers it checks don't change.
