@@ -16,7 +16,8 @@ TZ=UTC coach report --board --no-open
 test -e ~/.chess-coach/reports/focus-example.html && echo "page written" || echo "no page"
 # The other nine games: now there are enough to choose, and the first focus is the clock.
 TZ=UTC coach analyze --no-sync
-# The same game kept to that one, so the rule is of another habit (AC1, AC2).
+# The same game met that goal at move 20 but ran very low later, so the rule is to keep time after
+# move 20 too (AC1, AC2b).
 TZ=UTC coach report --last
 # The clock has no example (AC7).
 TZ=UTC coach report --board --no-open

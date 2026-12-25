@@ -47,6 +47,11 @@ export interface Takeaway {
   freePieces: AtMove<PieceRole>[];
   /** The idea behind the better move, at the costliest of these slips that has one. */
   idea: AtMove<MissedIdea> | null;
+  /**
+   * The lowest clock of the game, when `keep_time` slipped though its goal wasn't missed. The rule
+   * is then to keep time after move `CLOCK_GOAL_MOVE` too. Else null.
+   */
+  lowestClockMs: number | null;
 }
 
 export interface LastFocusView {
@@ -84,10 +89,12 @@ export function lastFocusReport(
   if (!played || !habits) throw new Error("The last game is analysed but can't be loaded");
 
   const { results } = habits;
-  const slipped = HABITS.find((h) => h !== focus.habit && results[h].slips.length > 0);
+  const slipped = (h: Habit) => results[h].slips.length > 0;
   const missed = results[focus.habit].goalMet === false;
-  const habit = missed ? focus.habit : (slipped ?? focus.habit);
-  const keepGoing = !missed && slipped === undefined;
+  // The clock can run low in a game that met its goal, or ended too soon to judge it.
+  const other = missed || slipped(focus.habit) ? undefined : HABITS.find(slipped);
+  const habit = other ?? focus.habit;
+  const keepGoing = !missed && !slipped(habit);
   return {
     kind: "focus",
     game,
@@ -96,8 +103,8 @@ export function lastFocusReport(
     beforeFocus: game.endTime <= focus.afterEndTime,
     keepGoing,
     takeaway: keepGoing
-      ? { habit, moves: [], freePieces: [], idea: null }
-      : takeawayOf(results[habit], played),
+      ? { habit, moves: [], freePieces: [], idea: null, lowestClockMs: null }
+      : takeawayOf(results[habit], played, habits.lowestClockMs),
     goalMs: ruleGoalMs(db),
   };
 }
@@ -114,7 +121,11 @@ function goalOf(
   return { kind: applies && moves.length < CLOCK_GOAL_MOVE ? "too_short" : "no_clock" };
 }
 
-function takeawayOf({ habit, slips }: HabitResult, game: AnalysedGame): Takeaway {
+function takeawayOf(
+  { habit, slips, goalMet }: HabitResult,
+  game: AnalysedGame,
+  lowestClockMs: number | null,
+): Takeaway {
   const slipped = game.moves.filter((m) => slips.some((slip) => slip.ply === m.ply.ply));
   // The slips of keep_time are about the clock, so they have no better move.
   const ideas = habit === "keep_time" ? [] : slipped.sort(costliestFirst).flatMap(ideaAt);
@@ -125,6 +136,7 @@ function takeawayOf({ habit, slips }: HabitResult, game: AnalysedGame): Takeaway
       freePiece ? [{ move: moveNumber(ply), what: freePiece }] : [],
     ),
     idea: ideas[0] ?? null,
+    lowestClockMs: habit === "keep_time" && goalMet !== false ? lowestClockMs : null,
   };
 }
 

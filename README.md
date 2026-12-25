@@ -133,7 +133,7 @@ At move 28 they had a dangerous check coming. The better move stopped it.
 To see your worst moves on a board, run "coach report --last --board".
 ```
 
-It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
+It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. If you had enough time at move 20 but ran very low later, the rule is to keep some time after move 20 too. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
 
 `coach report --board` writes one example of your focus to `~/.chess-coach/reports/focus-example.html` and opens it: of your last 20 analysed games, the move that cost you most, with the rule and the idea behind the better move. A focus on your clock has no example, and the command says so.
 

@@ -359,9 +359,12 @@ function freeSentence(pieces: readonly AtMove<PieceRole>[]): string | null {
 
 /** The rule to take into the next game. */
 export function takeawayLine({ keepGoing, takeaway, goalMs }: LastFocusView): string {
-  return keepGoing
-    ? `In your next game, keep doing this: ${lowerFirst(habitRule(takeaway.habit, goalMs))}`
-    : ruleLine(takeaway.habit, goalMs);
+  const { habit, lowestClockMs } = takeaway;
+  if (keepGoing)
+    return `In your next game, keep doing this: ${lowerFirst(habitRule(habit, goalMs))}`;
+  if (lowestClockMs !== null)
+    return `In your next game: after move ${CLOCK_GOAL_MOVE}, keep some time too. You were down to ${clockText(lowestClockMs)} in this game.`;
+  return ruleLine(habit, goalMs);
 }
 
 /** Where it went wrong, and which pieces were free. Null when there is nothing to point at. */

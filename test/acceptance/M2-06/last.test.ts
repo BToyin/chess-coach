@@ -133,6 +133,8 @@ describe("M2-06 AC1: focus first", () => {
   });
 });
 
+const LATER = "After move 20, keep some time too.";
+
 describe("M2-06 AC2: one thing to take away", () => {
   const next = (habit: Habit) => {
     const rule = habitRule(habit, 300_000);
@@ -156,9 +158,10 @@ describe("M2-06 AC2: one thing to take away", () => {
     );
   });
 
-  it("the clock as the other habit: when it ran low", () => {
-    expect(takeaway(reportAfter("look_at_reply", "TD-"))).toBe(
-      `${next("keep_time")} At move 8 you ran very low on time.`,
+  it("the clock as the other habit, its goal missed: the usual rule, and when it ran low", () => {
+    const missed = { moves: shuffle(30), notes: { 20: { clock: 200_000 }, 28: { clock: 50_000 } } };
+    expect(takeaway(reportAfter("look_at_reply", missed))).toBe(
+      `${next("keep_time")} At move 28 you ran very low on time.`,
     );
   });
 
@@ -194,7 +197,9 @@ describe("M2-06 AC2: one thing to take away", () => {
         pick(db, habit, "evidence");
         const output = lines();
         const joined = text(output).toLowerCase();
-        const rules = HABITS.filter((h) => joined.includes(habitRule(h, 300_000).toLowerCase()));
+        const rules = [...HABITS.map((h) => habitRule(h, 300_000)), LATER].filter((rule) =>
+          joined.includes(rule.toLowerCase()),
+        );
         expect(rules).toHaveLength(1);
         for (const line of output.slice(1)) {
           expect(line).not.toMatch(MOVE_CODES);
@@ -205,6 +210,70 @@ describe("M2-06 AC2: one thing to take away", () => {
         expect(output.at(-1)).toBe(HINT);
       }
     }
+  });
+});
+
+describe("M2-06 AC2b: low on time later", () => {
+  const later = (lowest: string) =>
+    `In your next game: after move 20, keep some time too. You were down to ${lowest} in this game.`;
+  /** 5:30 left at move 20, then 0:50 at move 28 and 0:41.9 at move 29, with the lowest clock. */
+  const lowLater: GameSpec = {
+    moves: shuffle(30),
+    notes: {
+      20: { clock: 330_000 },
+      28: { clock: 50_000 },
+      29: { clock: 41_900 },
+      30: { clock: 45_000 },
+    },
+  };
+
+  it("goal met, then low: keep time after move 20 too, with the lowest clock", () => {
+    const output = reportAfter("keep_time", lowLater);
+    expect(output[1]).toBe("You kept to your focus: 5:30 left at move 20. The goal is 5:00.");
+    expect(takeaway(output)).toBe(`${later("0:41")} At move 28 you ran very low on time.`);
+    expect(text(output)).not.toContain("keep doing this");
+  });
+
+  it("too short to judge, and low: the same rule, before any other habit", () => {
+    const output = reportAfter("keep_time", "TRD-");
+    expect(output[1]).toBe("This game was too short to tell: it ended before your move 20.");
+    expect(takeaway(output)).toBe(`${later("0:50")} At move 8 you ran very low on time.`);
+  });
+
+  it("no clock at move 20, and low later: the same rule", () => {
+    const output = reportAfter("keep_time", {
+      moves: shuffle(30),
+      notes: {
+        20: { clock: null },
+        28: { clock: 50_000 },
+        29: { clock: 49_000 },
+        30: { clock: 48_000 },
+      },
+    });
+    expect(output[1]).toBe("The coach can't tell: this game's clock times are missing.");
+    expect(takeaway(output)).toBe(`${later("0:48")} At move 28 you ran very low on time.`);
+  });
+
+  it("the clock as the other habit, its goal met or not judged: the same rule", () => {
+    expect(takeaway(reportAfter("look_at_reply", lowLater))).toBe(
+      `${later("0:41")} At move 28 you ran very low on time.`,
+    );
+    play(db, ["TD-"]);
+    expect(takeaway(lines())).toBe(`${later("0:50")} At move 8 you ran very low on time.`);
+  });
+
+  it("the goal missed: the usual rule, not this one", () => {
+    const missed = { moves: shuffle(30), notes: { 20: { clock: 200_000 }, 28: { clock: 50_000 } } };
+    const output = text(reportAfter("keep_time", missed));
+    expect(output).toContain("In your next game: have 5 minutes left at move 20.");
+    expect(output).not.toMatch(/after move 20|down to/);
+  });
+
+  it("the goal met and never low: keep doing this", () => {
+    const fine = { moves: shuffle(30), notes: { 20: { clock: 330_000 } } };
+    expect(takeaway(reportAfter("keep_time", fine))).toBe(
+      "In your next game, keep doing this: have 5 minutes left at move 20.",
+    );
   });
 });
 
