@@ -8,7 +8,7 @@
 | Tester | no |
 | Proposed risk | **medium**: changes an existing command |
 | Depends on | M2-03, M2-04 |
-| Owned paths | `src/report/`, `src/patterns/focus.ts` (AC9), `src/cli/commands/report.ts`, `README.md`, `test/acceptance/M1-07/`, `test/acceptance/M1-13/` (help text only) |
+| Owned paths | `src/report/`, `src/patterns/focus.ts` (AC9), `evals/words.ts` (AC7), `src/cli/commands/report.ts`, `README.md`, `test/acceptance/M1-07/`, `test/acceptance/M1-13/` (help text only) |
 
 ## Goal
 
@@ -37,7 +37,7 @@ Going well: you bring your pieces out early.
 - **AC4 Beginner words.** Then the output has no move codes, engine lines, percentages, scores or habit ids, and fits in 20 lines.
 - **AC5 Details.** Given `--details`, then it adds per habit the games with a slip, how many of those weren't won, and the games it applies to, and the clock measures of spec 6.4 (blunders per 100 moves by time bucket and for fast moves, time-trouble games, median clock left at move 15).
 - **AC6 Nothing yet.** Given no games, no analysed game, or no focus, then it says what to run next.
-- **AC7 One place for words.** Then the sentences live in one file in `src/report/`, which M2-06 reuses.
+- **AC7 One place for words.** Then the sentences live in one file in `src/report/`, which M2-06 and `evals/words.ts` reuse, so `pnpm eval:habits` notices a changed sentence.
 - **AC8 Better or worse.** Given 40 analysed games, then one line gives the focus's slip games in the 20 games before and says better, worse or about the same: a difference of 5 is better or worse, 4 is about the same. With 39 there is no line, and `--details` says how many more games it needs. Given the habit applied to no game in one of the two groups, then there is no line either, and `--details` says so.
 - **AC9 A dropped habit.** Given a stored focus that is no longer a habit (`slow_down`, dropped in M2-10), then `coach report` and `coach analyze` don't fail: a new focus is picked at once.
 
