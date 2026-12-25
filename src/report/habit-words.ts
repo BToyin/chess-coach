@@ -12,9 +12,12 @@ import {
   type HabitSummary,
   type Idea,
   type MissedIdea,
+  type PieceRole,
 } from "../core/index.ts";
 import type { ClockMeasures, Rate } from "./clock.ts";
+import type { ExampleView } from "./example.ts";
 import type { FocusView } from "./focus.ts";
+import type { AtMove, Goal, LastFocusView } from "./last-focus.ts";
 import { clockText } from "./words.ts";
 
 interface HabitWords {
@@ -142,8 +145,12 @@ export function focusName({ focus, again }: FocusView): string {
   return `${habitName(focus.habit)}${again ? " (The same as last time.)" : ""}`;
 }
 
-export const nextGameLine = ({ focus, goalMs }: FocusView): string =>
-  `In your next game: ${lowerFirst(habitRule(focus.habit, goalMs))}`;
+/** A rule on its own line: "In your next game: have 5 minutes left at move 20." */
+export const ruleLine = (habit: Habit, goalMs: number | null): string =>
+  `In your next game: ${lowerFirst(habitRule(habit, goalMs))}`;
+
+export const nextGameLine = ({ focus, goalMs }: Pick<FocusView, "focus" | "goalMs">): string =>
+  ruleLine(focus.habit, goalMs);
 
 /** "you ran very low on time in 6 of your last 20 games, and you didn't win 5 of them." */
 function slipCounts(
@@ -289,3 +296,102 @@ export function clockLines({ goalBaseMs, summaries }: FocusView, clock: ClockMea
       : `After move ${CLOCK_MEASURE_MOVE} you usually have ${clockText(Math.round(medianShareLeft * goalBaseMs))} left of ${clockText(goalBaseMs)}.`,
   ];
 }
+
+// ── `coach report --last` ───────────────────────────────────────────────────
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** What went wrong, after "Not this time: ". `keep_time` gives the clock instead. */
+function slipsText(habit: Habit, n: number): string {
+  const times = n === 1 ? "once" : `${n} times`;
+  switch (habit) {
+    case "keep_time":
+      throw new Error("keep_time is judged by the clock");
+    case "look_at_reply":
+      return `you missed a check or a capture ${times}.`;
+    case "careful_when_winning":
+      return `you blundered ${times} when you were ahead in pieces.`;
+    case "develop_first":
+      return `${plural(n, "early move")} cost you while a knight or bishop was still at home.`;
+  }
+}
+
+/** Said after "You kept to your focus: ". "Found", because the coach doesn't count every mistake. */
+const NO_SLIP: Readonly<Record<Exclude<Habit, "keep_time">, string>> = {
+  look_at_reply: "no missed check or capture found.",
+  careful_when_winning: "no careless move found when you were ahead in pieces.",
+  develop_first: "no wasted early move found.",
+};
+
+/** Whether the goal was met, with the one number behind it. */
+export function goalLine(habit: Habit, goal: Goal): string {
+  switch (goal.kind) {
+    case "clock":
+      return `${goal.met ? "You kept to your focus" : "Not this time"}: ${clockText(goal.clockMs)} left at move ${CLOCK_GOAL_MOVE}. The goal is ${clockText(goal.goalMs)}.`;
+    case "slips":
+      return goal.slips === 0 && habit !== "keep_time"
+        ? `You kept to your focus: ${NO_SLIP[habit]}`
+        : `Not this time: ${slipsText(habit, goal.slips)}`;
+    case "too_short":
+      return `This game was too short to tell: it ended before your move ${CLOCK_GOAL_MOVE}.`;
+    case "no_clock":
+      return "The coach can't tell: this game's clock times are missing.";
+    case "never_ahead":
+      return "Nothing to check this time: you were never clearly ahead in pieces.";
+  }
+}
+
+export const beforeFocusLine = ({ beforeFocus }: LastFocusView): string | null =>
+  beforeFocus ? "You played this game before you got this focus." : null;
+
+/** "a", "a and b", "a, b and c". */
+const list = (items: readonly (string | number)[]): string =>
+  items.length < 2 ? items.join() : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+/** "At move 28 you left a rook that could be taken for free." Null when there is none. */
+function freeSentence(pieces: readonly AtMove<PieceRole>[]): string | null {
+  const [only, ...more] = pieces;
+  if (!only) return null;
+  if (more.length === 0)
+    return `At move ${only.move} you left a ${only.what} that could be taken for free.`;
+  return `You left pieces that could be taken for free: ${list(pieces.map(({ move, what }) => `a ${what} at move ${move}`))}.`;
+}
+
+/** The rule to take into the next game. */
+export function takeawayLine({ keepGoing, takeaway, goalMs }: LastFocusView): string {
+  return keepGoing
+    ? `In your next game, keep doing this: ${lowerFirst(habitRule(takeaway.habit, goalMs))}`
+    : ruleLine(takeaway.habit, goalMs);
+}
+
+/** Where it went wrong, and which pieces were free. Null when there is nothing to point at. */
+export function whereLine({ focus, takeaway }: LastFocusView): string | null {
+  const { habit, moves, freePieces } = takeaway;
+  if (moves.length === 0) return null;
+  const at = `at move${moves.length === 1 ? "" : "s"} ${list(moves)}`;
+  // For the focus, the line about the goal has said what went wrong.
+  const said = habit === focus.habit && habit !== "keep_time";
+  const where = said ? `It went wrong ${at}.` : `A${at.slice(1)} ${HABIT_WORDS[habit].slipped}.`;
+  return [where, freeSentence(freePieces)].filter((text) => text !== null).join(" ");
+}
+
+export const ideaLine = (idea: AtMove<MissedIdea> | null): string | null =>
+  idea && ideaSentence(idea.what, idea.move);
+
+export const LAST_BOARD_HINT =
+  'To see your worst moves on a board, run "coach report --last --board".';
+
+// ── `coach report --board` ──────────────────────────────────────────────────
+
+const lastGames = (n: number) => (n === 1 ? "your last game" : `your last ${n} games`);
+
+export const exampleLine = ({ windowGames, move }: ExampleView): string =>
+  `One example from ${lastGames(windowGames)}, the one that cost you most: move ${move}.`;
+
+export const exampleFreeLine = ({ move, freePiece }: ExampleView): string | null =>
+  freePiece && freeSentence([{ move, what: freePiece }]);
+
+export const noExampleLine = (habit: Habit, windowGames: number): string =>
+  habit === "keep_time"
+    ? "There is no example to show: this habit is about your clock, not about one move."
+    : `There is no example to show: this didn't go wrong in ${lastGames(windowGames)}.`;

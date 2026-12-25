@@ -6,5 +6,6 @@ coach analyze --help
 # Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
 # The same home is kept between commands: the first run analyses every game, the second
 # finds nothing left and makes no engine calls.
-TZ=UTC coach analyze --no-sync
-TZ=UTC coach analyze --no-sync
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --verbose
+TZ=UTC coach analyze --no-sync --verbose

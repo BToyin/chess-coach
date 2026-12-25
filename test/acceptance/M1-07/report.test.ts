@@ -1,5 +1,5 @@
 /**
- * M1-07: `coach report --last`. Expected answers come from the database tables the analysis
+ * M1-07: `coach report --last`, which is `coach report --last --board` since M2-06. Expected answers come from the database tables the analysis
  * wrote (`games`, `plies`, `move_evals`, `blunders`), read here with plain SQL, not from the
  * report code.
  */
@@ -282,7 +282,7 @@ describe("M1-07 AC5: data and printing apart", () => {
 });
 
 describe("M1-07 AC6: docs", () => {
-  it("coach report --help describes --last", () => {
+  it("coach report --help describes --last --board", () => {
     const result = spawnSync(
       process.execPath,
       [join(ROOT, "src/cli/index.ts"), "report", "--help"],
@@ -291,14 +291,14 @@ describe("M1-07 AC6: docs", () => {
       },
     );
     expect(result.status).toBe(0);
-    expect(result.stdout).toMatch(/--last\s+show the worst blunders of your most recent game/);
-    expect(result.stdout).toContain("--last shows the 3 worst blunders");
+    expect(result.stdout).toMatch(/--board\s+show .* with --last your worst blunders/);
+    expect(result.stdout).toContain("--last --board shows the 3 worst blunders");
   });
 
-  it("the README's usage section describes coach report --last", () => {
+  it("the README's usage section describes coach report --last --board", () => {
     const readme = readFileSync(join(ROOT, "README.md"), "utf8");
     const usage = readme.slice(readme.indexOf("## Usage"));
     expect(readme).toContain("## Usage");
-    expect(usage.slice(0, usage.indexOf("\n## ", 3))).toContain("coach report --last");
+    expect(usage.slice(0, usage.indexOf("\n## ", 3))).toContain("coach report --last --board");
   });
 });

@@ -9,6 +9,7 @@ export {
   boardPageData,
 } from "./board.ts";
 export { type BucketOf, type ClockMeasures, clockMeasures, type Rate } from "./clock.ts";
+export { type ExampleReport, type ExampleView, exampleReport } from "./example.ts";
 export {
   type FocusReport,
   type FocusView,
@@ -26,4 +27,11 @@ export {
   type ReportGame,
   WORST_BLUNDERS,
 } from "./last.ts";
+export {
+  type Goal,
+  type LastFocusReport,
+  type LastFocusView,
+  lastFocusReport,
+  type Takeaway,
+} from "./last-focus.ts";
 export { clockText, clockWords, moveLabel, percent } from "./words.ts";

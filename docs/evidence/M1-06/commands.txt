@@ -8,5 +8,6 @@ coach analyze --help
 # The first run analyses every game and lists the blunders found in each (27 in all, the
 # owner-confirmed list in test/fixtures/engine/confirmed-blunders.json). The second run finds
 # nothing left to analyse.
-TZ=UTC coach analyze --no-sync
-TZ=UTC coach analyze --no-sync
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --verbose
+TZ=UTC coach analyze --no-sync --verbose

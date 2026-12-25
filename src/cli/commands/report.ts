@@ -1,14 +1,16 @@
 /**
  * `coach report` (spec S7, 6.5, M2-05): the one habit to work on, in a few plain lines, with every
- * habit and the clock measures under `--details`. `coach report --last` (M1-07): the worst
- * blunders of the owner's most recent game, each on a board with the move played, the better move,
- * the winning chances before and after, the opponent's punishing line and the owner's clock. The
- * data comes from `src/report/`, and so do the sentences about habits; this file prints it.
+ * habit and the clock measures under `--details`. `--last` (M2-06): whether the last game kept to
+ * it, and one thing to take into the next game. `--board` (M2-06): one example of the focus on the
+ * board page. `--last --board` (M1-07, M1-13): the worst blunders of the last game, as text and on
+ * the board page. The data comes from `src/report/`, and so do the sentences about habits; this
+ * file prints it.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, sep } from "node:path";
+import type { Database } from "better-sqlite3";
 import { type Command, Option } from "commander";
 import { contextSettings, timeBucketOf } from "../../analysis/context.ts";
 import { configPath, loadConfig } from "../../config/index.ts";
@@ -19,23 +21,31 @@ import {
   FOCUS_GAMES,
   LOW_TIME_BASE_SHARE,
   REFUTATION_MAX_PLIES,
+  type Thresholds,
   TIME_TROUBLE_BASE_SHARE,
   TIME_TROUBLE_MS,
   WINDOW_GAMES,
 } from "../../core/index.ts";
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
-import { renderBoardPage } from "../../report/board-page/index.ts";
+import { type BoardPageInput, renderBoardPage } from "../../report/board-page/index.ts";
 import * as words from "../../report/habit-words.ts";
 import {
+  type BucketOf,
   boardPageData,
   type ClockMeasures,
   clockMeasures,
   clockWords,
+  type ExampleReport,
+  type ExampleView,
+  exampleReport,
   type FocusReport,
   type FocusView,
   focusReport,
+  type LastFocusReport,
   type LastGameReport,
+  lastFocusReport,
   lastGameReport,
+  moveLabel,
   type ReportBlunder,
   type ReportGame,
   WORST_BLUNDERS,
@@ -43,7 +53,6 @@ import {
 import { gameLine } from "../../report/words.ts";
 import { renderBoard } from "../board.ts";
 import { openInBrowser } from "../open-file.ts";
-import { moveLabel } from "./analyze.ts";
 
 export { clockText, clockWords } from "../../report/index.ts";
 // The game wording lives in src/report/words.ts so `coach analyze` uses it too (M1-17 AC3).
@@ -65,8 +74,12 @@ export interface ReportDeps {
   openFile?: (path: string) => Promise<void>;
 }
 
-/** Where the board page is written, under the home folder (M1-13 AC1). */
-export const PAGE_PATH = [".chess-coach", "reports", "last-game.html"] as const;
+/** Where the board pages are written, under the home folder (M1-13 AC1). */
+const PAGES = [".chess-coach", "reports"] as const;
+/** The page of `--last --board`. */
+export const PAGE_PATH = [...PAGES, "last-game.html"] as const;
+/** The page of `--board`. */
+export const EXAMPLE_PAGE_PATH = [...PAGES, "focus-example.html"] as const;
 
 export const BROWSER_FAILED =
   "Couldn't open your browser. Open the board page above in your browser yourself.";
@@ -116,10 +129,13 @@ export function blunderLines(
   ];
 }
 
-/** The whole report as lines. */
+const lastGameHeader = (game: ReportGame, timeZone?: string) =>
+  `Your last game: ${gameLine(game, timeZone)}.`;
+
+/** What `coach report --last --board` prints, before the page's path. */
 export function reportLines(report: LastGameReport, timeZone?: string): string[] {
   if (report.kind === "no_games") return [NO_GAMES];
-  const header = `Your last game: ${gameLine(report.game, timeZone)}.`;
+  const header = lastGameHeader(report.game, timeZone);
   if (report.kind === "not_analysed") {
     return [header, 'It is not analysed yet. Run "coach analyze", then this report again.'];
   }
@@ -168,8 +184,12 @@ function table(rows: readonly (readonly string[])[]): string[] {
   );
 }
 
-/** What `coach report` prints (M2-05 AC1 to AC4, AC6, AC8). With `clock`, `--details` too (AC5). */
-export function focusLines(report: FocusReport, clock: ClockMeasures | null = null): string[] {
+/** Sentences below each other, each on as many lines as it needs. Null: nothing to say. */
+const paragraph = (...lines: (string | null)[]): string[] =>
+  lines.flatMap((line) => (line === null ? [] : wrap(line)));
+
+/** The focus and its rule: what `coach report` starts with and `coach analyze` ends with. */
+export function focusRuleLines(report: FocusReport): string[] {
   switch (report.kind) {
     case "no_games":
       return [NO_GAMES];
@@ -178,17 +198,22 @@ export function focusLines(report: FocusReport, clock: ClockMeasures | null = nu
     case "no_focus":
       return [words.NO_FOCUS];
     case "focus":
-      break;
+      return [
+        words.focusHeading(report),
+        words.focusName(report),
+        "",
+        ...paragraph(words.nextGameLine(report)),
+      ];
   }
-  const paragraph = (...lines: (string | null)[]) =>
-    lines.flatMap((line) => (line === null ? [] : wrap(line)));
+}
+
+/** What `coach report` prints (M2-05 AC1 to AC4, AC6, AC8). With `clock`, `--details` too (AC5). */
+export function focusLines(report: FocusReport, clock: ClockMeasures | null = null): string[] {
+  if (report.kind !== "focus") return focusRuleLines(report);
   const extra = paragraph(words.alsoWatchLine(report), words.goingWellLine(report));
   return [
-    words.focusHeading(report),
-    words.focusName(report),
-    "",
+    ...focusRuleLines(report),
     ...paragraph(
-      words.nextGameLine(report),
       words.whyLine(report),
       words.trendLine(report),
       words.missedMostLine(report),
@@ -219,20 +244,111 @@ function detailLines(view: FocusView, clock: ClockMeasures): string[] {
   ];
 }
 
-/** Runs `coach report`: reads the database and prints the focus. */
-function runFocusReport(deps: ReportDeps, details: boolean): void {
+/** What `coach report --last` prints (M2-06 AC1 to AC4, AC6, AC9). */
+export function lastFocusLines(report: LastFocusReport, timeZone?: string): string[] {
+  if (report.kind === "no_games" || report.kind === "not_analysed")
+    return reportLines(report, timeZone);
+  const header = lastGameHeader(report.game, timeZone);
+  if (report.kind === "no_focus") return [header, words.NO_FOCUS, "", words.LAST_BOARD_HINT];
+  return [
+    header,
+    ...paragraph(words.goalLine(report.focus.habit, report.goal), words.beforeFocusLine(report)),
+    "",
+    ...paragraph(
+      words.takeawayLine(report),
+      words.whereLine(report),
+      words.ideaLine(report.takeaway.idea),
+    ),
+    "",
+    words.LAST_BOARD_HINT,
+  ];
+}
+
+/** What the example shows, for the text and for the page. */
+const exampleNotes = (view: ExampleView): string[] =>
+  [words.exampleLine(view), words.exampleFreeLine(view), words.ideaLine(view.idea)].filter(
+    (line) => line !== null,
+  );
+
+/** What `coach report --board` prints, before the page's path (M2-06 AC6, AC7, AC9). */
+export function exampleLines(report: ExampleReport, timeZone?: string): string[] {
+  if (report.kind !== "example" && report.kind !== "no_example") return focusRuleLines(report);
+  const { habit } = report.focus;
+  return [
+    words.habitName(habit),
+    "",
+    ...paragraph(words.nextGameLine(report)),
+    "",
+    ...(report.kind === "no_example"
+      ? paragraph(words.noExampleLine(habit, report.windowGames))
+      : [...paragraph(...exampleNotes(report)), `The game: ${gameLine(report.game, timeZone)}.`]),
+  ];
+}
+
+/** Opens the owner's database for one report. */
+function withDatabase<T>(
+  deps: ReportDeps,
+  use: (db: Database, thresholds: Partial<Thresholds>) => T,
+): T {
   const config = loadConfig(configPath(deps.home));
-  const thresholds = config.thresholds ?? {};
   const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
   try {
-    const settings = contextSettings(thresholds);
-    const clock = details
-      ? clockMeasures(db, (ms, baseMs) => timeBucketOf(ms, baseMs, settings), thresholds)
-      : null;
-    for (const line of focusLines(focusReport(db, thresholds), clock)) deps.out(line);
+    return use(db, config.thresholds ?? {});
   } finally {
     db.close();
   }
+}
+
+/** The time buckets of spec 6.4, with the config's thresholds. */
+function bucketsOf(thresholds: Partial<Thresholds>): BucketOf {
+  const settings = contextSettings(thresholds);
+  return (clockMs, baseMs) => timeBucketOf(clockMs, baseMs, settings);
+}
+
+/** Runs `coach report`, with or without `--details`. */
+function runFocusReport(deps: ReportDeps, details: boolean): null {
+  return withDatabase(deps, (db, thresholds) => {
+    const clock = details ? clockMeasures(db, bucketsOf(thresholds), thresholds) : null;
+    for (const line of focusLines(focusReport(db, thresholds), clock)) deps.out(line);
+    return null;
+  });
+}
+
+/** Runs `coach report --last`. */
+function runLastFocus(deps: ReportDeps): null {
+  return withDatabase(deps, (db, thresholds) => {
+    for (const line of lastFocusLines(lastFocusReport(db, thresholds), deps.timeZone))
+      deps.out(line);
+    return null;
+  });
+}
+
+/** Runs `coach report --board`. Returns the page's path, or null when there is no example. */
+function runExample(deps: ReportDeps): string | null {
+  return withDatabase(deps, (db, thresholds) => {
+    const report = exampleReport(db, bucketsOf(thresholds), thresholds);
+    for (const line of exampleLines(report, deps.timeZone)) deps.out(line);
+    if (report.kind !== "example") return null;
+    return writePage(deps, EXAMPLE_PAGE_PATH, {
+      game: gameLine(report.game, deps.timeZone),
+      example: {
+        title: words.habitName(report.focus.habit),
+        rule: words.nextGameLine(report),
+        notes: exampleNotes(report),
+      },
+      data: report.data,
+    });
+  });
+}
+
+/** Writes a board page, prints its path and returns it. */
+function writePage(deps: ReportDeps, path: readonly string[], input: BoardPageInput): string {
+  const page = join(deps.home, ...path);
+  mkdirSync(dirname(page), { recursive: true });
+  writeFileSync(page, renderBoardPage(input));
+  deps.out("");
+  deps.out(`Board page: ${tildePath(page, deps.home)}`);
+  return page;
 }
 
 /** A path with the home folder shown as `~`, so printed paths don't depend on it. */
@@ -240,56 +356,51 @@ export function tildePath(path: string, home: string): string {
   return path === home || path.startsWith(`${home}${sep}`) ? `~${path.slice(home.length)}` : path;
 }
 
-/** The board page's path under `home`. */
-export function pagePath(home: string): string {
-  return join(home, ...PAGE_PATH);
-}
-
 /**
- * Runs `coach report --last`: reads the database and prints the report. When the last game
+ * Runs `coach report --last --board`: reads the database and prints the report. When the last game
  * is analysed it also writes the board page and prints its path (M1-13 AC1, AC6). The page
  * is not opened here: `reportCommand` does that.
  */
 export function runReportLast(deps: ReportDeps): LastGameReport {
-  return runReport(deps).report;
+  return runLastBoard(deps).report;
 }
 
-function runReport(deps: ReportDeps): { report: LastGameReport; page: string | null } {
-  const config = loadConfig(configPath(deps.home));
-  const db = openMigratedDatabase({ dbPath: resolveDbPath(config.dbPath, deps.home) });
-  try {
+function runLastBoard(deps: ReportDeps): { report: LastGameReport; page: string | null } {
+  return withDatabase(deps, (db) => {
     const report = lastGameReport(db);
     for (const line of reportLines(report, deps.timeZone)) deps.out(line);
     const data = boardPageData(db, report);
     if (!data || report.kind !== "analysed") return { report, page: null };
-    const page = pagePath(deps.home);
-    mkdirSync(dirname(page), { recursive: true });
-    writeFileSync(page, renderBoardPage({ game: gameLine(report.game, deps.timeZone), data }));
-    deps.out("");
-    deps.out(`Board page: ${tildePath(page, deps.home)}`);
-    return { report, page };
-  } finally {
-    db.close();
-  }
+    const game = gameLine(report.game, deps.timeZone);
+    return { report, page: writePage(deps, PAGE_PATH, { game, data }) };
+  });
 }
 
 /** The options of `coach report`; commander sets `open` false for `--no-open`. */
 export interface ReportOptions {
   last?: boolean;
   details?: boolean;
+  board?: boolean;
   open?: boolean;
 }
 
+/** Runs the report the options ask for. Returns the page it wrote, or null. */
+function runReport(deps: ReportDeps, { last, board, details }: ReportOptions): string | null {
+  if (last && board) return runLastBoard(deps).page;
+  if (last) return runLastFocus(deps);
+  if (board) return runExample(deps);
+  return runFocusReport(deps, details ?? false);
+}
+
 /**
- * Runs `coach report` and prints any error with its fix. Returns the exit code. With `last` and
- * `open` (the default) the board page is opened in the browser; if that fails the command still
+ * Runs `coach report` and prints any error with its fix. Returns the exit code. A board page that
+ * was written is opened in the browser unless `open` is false; if that fails the command still
  * succeeds, and the printed path is the way to the page.
  */
 export async function reportCommand(deps: ReportDeps, opts: ReportOptions): Promise<number> {
   let page: string | null = null;
   try {
-    if (opts.last) page = runReport(deps).page;
-    else runFocusReport(deps, opts.details ?? false);
+    page = runReport(deps, opts);
   } catch (error) {
     if (!(error instanceof CoachError)) throw error;
     deps.err(`Error: ${error.message}`);
@@ -310,9 +421,13 @@ export async function reportCommand(deps: ReportDeps, opts: ReportOptions): Prom
 export function configure(command: Command): void {
   command
     .addOption(
-      new Option("--details", "add every habit and how you use your clock").conflicts("last"),
+      new Option("--details", "add every habit and how you use your clock").conflicts([
+        "last",
+        "board",
+      ]),
     )
-    .option("--last", "show the worst blunders of your most recent game")
+    .option("--last", "say if your most recent game kept to your focus")
+    .option("--board", "show an example of your focus, or with --last your worst blunders")
     .option("--no-open", "write the board page but don't open it in the browser")
     .addHelpText(
       "after",
@@ -331,12 +446,21 @@ well. "coach analyze" picks the focus. If there is none yet, the report says wha
 Low on time is under ${LOW_TIME_BASE_SHARE * 100}% of your starting time. Very low is under ${TIME_TROUBLE_BASE_SHARE * 100}%, or under ${TIME_TROUBLE_MS / 1000}
 seconds. A fast move takes under ${FAST_MOVE_MS / 1000} seconds.
 
---last shows the ${WORST_BLUNDERS} worst blunders of your most recent game, worst first: the
-ones where your winning chances dropped the most. The game is named by when it ended (in
-your computer's time zone), its time control, your colour and the result.
+--last says if your most recent game kept to your focus. Then it gives one rule for your next
+game, the moves where it went wrong, and the idea behind the better move at one of them. The
+rule is the one of your focus if you didn't keep to it, else that of another habit that went
+wrong. The game is named by when it ended (in your computer's time zone), its time control,
+your colour and the result. With no games yet it tells you to run "coach sync"; if your last
+game is not analysed yet, "coach analyze".
 
-For each blunder it shows the board before your move, from your side (White pieces are
-outlined, Black pieces filled), then:
+--board shows one example of your focus on a board: of your last ${WINDOW_GAMES} analysed games, the move
+that cost you most. It writes one page, ~/.chess-coach/reports/focus-example.html, prints its
+path and opens it in your browser (--no-open writes it without opening it). A focus on your
+clock has no example.
+
+--last --board shows the ${WORST_BLUNDERS} worst blunders of your most recent game, worst first: the
+ones where your winning chances dropped the most. For each blunder it shows the board before
+your move, from your side (White pieces are outlined, Black pieces filled), then:
   You played   the move number and the move
   Better was   the engine's best move in that position
   Win chance   your winning chances before → after the move, in %
@@ -344,13 +468,10 @@ outlined, Black pieces filled), then:
                (theirs and yours)
   Your clock   your clock after the move and its time bucket (time trouble, low or
                comfortable), or "clock unknown" when the game has no clock times
+With fewer blunders it shows those and says the rest of the game had none. It writes the same
+blunders to ~/.chess-coach/reports/last-game.html and opens that page too.
 
-With fewer blunders it shows those and says the rest of the game had none. With no games
-yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach analyze".
-
-It also writes the same blunders on a board to one page,
-~/.chess-coach/reports/last-game.html, prints its path and opens it in your browser
-(--no-open writes it without opening it). For each blunder the page has two views:
+On either page, each move has two views:
   What your move allowed   your move as a red arrow, then the opponent's punishing line
                            (orange arrows; your best answers in blue)
   The better move          the engine's best move as a green arrow, then its line

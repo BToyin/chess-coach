@@ -6,9 +6,10 @@ coach analyze --help
 # Since M1-19 coach analyze downloads new games first; --no-sync keeps this transcript offline.
 # Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
 # The 3 most recent games, then the same again (nothing left), then 5 (the 2 older ones).
-TZ=UTC coach analyze --no-sync --recent 3
-TZ=UTC coach analyze --no-sync --recent 3
-TZ=UTC coach analyze --no-sync --recent 5
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --recent 3 --verbose
+TZ=UTC coach analyze --no-sync --recent 3 --verbose
+TZ=UTC coach analyze --no-sync --recent 5 --verbose
 # Every game; then nothing is left even with --all.
-TZ=UTC coach analyze --no-sync --all
-TZ=UTC coach analyze --no-sync --all
+TZ=UTC coach analyze --no-sync --all --verbose
+TZ=UTC coach analyze --no-sync --all --verbose

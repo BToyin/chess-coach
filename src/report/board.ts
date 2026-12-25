@@ -1,6 +1,6 @@
 /**
- * The data behind the board page of `coach report --last` (spec S15, M1-13). For each blunder
- * of the report it works out, with `chessops`, every board the page can show: the move played
+ * The data behind the board page of `coach report --last --board` (spec S15, M1-13), and of
+ * `coach report --board`, which shows one move (M2-06). For each blunder it works out, with `chessops`, every board the page can show: the move played
  * and the opponent's punishing line, and the engine's better move and its line. Each step has
  * its board, the last move, the arrow for the next move and a caption in plain words. The page
  * only draws this data (AC7); nothing here prints or writes files.
@@ -13,7 +13,7 @@ import { makeSan, parseSan } from "chessops/san";
 import type { Color, Move, NormalMove, Role } from "chessops/types";
 import { makeSquare, parseUci, roleToChar } from "chessops/util";
 import { REFUTATION_MAX_PLIES } from "../core/index.ts";
-import type { LastGameReport, ReportBlunder } from "./last.ts";
+import type { LastGameReport, ReportBlunder, ReportGame } from "./last.ts";
 import { moveLabel, percent } from "./words.ts";
 
 /**
@@ -288,21 +288,32 @@ function allowedMoves(blunder: ReportBlunder, uci: string): Move[] {
 }
 
 /**
- * The engine's best line from the position before the move: the pass-2 PV stored for it in
- * `eval_cache`, if it starts with `move_evals.best_uci` (the newest engine config first);
- * otherwise the best move alone. At most `REFUTATION_MAX_PLIES` plies.
+ * The engine's stored lines (principal variations, PVs) for a position, in UCI, best first: the
+ * deeper pass, then the newest engine config.
  */
-function betterMoves(db: Database, row: MoveRow): Move[] {
-  const pvs = db
+export function storedLines(db: Database, fenKey: string): string[][] {
+  return db
     .prepare<[string], { pv: string }>(
       `SELECT e.pv_uci AS pv FROM eval_cache e
        JOIN engine_configs c ON c.id = e.engine_config_id
-       WHERE e.fen_key = ? AND c.pass = 2
-       ORDER BY c.id DESC`,
+       WHERE e.fen_key = ?
+       ORDER BY c.pass DESC, c.id DESC`,
     )
-    .all(row.fenKey)
+    .all(fenKey)
     .map((r) => JSON.parse(r.pv) as string[]);
-  const line = pvs.find((pv) => pv[0] === row.bestUci) ?? [row.bestUci];
+}
+
+/** A line of UCI moves played from `fen`, in SAN. */
+export function sanLine(fen: string, line: readonly string[]): string[] {
+  return play(fen, line.map(uciMove)).played.map((p) => p.san);
+}
+
+/**
+ * The engine's best line from the position before the move: the stored line that starts with
+ * `move_evals.best_uci`; otherwise the best move alone. At most `REFUTATION_MAX_PLIES` plies.
+ */
+function betterMoves(db: Database, row: MoveRow): Move[] {
+  const line = storedLines(db, row.fenKey).find((pv) => pv[0] === row.bestUci) ?? [row.bestUci];
   return line.slice(0, REFUTATION_MAX_PLIES).map(uciMove);
 }
 
@@ -339,5 +350,18 @@ export function boardPageData(db: Database, report: LastGameReport): BoardPageDa
     orientation: report.game.myColor,
     blunders: report.blunders.map((b) => boardBlunder(db, report.game.id, b)),
     totalBlunders: report.totalBlunders,
+  };
+}
+
+/** The page data for one move of a game, shown on its own (M2-06). */
+export function examplePageData(
+  db: Database,
+  game: ReportGame,
+  blunder: ReportBlunder,
+): BoardPageData {
+  return {
+    orientation: game.myColor,
+    blunders: [boardBlunder(db, game.id, blunder)],
+    totalBlunders: 1,
   };
 }

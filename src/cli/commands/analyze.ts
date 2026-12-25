@@ -3,9 +3,9 @@
  * chess.com as `coach sync` does (M1-19, unless `--no-sync`), then evaluates the owner's most
  * recent games not analysed yet, newest first, with Stockfish in two passes, stores the numbers for each of the owner's moves, and finds and
  * stores the owner's blunders. The work is done in `src/analysis/`; this file draws the
- * progress bar and prints the summary and the blunders found in each game, each game named
- * the way `coach report --last` names it (M1-17). Last, it picks and stores the habit to work on
- * when a new one is due (spec 6.5, M2-03); nothing is printed about it yet.
+ * progress bar. Last, it picks and stores the habit to work on when a new one is due (spec 6.5,
+ * M2-03), and prints it with its rule. `--verbose` instead prints the summary and the blunders
+ * found in each game, each game named the way `coach report --last` names it (M1-17, M2-06).
  */
 
 import { availableParallelism, homedir } from "node:os";
@@ -35,9 +35,11 @@ import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
 import { gamesToAnalyse } from "../../db/repos/move-evals.ts";
 import { EnginePool, poolSize } from "../../engine/index.ts";
 import { updateFocus } from "../../patterns/index.ts";
+import { focusReport } from "../../report/focus.ts";
 import { reportGameById } from "../../report/last.ts";
 import { gameLine } from "../../report/words.ts";
 import { installHint } from "../install-hint.ts";
+import { focusRuleLines } from "./report.ts";
 import { type DownloadSummary, downloadNewGames } from "./sync.ts";
 
 /** An engine the command can close; `EnginePool` fits. */
@@ -68,6 +70,12 @@ export interface AnalyzeDeps {
 export interface AnalyzeScope {
   recent?: number;
   all?: boolean;
+}
+
+/** What `runAnalyze` looks at, and what it prints. */
+export interface RunOptions extends AnalyzeScope {
+  /** Print the numbers and the blunders of each game, not the focus. */
+  verbose?: boolean;
 }
 
 /** The number of recent games to consider, or undefined for every game. */
@@ -180,7 +188,7 @@ function defaultOpenEngine(path: string, size: number): Promise<ClosableEvaluato
  */
 export async function runAnalyze(
   deps: AnalyzeDeps,
-  scope: AnalyzeScope = {},
+  { verbose = false, ...scope }: RunOptions = {},
 ): Promise<AnalysisCounts | null> {
   const recent = scopeRecent(scope);
   const config = loadConfig(configPath(deps.home));
@@ -215,9 +223,13 @@ export async function runAnalyze(
         const game = reportGameById(db, gameId);
         return { name: game ? gameLine(game, deps.timeZone) : UNKNOWN_GAME, blunders };
       });
-      for (const line of [...summaryLines(counts), ...blunderLines(named)]) deps.out(line);
+      const [analysed = "", ...numbers] = summaryLines(counts);
+      deps.out(analysed);
+      if (verbose) for (const line of [...numbers, ...blunderLines(named)]) deps.out(line);
       // Last, so that an error here can't cost any analysis: every game is stored already.
       updateFocus(db, { overrides: thresholds });
+      if (!verbose)
+        for (const line of ["", ...focusRuleLines(focusReport(db, thresholds))]) deps.out(line);
       return counts;
     } finally {
       deps.progress?.(null);
@@ -229,9 +241,9 @@ export async function runAnalyze(
 }
 
 /** Runs `coach analyze` and prints any error with its fix. Returns the exit code. */
-export async function analyzeCommand(deps: AnalyzeDeps, scope: AnalyzeScope = {}): Promise<number> {
+export async function analyzeCommand(deps: AnalyzeDeps, options: RunOptions = {}): Promise<number> {
   try {
-    await runAnalyze(deps, scope);
+    await runAnalyze(deps, options);
     return 0;
   } catch (error) {
     if (!(error instanceof CoachError)) throw error;
@@ -257,6 +269,7 @@ export interface AnalyzeOptions {
   recent?: number;
   all?: boolean;
   sync?: boolean;
+  verbose?: boolean;
 }
 
 /**
@@ -309,10 +322,14 @@ Every engine result is saved by position, so a position is never evaluated twice
 run is stopped, run it again: it carries on with the games that are left. When those games
 are all analysed it prints "${NOTHING_TO_ANALYSE}"
 
-Prints a progress bar while it runs (in a terminal), then the number of games and positions,
-how many came from the cache, and how many engine calls were made, then the blunders found
-in each game, with their moves. Each game is named as in "coach report --last": when it
-ended (in your computer's time zone), its time control, your colour and the result.`,
+Prints a progress bar while it runs (in a terminal), then the number of games, then your
+focus: the one habit to work on, and its rule for your next game. It picks a new focus when
+one is due. Then "coach report --last" says if your last game kept to it.
+
+--verbose prints this instead of your focus: the number of games and positions, how many came
+from the cache, and how many engine calls were made, then the blunders found in each game,
+with their moves. Each game is named as in "coach report --last": when it ended (in your
+computer's time zone), its time control, your colour and the result.`,
     )
     .addOption(
       new Option(
@@ -324,10 +341,12 @@ ended (in your computer's time zone), its time control, your colour and the resu
     )
     .addOption(new Option("--all", "analyse every game, oldest included").conflicts("recent"))
     .addOption(new Option("--no-sync", "don't download new games from chess.com first"))
+    .addOption(new Option("--verbose", "list the blunders in each game instead of your focus"))
     .action(async (opts: AnalyzeOptions) => {
       process.exitCode = await analyzeCommand(commandDeps(opts), {
         ...(opts.recent === undefined ? {} : { recent: opts.recent }),
         ...(opts.all ? { all: true } : {}),
+        ...(opts.verbose ? { verbose: true } : {}),
       });
     });
 }

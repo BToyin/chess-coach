@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me build better habits, so 
 
 My chess.com rapid rating is below 1000. At this level games are decided by simple habits: keeping time for the end, looking at what the opponent can do, and bringing pieces out before pushing pawns. So the coach looks for the habits that show up across my games and gives me one to work on at a time.
 
-> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is being built: `coach report` shows my focus. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is being built: `coach report` shows my focus, and `coach report --last` says if my last game kept to it. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
@@ -17,7 +17,7 @@ My chess.com rapid rating is below 1000. At this level games are decided by simp
 
 If there are too few games to tell, or nothing stands out, it says so and uses a general rule: look at their checks and captures before you move.
 
-Steps 4 and 5 work in `coach report`. Step 6 isn't built yet. Until then, `coach report --last` shows the three worst blunders of my last game.
+Steps 4 and 5 work in `coach report`, and step 6 in `coach report --last`. `coach report --last --board` shows the three worst blunders of that game on a board.
 
 ## Habits it checks
 
@@ -90,11 +90,13 @@ The commands that work so far, in the order you run them:
 |---|---|
 | `coach init` | Asks for your chess.com username and sets up `~/.chess-coach/` |
 | `coach sync` | Downloads your new finished games from chess.com, without analysing them |
-| `coach analyze` | Downloads your new games first, as `coach sync` does, then checks your 20 most recent games with Stockfish and lists the blunders in each, games named by date and time, time control, your colour and the result (`--recent <n>` or `--all` for more) |
+| `coach analyze` | Downloads your new games first, as `coach sync` does, then checks your 20 most recent games with Stockfish and ends with your focus and its rule (`--recent <n>` or `--all` for more games, `--verbose` to list the blunders in each game instead, with the game's date and time) |
 | `coach report` | Shows your focus: the one habit to work on in your next 10 games, its rule and why (`--details` adds every habit and how you use your clock) |
-| `coach report --last` | Shows the 3 worst blunders of your most recent game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
+| `coach report --board` | Shows one example of your focus on a board in your browser: the move that cost you most (`--no-open` to only write the page) |
+| `coach report --last` | Says if your most recent game kept to your focus, and gives one rule for the next game |
+| `coach report --last --board` | Shows the 3 worst blunders of that game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
 
-`coach analyze` starts by checking chess.com for new games and prints one line, such as `Checked chess.com: 2 new games.` If chess.com can't be reached, or keeps answering "too many requests", it prints a warning and analyses the games already saved. If chess.com doesn't know your username, it stops with the error and its fix, and analyses nothing. `coach analyze --no-sync` skips the download and analyses only the games already saved.
+`coach analyze` starts by checking chess.com for new games and prints one line, such as `Checked chess.com: 2 new games.` If chess.com can't be reached, or keeps answering "too many requests", it prints a warning and analyses the games already saved. If chess.com doesn't know your username, it stops with the error and its fix, and analyses nothing. `coach analyze --no-sync` skips the download and analyses only the games already saved. `coach analyze --verbose` prints, instead of your focus, how many positions it looked at and the blunders in each game with their moves.
 
 `coach init` looks for Stockfish first as `stockfish` on your PATH, then on macOS where Homebrew puts it (`brew install stockfish`): `/opt/homebrew/bin/stockfish` on Apple Silicon, then `/usr/local/bin/stockfish` on Intel. If your config already has an engine path that works, it is kept; if it doesn't, `coach init --force` replaces it with the one found. On macOS, when `coach analyze` can't find Stockfish it says to run `brew install stockfish`, then `coach init --force`.
 
@@ -117,7 +119,25 @@ Going well: you bring your pieces out early.
 
 The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15.
 
-`coach report --last` names the game by when it ended, its time control, your colour and the result. For each blunder it shows the board before your move, from your side, then the move you played, the better move, your winning chances before and after (in %), how the opponent punishes it (the first 4 moves of the engine's line, theirs and yours), and your clock after the move with its time bucket (time trouble, low or comfortable), or "clock unknown". With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
+`coach report --last` answers "did I keep to my focus?":
+
+```
+Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
+Not this time: you missed a check or a capture 3 times.
+
+In your next game: before you move, look at every check and capture they would
+have, even from across the board.
+It went wrong at moves 4, 5 and 28.
+At move 28 they had a dangerous check coming. The better move stopped it.
+
+To see your worst moves on a board, run "coach report --last --board".
+```
+
+It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
+
+`coach report --board` writes one example of your focus to `~/.chess-coach/reports/focus-example.html` and opens it: of your last 20 analysed games, the move that cost you most, with the rule and the idea behind the better move. A focus on your clock has no example, and the command says so.
+
+`coach report --last --board` shows your three worst blunders. For each blunder it shows the board before your move, from your side, then the move you played, the better move, your winning chances before and after (in %), how the opponent punishes it (the first 4 moves of the engine's line, theirs and yours), and your clock after the move with its time bucket (time trouble, low or comfortable), or "clock unknown".
 
 It also writes the same blunders on a board to one page, `~/.chess-coach/reports/last-game.html`, prints its path and opens it in your browser (`open` on macOS, `xdg-open` on Linux, `start` on Windows). Each blunder has two views. **What your move allowed** shows your move as a red arrow, then how the opponent punishes it (orange arrows, with your best answers in blue). **The better move** shows the engine's best move as a green arrow, then the engine's line. Step through either with the Previous and Next buttons, the left and right arrow keys, or by clicking a move; each step has a sentence saying what happens. Beside the board are the move, the better move, your winning chances before and after (also as bars) and your clock. `--no-open` writes the page without opening it, and if the browser can't be started, open the printed path yourself. The page is one file that works offline and holds no names, ratings or links.
 

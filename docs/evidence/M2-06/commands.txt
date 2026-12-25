@@ -1,0 +1,26 @@
+# M2-06: did I keep to my focus? The fixture database holds 12 fixture games; engine.path is the
+# replay engine over the recorded Stockfish output (M1-08), so runs are deterministic. --no-sync
+# keeps them offline, --no-open keeps the browser closed, and TZ=UTC fixes the game's time.
+coach report --help
+coach analyze --help
+# Before analysis, both reports say what to run next (AC6).
+TZ=UTC coach report --last
+TZ=UTC coach report --board --no-open
+# Three games: too few to choose a focus, so it is the general one. Analyze ends with it (AC5).
+TZ=UTC coach analyze --no-sync --recent 3
+# The last game didn't keep to it: the rule, where, and the idea (AC1, AC2, AC9). No page (AC4).
+TZ=UTC coach report --last
+test -e ~/.chess-coach/reports && echo "page written" || echo "no page"
+# One example of the focus (AC7, AC9).
+TZ=UTC coach report --board --no-open
+test -e ~/.chess-coach/reports/focus-example.html && echo "page written" || echo "no page"
+# The other nine games: now there are enough to choose, and the first focus is the clock.
+TZ=UTC coach analyze --no-sync
+# The same game kept to that one, so the rule is of another habit (AC1, AC2).
+TZ=UTC coach report --last
+# The clock has no example (AC7).
+TZ=UTC coach report --board --no-open
+# The worst blunders of the last game, as --last gave them before (AC4).
+TZ=UTC coach report --last --board --no-open
+# Nothing left to analyse: that one line, alone (AC5).
+TZ=UTC coach analyze --no-sync

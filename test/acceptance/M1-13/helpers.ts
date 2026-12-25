@@ -31,7 +31,7 @@ function run(home: string, command: string): { status: number | null; output: st
 }
 
 /**
- * The page `coach report --last --no-open` writes for the fixture database after
+ * The page `coach report --last --board --no-open` writes for the fixture database after
  * `coach analyze`, run as the owner runs it (a Node process, not the test runner), with the
  * report's printed output.
  */
@@ -40,7 +40,7 @@ export function fixturePage(): { html: string; output: string; status: number | 
   try {
     const analyse = run(home, "coach analyze --no-sync");
     if (analyse.status !== 0) throw new Error(`coach analyze failed:\n${analyse.output}`);
-    const report = run(home, "coach report --last --no-open");
+    const report = run(home, "coach report --last --board --no-open");
     const page = join(home, ".chess-coach", "reports", "last-game.html");
     if (!existsSync(page)) throw new Error(`No page written:\n${report.output}`);
     return { html: readFileSync(page, "utf8"), ...report };

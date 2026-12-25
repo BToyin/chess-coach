@@ -1,0 +1,11 @@
+$ TZ=UTC coach analyze --no-sync --recent 3
+# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
+# exit code: 0
+
+Analysed 3 games.
+
+YOUR FOCUS FOR NOW
+Look at their checks and captures.
+
+In your next game: before you move, look at every check and capture they would
+have, even from across the board.

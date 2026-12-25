@@ -8,8 +8,10 @@ coach report --help
 # The game is named by when it ended, in the computer's time zone. TZ=UTC fixes the zone so
 # the transcript is the same on every machine.
 # Before analysis the report points to coach analyze (AC4).
-TZ=UTC coach report --last --no-open
+# Since M2-06 the blunders are shown by coach report --last --board.
+TZ=UTC coach report --last --board --no-open
 # Since M1-19 coach analyze downloads new games first; --no-sync keeps this transcript offline.
-TZ=UTC coach analyze --no-sync
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --verbose
 # The three worst blunders of the last game, worst first (AC1, AC2).
-TZ=UTC coach report --last --no-open
+TZ=UTC coach report --last --board --no-open

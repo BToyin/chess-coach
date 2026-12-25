@@ -10,4 +10,5 @@ coach analyze --help
 coach sync --help
 # --no-sync: nothing about chess.com, the same output as before M1-19 (AC7). TZ=UTC fixes the
 # time zone of the game names.
-TZ=UTC coach analyze --no-sync
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --verbose

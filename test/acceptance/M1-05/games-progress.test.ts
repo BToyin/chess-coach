@@ -148,9 +148,9 @@ describe("M1-05 AC8: progress", () => {
     expect(counts.cacheHits + counts.engineCalls).toBe(counts.positions);
   });
 
-  it("the CLI draws the bar from the events and prints the summary (games, positions, cache hits, engine calls)", async () => {
+  it("the CLI draws the bar from the events and, with --verbose, prints the summary (games, positions, cache hits, engine calls)", async () => {
     const { deps, out, progress } = capture(home());
-    await runAnalyze(deps);
+    await runAnalyze(deps, { verbose: true });
     const bars = progress.filter((l): l is string => l !== null);
     expect(bars[0]).toBe("[....................] 0/12 games, 0 positions");
     expect(bars.at(-1)).toBe("[####################] 12/12 games, 919 positions");

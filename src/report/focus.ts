@@ -81,7 +81,8 @@ export type FocusReport =
   | { kind: "no_focus" }
   | FocusView;
 
-const windowSize = (overrides: Partial<Thresholds>) => overrides.WINDOW_GAMES ?? WINDOW_GAMES;
+export const windowSize = (overrides: Partial<Thresholds>) =>
+  overrides.WINDOW_GAMES ?? WINDOW_GAMES;
 
 /** The report for the current focus, or why there is none. `overrides` are the config's thresholds. */
 export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): FocusReport {
@@ -101,7 +102,7 @@ export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): 
     again: habitBefore(db, focus) === focus.habit,
     reasonHolds: reasonHolds(focus, progress, summaries),
     goalBaseMs,
-    goalMs: goalBaseMs === null ? null : goalBaseMs * CLOCK_GOAL_SHARE,
+    goalMs: ruleGoalMs(db),
     summary,
     summaries,
     windowGames: Math.min(games.length, windowSize(overrides)),
@@ -178,6 +179,12 @@ function goingWell(summaries: readonly HabitSummary[]): Habit | null {
 
 function hasGames(db: Database): boolean {
   return db.prepare("SELECT 1 FROM plies WHERE is_mine = 1 LIMIT 1").get() !== undefined;
+}
+
+/** The clock that the rule of `keep_time` asks for; null when no game has a clock. */
+export function ruleGoalMs(db: Database): number | null {
+  const base = baseOfNewestClockGame(db);
+  return base === null ? null : base * CLOCK_GOAL_SHARE;
 }
 
 /** Of all stored games, analysed or not. */

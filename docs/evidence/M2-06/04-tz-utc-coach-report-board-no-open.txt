@@ -1,0 +1,5 @@
+$ TZ=UTC coach report --board --no-open
+# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
+# exit code: 0
+
+Your games are not analysed yet. Run "coach analyze", then this report again.

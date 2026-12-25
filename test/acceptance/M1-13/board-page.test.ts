@@ -152,7 +152,7 @@ describe("M1-13 AC1: page written and opened", () => {
             opened.push(path);
           },
         },
-        { last: true },
+        { last: true, board: true },
       );
       expect(code).toBe(0);
       const page = join(home, ".chess-coach", "reports", "last-game.html");
@@ -201,7 +201,7 @@ describe("M1-13 AC1: page written and opened", () => {
       const openFile = vi.fn(async () => {});
       const code = await reportCommand(
         { home, out: (l) => out.push(l), err: (l) => out.push(l), openFile },
-        { last: true, open: false },
+        { last: true, board: true, open: false },
       );
       expect(code).toBe(0);
       expect(openFile).not.toHaveBeenCalled();
@@ -233,7 +233,7 @@ describe("M1-13 AC1: page written and opened", () => {
           err: (l) => err.push(l),
           openFile: (path) => openInBrowser(path, "linux", missing),
         },
-        { last: true },
+        { last: true, board: true },
       );
       expect(code).toBe(0);
       expect(out).toContain("Board page: ~/.chess-coach/reports/last-game.html");
@@ -540,7 +540,7 @@ describe("M1-13 AC6: fewer, none, nothing to show", () => {
         const openFile = vi.fn(async () => {});
         const code = await reportCommand(
           { home, out: (l) => out.push(l), err: (l) => out.push(l), timeZone: "UTC", openFile },
-          { last: true },
+          { last: true, board: true },
         );
         expect(code).toBe(0);
         expect(out[0]).toBe(first);

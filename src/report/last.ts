@@ -1,5 +1,5 @@
 /**
- * The data behind `coach report --last` (spec S7, M1-07): the owner's most recent game and its
+ * The data behind `coach report --last --board` (spec S7, M1-07): the owner's most recent game and its
  * worst blunders. It reads the database with its own queries and returns plain data; the CLI
  * prints it (spec 4, 14).
  */

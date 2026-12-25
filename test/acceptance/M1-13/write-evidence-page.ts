@@ -1,5 +1,5 @@
 /**
- * Writes `docs/evidence/M1-13/last-game.html`: the board page `coach report --last` writes for
+ * Writes `docs/evidence/M1-13/last-game.html`: the board page `coach report --last --board` writes for
  * the fixture database. Run it after changing the page:
  *
  *   node test/acceptance/M1-13/write-evidence-page.ts
