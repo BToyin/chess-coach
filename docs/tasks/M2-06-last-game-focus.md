@@ -24,6 +24,7 @@ After a game, the coach first says whether the owner kept to the focus, then giv
 - **AC6 No focus or not analysed.** Then both commands say what to run next.
 - **AC7 One example of the focus.** Given a focus with slips in the last 20 analysed games, when `coach report --board` runs, then the board page shows only the slip that cost most, under the habit's name and rule, with no engine run; `--no-open` works as with `--last`. Given `keep_time`, or no slip, then it says there is no example and writes no page.
 - **AC8 Earlier tests.** Given a Tester-written test of M1-06 or M1-17 that this changes, then a Tester updates it in its own commit (spec 8.3); the numbers it checks don't change.
+- **AC9 The idea.** Then the idea behind the better move follows that rule, for the costliest of the habit's slips in the game that has an idea (spec 6.5), and nothing when none has one. `coach report --board` shows it too.
 
 ## Evidence expected
 

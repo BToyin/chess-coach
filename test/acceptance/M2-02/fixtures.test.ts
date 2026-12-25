@@ -1,10 +1,9 @@
 /**
  * M2-02 on the 12 fixture games, analysed once with the recorded engine output (AC1 to AC5, AC9),
- * with the two rule changes of M2-09 (its AC3).
+ * with the two rule changes of M2-09 (its AC3) and those of M2-10 (its AC6 and AC7).
  *
  * The expected values were worked out by hand from the stored rows. All games have 10 minutes
- * and no increment: the goal is 300 000 ms after move 20, time trouble is below 60 000 ms. Time
- * spent is null in the fixtures, so slow_down applies to none of them.
+ * and no increment: the goal is 300 000 ms after move 20, time trouble is below 60 000 ms.
  */
 
 import type { Database } from "better-sqlite3";
@@ -22,7 +21,7 @@ interface Expected {
   time: { goalMet: boolean | null; slip?: number } | null;
   /** look_at_reply: plies, with the free piece if there is one. */
   reply: (number | [number, PieceRole])[];
-  /** careful_when_winning: null when the win chance never reached 80. */
+  /** careful_when_winning: null when no move had both a win chance of 80 and a lead of 2. */
   winning: number[] | null;
   develop: number[];
 }
@@ -36,7 +35,7 @@ const GAMES: Record<string, Expected> = {
     // 4.Bc4 Nxe4 takes a pawn (SEE 1); 5.Ne5 Nxe5 dxe5 is an even trade; 28.Red1 Ba4+ is a check.
     // 34.h4 Ke6 is quiet.
     reply: [7, 9, 55],
-    winning: [7, 55], // from 81.0 and 93.1; ply 9 from 59.6, ply 67 from 50.7
+    winning: [55], // from 93.1, 3 ahead, and a4 stops the check; ply 7 from 81.0 but level, ply 9 from 59.6, 67 from 50.7
     // 5.Ne5: the knight moves again (17.0; Nb1 and Bc1 at home). 4.Bc4 (21.5) develops.
     develop: [9],
   },
@@ -46,7 +45,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 462_600,
     time: { goalMet: true },
     reply: [], // 9.Bb5+ c6 is quiet
-    winning: [17], // from 90.6
+    winning: [], // ahead from ply 27; the blunder at ply 17 was from 90.6 but level
     // Bc1 at home until move 15. 8.d5 (10.8) when castling was best; 9.Bb5+ (38.9) moves
     // the c4 bishop again when Qa4+ was best. 11.Ba4 (8.8): best was Be2, the same bishop.
     develop: [15, 17],
@@ -57,7 +56,7 @@ const GAMES: Record<string, Expected> = {
     lowest: null,
     time: null,
     reply: [],
-    winning: [17],
+    winning: [],
     develop: [15, 17],
   },
   "rapid-02": {
@@ -66,7 +65,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 96_100,
     time: { goalMet: false },
     reply: [], // 16...Na5 Qc2 is quiet
-    winning: [32], // from 88.1
+    winning: [], // ahead from ply 46; the blunder at ply 32 was from 88.1 but level
     develop: [], // the two dearest early moves cost 4.78 and 4.76
   },
   "rapid-03": {
@@ -75,7 +74,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 179_900,
     time: { goalMet: true },
     reply: [], // 26...Be6 Rd6 is quiet
-    winning: [52], // from 89.0
+    winning: [], // the blunder at ply 52 was from 89.0, exactly 2 ahead, but Bc6 has no idea
     // 5...Nfd7 (11.7): best was Ng4, the same knight. 7...e6 (6.2): best was a pawn move, g5.
     develop: [],
   },
@@ -85,7 +84,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 410_200,
     time: { goalMet: null },
     reply: [21], // 11.Bf4 Nf3#
-    winning: [], // 97.4 at move 16; the blunder at ply 21 was from 61.2
+    winning: null, // 97.4 at move 16, but never 2 ahead; the blunder at ply 21 was from 61.2
     // 6.cxd4 (7.5) and 11.Bf4 (61.2) miss no developing move. 15.Qb4+ (6.4) moves the queen
     // again, but no knight or bishop is at home any more.
     develop: [],
@@ -108,7 +107,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 451_300,
     time: { goalMet: null },
     reply: [17], // 9.a3 Bxc3 bxc3 trades bishop for knight (SEE 0); 3.Bc4 Nc6 is quiet
-    winning: [17], // from 92.0; ply 5 from 67.3
+    winning: null, // never 2 ahead; the blunder at ply 17 was from 92.0 but level
     // 3.Bc4 (15.3) develops. 9.a3 (28.5): the best move, Nd5, was with a knight already out.
     develop: [],
   },
@@ -118,7 +117,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 21_900,
     time: { goalMet: true, slip: 100 }, // 68 600 after ply 98, 58 200 after ply 100
     reply: [112], // 56...f4 Re8+; the replies e5 (twice) and Rh8 are quiet
-    winning: [100], // from 82.0; plies 24, 26 and 112 from 53.9, 56.5 and 50.0
+    winning: [], // ahead from ply 36; the blunder at ply 100 was from 82.0 but only a pawn ahead
     develop: [24, 26], // 12...c5 (43.2) and 13...a5 (45.8) when Nd7 and Nc6 were best
   },
   "rapid-08": {
@@ -127,7 +126,9 @@ const GAMES: Record<string, Expected> = {
     lowest: 300,
     time: { goalMet: false, slip: 55 }, // 67 400 after ply 53, 37 800 after ply 55
     reply: [33, 35, 37], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
-    winning: [33, 35, 37], // from 86.7, 86.8 and 90.0
+    // From 86.7, 86.8 and 90.0, exactly 2 ahead. Only Ne2 at ply 35 has an idea: it attacks a
+    // bishop. Kh1 and Be2 have none.
+    winning: [35],
     // 6.Bb5 (8.7): best was Bd3, the same bishop. 5.d5 (6.6): best was dxe5. 9.Bd2 (6.8) develops.
     // 15.Nf5 (6.3): no knight or bishop at home any more.
     develop: [],
@@ -140,7 +141,7 @@ const GAMES: Record<string, Expected> = {
     // 17...Bxa1 Qxa1: the bishop is lost (SEE 3) but it had just taken a rook, so it wasn't free.
     // Then Nf6+ and Ne8+. 11...e6 Ne4 is quiet.
     reply: [34, 36, 38],
-    winning: [34], // from 89.5; ply 36 from 33.4
+    winning: null, // the blunder at ply 34 was from 89.5 but level; at ply 36, 2 ahead, from 33.4
     // 10...Ng4 (9.2) moves the knight again when b5 was best; Nb8 and Bc8 at home. 12...Qb4 (6.1):
     // best was Qc7, the same queen. 8...Qd4 (13.6) is the queen's first move; for 8...Qd4 and 11...e6 (19.2) best was a knight already out.
     develop: [20],
@@ -151,7 +152,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 49_400,
     time: { goalMet: false, slip: 93 }, // 62 700 after ply 91, 59 500 after ply 93
     reply: [], // 7.Nc3 Nc6 and 19.Bxf6 Rf5 are quiet
-    winning: [13], // from 90.2; ply 37 from 65.8
+    winning: [], // ahead from ply 53; the blunder at ply 13 was from 90.2 but level, ply 37 from 65.8
     develop: [], // 3.Bc4 (10.9) and 7.Nc3 (36.7) develop
   },
 };
@@ -192,7 +193,6 @@ function toGameHabits(name: string, endTime: number, want: Expected): GameHabits
           ? off("careful_when_winning")
           : result("careful_when_winning", winning.map(plain)),
       develop_first: result("develop_first", want.develop.map(plain)),
-      slow_down: off("slow_down"),
     },
   };
 }

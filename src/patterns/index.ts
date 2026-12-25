@@ -1,4 +1,14 @@
-/** Habits (spec 6.5): one game against the five habits, how often each slips, and the focus. */
+/**
+ * Habits (spec 6.5): one game against the four habits, how often each slips, the focus, and the
+ * idea behind the better move.
+ */
 
-export { type FocusOptions, habitSummaries, type SummaryOptions, updateFocus } from "./focus.ts";
+export {
+  type FocusOptions,
+  habitSummaries,
+  type SummaryOptions,
+  topIdea,
+  updateFocus,
+} from "./focus.ts";
 export { gameHabits } from "./habits.ts";
+export { missedIdea, slipIdea } from "./ideas.ts";

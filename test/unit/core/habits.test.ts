@@ -2,6 +2,7 @@
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+  AHEAD_MIN,
   CHESSCOM_RETRY_AFTER_MAX_MS,
   ChessComNotFoundError,
   CLOCK_GOAL_MOVE,
@@ -23,7 +24,11 @@ import {
   type HabitResult,
   type HabitSlip,
   type HabitSummary,
+  IDEA_MIN_COUNT,
+  IDEAS,
+  type Idea,
   MIN_ANALYSED_GAMES,
+  type MissedIdea,
   MONTH_END_MARGIN_MS,
   OPENING_TIP_MIN_GAMES,
   type PieceRole,
@@ -34,16 +39,10 @@ import {
 import { MONTH_END_MARGIN_MS as SYNC_MARGIN_MS } from "../../../src/data/chesscom/archives.ts";
 
 describe("AC1 types", () => {
-  it("HABITS lists the five habits in the order of spec 6.5", () => {
-    expect(HABITS).toEqual([
-      "keep_time",
-      "look_at_reply",
-      "careful_when_winning",
-      "develop_first",
-      "slow_down",
-    ]);
+  it("HABITS lists the four habits in the order of spec 6.5", () => {
+    expect(HABITS).toEqual(["keep_time", "look_at_reply", "careful_when_winning", "develop_first"]);
     expectTypeOf<Habit>().toEqualTypeOf<
-      "keep_time" | "look_at_reply" | "careful_when_winning" | "develop_first" | "slow_down"
+      "keep_time" | "look_at_reply" | "careful_when_winning" | "develop_first"
     >();
   });
 
@@ -84,6 +83,27 @@ describe("AC1 types", () => {
       windowGames: number;
       createdAt: EpochMs;
     }>();
+  });
+});
+
+describe("M2-10 AC1 ideas", () => {
+  it("IDEAS lists the nine ideas in the order of spec 6.5", () => {
+    expect(IDEAS).toEqual([
+      "mate",
+      "stop_mate",
+      "win_piece",
+      "move_away",
+      "protect",
+      "stop_check",
+      "trade",
+      "attack",
+      "develop",
+    ]);
+    expectTypeOf<MissedIdea>().toEqualTypeOf<{ idea: Idea; piece: PieceRole | null }>();
+  });
+
+  it("the limits for being ahead and for naming an idea are both 2", () => {
+    expect([AHEAD_MIN, IDEA_MIN_COUNT]).toEqual([2, 2]);
   });
 });
 

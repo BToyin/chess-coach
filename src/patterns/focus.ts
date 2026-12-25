@@ -14,12 +14,16 @@ import {
   HABITS,
   type Habit,
   type HabitSummary,
+  IDEA_MIN_COUNT,
+  IDEAS,
+  type Idea,
   MIN_ANALYSED_GAMES,
   type Thresholds,
   WINDOW_GAMES,
 } from "../core/index.ts";
 import { currentFocus, insertFocus } from "../db/repos/focuses.ts";
 import { gameHabits } from "./habits.ts";
+import { slipIdea } from "./ideas.ts";
 import { type AnalysedGameRef, analysedGames } from "./load.ts";
 
 export interface SummaryOptions {
@@ -41,10 +45,33 @@ export interface FocusOptions {
  * over the analysed games before those.
  */
 export function habitSummaries(db: Database, options: SummaryOptions = {}): HabitSummary[] {
-  const { previous = false, overrides = {} } = options;
+  return summarise(db, windowOf(db, options), options.overrides);
+}
+
+/**
+ * The idea behind the better move found most often among a habit's slips, over the same games as
+ * `habitSummaries`. Ties go to the order of `IDEAS`. Null when none was found at least
+ * `IDEA_MIN_COUNT` times, and for `keep_time`, whose slips are about the clock.
+ */
+export function topIdea(
+  db: Database,
+  habit: Habit,
+  options: SummaryOptions = {},
+): { idea: Idea; count: number } | null {
+  if (habit === "keep_time") return null;
+  const found = habitsOf(db, windowOf(db, options), options.overrides).flatMap((game) =>
+    game.results[habit].slips.map((slip) => slipIdea(db, game.gameId, slip.ply)?.idea),
+  );
+  const [top] = IDEAS.map((idea) => ({ idea, count: found.filter((f) => f === idea).length })).sort(
+    (a, b) => b.count - a.count,
+  );
+  return top && top.count >= IDEA_MIN_COUNT ? top : null;
+}
+
+function windowOf(db: Database, { previous = false, overrides = {} }: SummaryOptions) {
   const size = overrides.WINDOW_GAMES ?? WINDOW_GAMES;
   const start = previous ? size : 0;
-  return summarise(db, analysedGames(db).slice(start, start + size), overrides);
+  return analysedGames(db).slice(start, start + size);
 }
 
 /**
@@ -108,14 +135,22 @@ export function pickByEvidence(summaries: readonly HabitSummary[]): {
     : { habit: "look_at_reply", reason: "nothing_stands_out" };
 }
 
+function habitsOf(
+  db: Database,
+  window: readonly AnalysedGameRef[],
+  overrides?: Partial<Thresholds>,
+): GameHabits[] {
+  return window
+    .map(({ id }) => gameHabits(db, id, overrides))
+    .filter((game): game is GameHabits => game !== null);
+}
+
 function summarise(
   db: Database,
   window: readonly AnalysedGameRef[],
-  overrides: Partial<Thresholds>,
+  overrides?: Partial<Thresholds>,
 ): HabitSummary[] {
-  const games = window
-    .map(({ id }) => gameHabits(db, id, overrides))
-    .filter((game): game is GameHabits => game !== null);
+  const games = habitsOf(db, window, overrides);
   return HABITS.map((habit) => {
     const slipped = games.filter((game) => game.results[habit].slips.length > 0);
     return {
