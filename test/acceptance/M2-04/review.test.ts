@@ -1,6 +1,6 @@
 /**
- * M2-04 AC1 to AC3: the examples the owner judges, the pages that show them, and the answers to
- * the first set. `pnpm eval:habits` (AC4, AC5) comes after the answers to the second set.
+ * M2-04 AC1 and AC2: the examples the owner judges and the pages that show them. The answers and
+ * `pnpm eval:habits` (AC3 to AC5) are in `eval.test.ts`.
  *
  * The first set (E01 to E40) is kept as the owner saw it: the rules changed after the answers
  * (D26), so it can't be built again. The second set (N01 to N13) is built from the fixture games.
@@ -285,43 +285,4 @@ describe("M2-04 AC2: the second page's own rules", () => {
       expect(renderReviewPage(run) === page).toBe(true);
     }
   }, 60_000);
-});
-
-describe("M2-04 AC3: the answers to the first set", () => {
-  const text = read("evals/golden/habits.jsonl");
-  const answers = text
-    .trimEnd()
-    .split("\n")
-    .map((line) => JSON.parse(line));
-
-  it("has the owner's 27 answers: E01 to E27, 15 yes and 12 no", () => {
-    expect(answers.map((a) => a.id)).toEqual(first.slice(0, 27).map((e) => e.id));
-    const no = answers.filter((a) => a.answer === "no").map((a) => Number(a.id.slice(1)));
-    expect(no).toEqual([5, 7, 11, 12, 14, 15, 18, 20, 21, 24, 25, 26]);
-    expect(answers.filter((a) => a.answer === "yes")).toHaveLength(27 - no.length);
-  });
-
-  it("holds positions, moves and answers only, the same as on the page", () => {
-    answers.forEach((a, i) => {
-      const e = first[i] as OldExample;
-      const { answer, counts, ...rest } = a;
-      const { id, habit, kind, fenBefore: fen, uci: move, bestUci: best } = e;
-      expect(rest).toEqual({ id, habit, kind, fen, move, best });
-      expect([answer, counts]).toEqual([expect.stringMatching(/^(yes|no)$/), expect.any(Boolean)]);
-    });
-    expect(checkFile("evals/golden/habits.jsonl", text)).toEqual([]);
-  });
-
-  it("an answer counts only while its slip and what the coach says are unchanged", () => {
-    answers.forEach((a, i) => {
-      const e = first[i] as OldExample;
-      const habit = HABITS.find((h) => h === e.habit);
-      const slip = habit && fresh.slips[habit].find((s) => keyOf(s) === keyOf(e));
-      const same = habit && slip?.idea === null && e.coach === RULES[habit];
-      expect([a.id, a.counts]).toEqual([a.id, same === true && e.kind === "slip"]);
-    });
-    // By hand: three clocks, four replies and one early move whose better move has no idea.
-    const counted = answers.filter((a) => a.counts).map((a) => a.id);
-    expect(counted).toEqual(["E03", "E04", "E06", "E09", "E10", "E19", "E23", "E27"]);
-  });
 });

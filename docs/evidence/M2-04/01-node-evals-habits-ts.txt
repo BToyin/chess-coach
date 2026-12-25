@@ -1,0 +1,36 @@
+$ node evals/habits.ts
+# commit: 6b165bb69da71ba2fadcfe2d6ac9c7212239818b-dirty
+# exit code: 0
+
+Is the coach's advice fair? The owner's answers, checked against today's rules.
+
+keep_time: too few to judge
+  Slips in the fixture games: 5
+  Answers that count: 3
+  Called fair: 3 of 3 (100%)
+
+look_at_reply: target met
+  Slips in the fixture games: 13
+  Answers that count: 9 (3 on made-up positions)
+  Called fair: 9 of 9 (100%)
+
+careful_when_winning: target met
+  Slips in the fixture games: 2
+  Answers that count: 6 (4 on made-up positions)
+  Called fair: 6 of 6 (100%)
+
+develop_first: too few to judge
+  Slips in the fixture games: 6
+  Answers that count: 3
+  Called fair: 2 of 3 (66%)
+  Not called fair: N03
+
+Target: at least 80% fair, judged from 5 answers. "Not sure" counts as not fair.
+
+Answers that no longer count: 19 of 40
+  the coach now says something else: E01, E08, E13, E22, E26
+  no longer a slip: E02, E07, E12, E15, E20, E25
+  the habit was dropped: E05, E11, E18, E24
+  a look-alike, so the coach gives no advice: E14, E16, E17, E21
+
+Changed since the owner's answers: nothing

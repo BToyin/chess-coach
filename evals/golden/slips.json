@@ -1,0 +1,55 @@
+{
+  "keep_time": {
+    "rule": "Have 5 minutes left at move 20.",
+    "slips": {
+      "missed-rook-skewer move 35": null,
+      "rapid-07 move 50": null,
+      "rapid-08 move 28": null,
+      "rapid-09 move 27": null,
+      "rapid-10 move 47": null
+    }
+  },
+  "look_at_reply": {
+    "rule": "Before you move, look at every check and capture they would have, even from across the board.",
+    "slips": {
+      "missed-rook-skewer move 4": "At move 4 the better move attacked their knight.",
+      "missed-rook-skewer move 5": "At move 5 the better move attacked their knight.",
+      "missed-rook-skewer move 28": "At move 28 they had a dangerous check coming. The better move stopped it.",
+      "rapid-04 move 11": null,
+      "rapid-05 move 22": "At move 22 they were threatening checkmate. The better move stopped it.",
+      "rapid-06 move 9": "At move 9 the better move attacked their queen.",
+      "rapid-07 move 56": null,
+      "rapid-08 move 17": null,
+      "rapid-08 move 18": "At move 18 the better move attacked their bishop.",
+      "rapid-08 move 19": null,
+      "rapid-09 move 17": null,
+      "rapid-09 move 18": "At move 18 the better move brought out a knight.",
+      "rapid-09 move 19": null,
+      "made-up N04": "At move 6 your bishop was attacked. The better move took it out of danger.",
+      "made-up N10": "At move 5 your knight was attacked. The better move protected it.",
+      "made-up N12": "At move 4 you could win a knight."
+    }
+  },
+  "careful_when_winning": {
+    "rule": "When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade.",
+    "slips": {
+      "missed-rook-skewer move 28": "At move 28 they had a dangerous check coming. The better move stopped it.",
+      "rapid-08 move 18": "At move 18 the better move attacked their bishop.",
+      "made-up N02": "At move 22 your bishop was attacked. The better move protected it.",
+      "made-up N07": "At move 32 you were ahead. The better move was to trade pieces.",
+      "made-up N09": "At move 27 you could win a knight.",
+      "made-up N13": "At move 26 your knight was attacked. The better move took it out of danger."
+    }
+  },
+  "develop_first": {
+    "rule": "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
+    "slips": {
+      "missed-rook-skewer move 5": "At move 5 the better move attacked their knight.",
+      "rapid-01 move 8": "At move 8 the better move was to castle.",
+      "rapid-01 move 9": null,
+      "rapid-07 move 12": "At move 12 the better move brought out a knight.",
+      "rapid-07 move 13": "At move 13 the better move brought out a knight.",
+      "rapid-09 move 10": "At move 10 the better move attacked their bishop."
+    }
+  }
+}
