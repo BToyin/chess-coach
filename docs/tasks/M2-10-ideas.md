@@ -23,7 +23,7 @@ interface MissedIdea { idea: Idea; piece: PieceRole | null }  // piece: null for
 
 // src/patterns/index.ts
 missedIdea(fenBefore: Fen, played: Uci, best: Uci, reply?: Uci | null): MissedIdea | null;
-// reply: the opponent's best reply to the move played. Without it, `stop_check` is never said.
+// reply: the opponent's best reply to the move played. Without it, `stop_mate` and `stop_check` are never said.
 slipIdea(db, gameId, ply): MissedIdea | null;                 // from the stored move
 topIdea(db, habit, options?): { idea: Idea; count: number } | null;   // options as habitSummaries
 ```

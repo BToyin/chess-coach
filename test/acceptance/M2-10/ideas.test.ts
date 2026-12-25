@@ -397,6 +397,15 @@ const STOP_CHECK: Case[] = [
     want: ["stop_check", null],
   },
   {
+    // 1.d4 e6: ...Bb4+ was coming. 2.Nc3 blocks it, so ...Bb4 is no check any more.
+    name: "not when the move played stopped the check too: 2.Nc3 Bb4, better 2.c3",
+    at: "d2d4 e7e6",
+    played: "b1c3",
+    best: "c2c3",
+    reply: "f8b4",
+    want: null,
+  },
+  {
     name: "not when the check still works after the best move: a4 Bxa4+",
     at: BISHOP_CHECK,
     played: "h2h3",
