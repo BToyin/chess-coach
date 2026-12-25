@@ -145,11 +145,15 @@ function stopMate(choice: Choice): Finding {
   return isMate(played) && !isMate(best) ? null : undefined;
 }
 
-/** The same for a check that wasn't checkmate: that one is `stop_mate`'s. */
+/**
+ * The same for a check that wasn't checkmate before the owner's move: that one is `stop_mate`'s.
+ * After the move played it may be either: a check that became checkmate wasn't stopped.
+ */
 function stopCheck(choice: Choice): Finding {
-  const { best, reply } = choice;
+  const { best, played, reply } = choice;
   if (reply === null || threatBefore(choice) !== 1) return undefined;
-  return checkStrength(best.after, reply) === 0 ? null : undefined;
+  const isDangerous = ({ after }: Candidate) => checkStrength(after, reply) > 0;
+  return isDangerous(played) && !isDangerous(best) ? null : undefined;
 }
 
 /**

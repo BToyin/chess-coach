@@ -41,6 +41,12 @@ it("stop_mate isn't said when the move played stopped the checkmate too, but not
   expect(missedIdea(fen, "h2h3", "a5a1", "e8e1")).toBeNull();
 });
 
+it("stop_check is said when the move played turned the check into checkmate", () => {
+  // ...Re1+ could be answered by Kh2, until Bh2 fills that square. Ra1 guards e1.
+  const fen = "4r1k1/5ppp/3B4/R7/8/7P/5PP1/6K1 w - - 0 1";
+  expect(missedIdea(fen, "d6h2", "a5a1", "e8e1")).toEqual({ idea: "stop_check", piece: null });
+});
+
 it("throws for an unreadable position or an illegal move", () => {
   expect(() => missedIdea("not a position", "h2h3", "f2f3")).toThrow();
   expect(() => missedIdea(ROOK_HIT, "h2h5", "f2f3")).toThrow("Illegal move h2h5");
