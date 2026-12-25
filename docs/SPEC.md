@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.3.1, Milestone 1 done, Milestone 2 being built around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.3.2, Milestone 1 done, Milestone 2 being built around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -330,12 +330,12 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 | `keep_time` | The clock is known | The owner's clock reached `time_trouble` (6.4). At most one per game | At least `CLOCK_GOAL_SHARE` (50%) of the base time left after the owner's move `CLOCK_GOAL_MOVE` (20): 5 minutes in a 10-minute game. Not judged if the game ended sooner |
 | `look_at_reply` | Always | A blunder (6.2) whose best reply, the first move of the stored refutation, is a check or a capture | No slip |
 | `careful_when_winning` | The owner reached a win chance of at least `WINNING_MIN` (80) before one of their moves | A blunder played from a win chance of at least `WINNING_MIN` | No slip |
-| `develop_first` | Always | One of the owner's first `DEVELOP_MAX_MOVE` (15) moves that cost at least `HABIT_COST_MIN` (5) win-percentage points while a knight or bishop was still on its own starting square, and either (a) the engine's best move developed a piece and the move played didn't, or (b) it moved a queen, rook, bishop or knight that had already moved, without capturing. **Developing** means castling, or moving a knight or bishop off its own starting square | No slip |
+| `develop_first` | Always | One of the owner's first `DEVELOP_MAX_MOVE` (15) moves that cost at least `HABIT_COST_MIN` (5) win-percentage points while a knight or bishop was still on its own starting square, and either (a) the engine's best move developed a piece and the move played didn't, or (b) it moved a queen, rook, bishop or knight that had already moved, without capturing, and the engine's best move was with a different piece. **Developing** means castling, or moving a knight or bishop off its own starting square | No slip |
 | `slow_down` | Time spent is known on at least one move | A blunder on a fast move (6.4) outside `time_trouble` | No slip |
 
-- **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice is often right too, for example when it is attacked.
+- **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice is often right too, for example when it is attacked. So when the engine's best move uses the same piece, only the square was wrong, and it isn't a slip (M2-09).
 - One move can be a slip in more than one habit.
-- **`free_piece`:** a `look_at_reply` slip is marked `free_piece` when the reply captures a piece and wins at least `WINS_MATERIAL_SEE` by SEE (6.3 notes). The report then says "you left a knight that could be taken for free".
+- **`free_piece`:** a `look_at_reply` slip is marked `free_piece` when the reply captures a piece and wins at least `WINS_MATERIAL_SEE` by SEE (6.3 notes). If the reply takes back a piece that had just captured something, the value it captured is taken off first: a bishop that took a rook and is then taken wasn't free (M2-09). The report then says "you left a knight that could be taken for free".
 - Costs between 5 and 15 points come from pass 1, so they are less exact than a confirmed blunder.
 
 **The focus**
@@ -344,7 +344,7 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 - **The first focus is `keep_time`** (accepted by the owner on 2026-12-23, D23), once at least `MIN_ANALYSED_GAMES` (5) games are analysed and one has clock data. Reason: `first`. If none has clock data, the evidence rule picks.
 - **After that, by evidence,** over the last `WINDOW_GAMES` (20) analysed games. A habit is eligible with slips in at least `HABIT_MIN_SLIP_GAMES` (3) games. Habits are ranked by one count: **games with a slip that the owner didn't win** (a draw counts as not won). The highest count above 0 wins; ties go to the habit with more slip games, then to list order. The report shows both counts, so the owner can see why a habit was picked. The same habit can be picked again, and the report says so.
 - **Fewer than 5 analysed games:** the focus is `look_at_reply`, reason `too_few_games`. It ends as soon as 5 games are analysed, without waiting for 10, and the first-focus rule above then applies. With no analysed game at all, no focus is stored.
-- **5 games or more, but nothing eligible:** the focus is `look_at_reply`, reason `nothing_stands_out`. It lasts 10 games like any other focus.
+- **5 games or more, but no eligible habit with a count above 0** (also when slips came only in games the owner won): the focus is `look_at_reply`, reason `nothing_stands_out`. It lasts 10 games like any other focus.
 - The count only ranks habits. Slips and losses go together, but the numbers don't prove one caused the other, so the report never says a habit "cost" a number of games.
 
 **Words.** Fixed sentences per habit, no LLM:
@@ -357,7 +357,7 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 | `develop_first` | Bring your pieces out first. | Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. |
 | `slow_down` | Slow down on quick moves. | Count to three before every move. |
 
-**Why sentences.** For `first` and `evidence`, the two counts over the last `WINDOW_GAMES` analysed games: "Why: {what happened} in {slip games} of your last {n} games, and you didn't win {not won} of them." The part after the comma is left out when {not won} is 0.
+**Why sentences.** For `first` and `evidence`, the two counts over the last `WINDOW_GAMES` analysed games: "Why: {what happened} in {slip games} of your last {n} games, and you didn't win {not won} of them." The part after the comma is left out when {not won} is 0. When {slip games} is 0, which can only happen with `first`: "Why: you haven't run very low on time lately, but good moves at the end of a game need time."
 
 | Habit | What happened |
 |---|---|
@@ -784,6 +784,7 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 | M2-01 SEE | Implementer; **Tester: yes** | medium | All fixture SEE positions correct, including x-rays and pins |
 | M2-02 Habit checks | Implementer; **Tester: yes** | medium | The five habits of section 6.5 for one game: applies, slips, goal |
 | M2-03 Focus selection | Implementer; **Tester: yes** | medium | Section 6.5: first focus, 10 games, evidence rule, too little evidence; `coach analyze` picks and stores it |
+| M2-09 Fairer habit rules | Planner, Implementer; **Tester: yes** | high (spec) | Two rule fixes in section 6.5, before the example review |
 | M2-04 Example review + habit eval | Tester + owner | high | The owner judges whether each flagged example is fair advice; `pnpm eval:habits` (section 10.1) |
 | M2-05 `coach report` | Implementer | medium | The focus view, better or worse than before, and `--details` |
 | M2-06 `coach report --last` and `coach analyze` | Implementer | high (the owner reads the wording before approving) | Focus first, boards behind `--board`; one example of the focus with `coach report --board`; `coach analyze` ends with the focus |
@@ -1070,9 +1071,21 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - `coach report --last` stops opening the browser; `--last --board` does.
     - **Added by M2-00, not yet answered by the owner:** with no analysed game at all, no focus is stored. Shown in PR 39; built this way in M2-03 unless the owner says otherwise.
 
+30. **Choices made while building M2-01 to M2-03, and in M2-09.** Each was shown to the owner in its PR (40, 41, 42 and the M2-09 PR). Not yet answered; each stays as built unless the owner says otherwise:
+    - **Free pieces (M2-01):** a pawn that promotes without capturing and is then taken counts as one pawn lost. En passant against a pawn that moved two squares isn't counted. An illegal move stops the code with a programming error. The cheapest piece always captures first, so in rare positions a guarded piece can be called free.
+    - **Habit checks (M2-02):** estimated thinking time doesn't count as known. A knight or bishop that went back to its starting square counts as still at home. Castling counts as moving the rook. The time goal isn't judged when the clock at move 20 or the base time is missing. A blunder with no stored reply isn't a `look_at_reply` slip.
+    - **Focus (M2-03):** slips only in won games count as "nothing stands out". `keep_time` comes first as soon as any analysed game has clock times. `coach analyze` also picks a focus, if one is due, when there are no new games.
+    - **Fairer rules (M2-09):** moving the same piece again isn't a slip when the engine also wanted to move that piece. A piece that had just captured something is called free only if the reply still wins at least 2 pawns' worth overall. The "why" sentence for a first focus with no slips.
+
 ---
 
 ## 16. Changelog
+
+**v1.3.2** (M2-09)
+
+- **Two fairer habit rules** (section 6.5), found by the Tester and the Reviewer before the owner judges examples: `develop_first` (b) skips moves where the engine wanted the same piece, and `free_piece` takes off what the lost piece had just captured.
+- **Wording** (section 6.5): when nothing stands out, and the "why" sentence for a first focus with no slips.
+- **Open question 30** lists the choices made in M2-01 to M2-03 and M2-09.
 
 **v1.3.1** (M2-00)
 

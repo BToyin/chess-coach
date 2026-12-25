@@ -7,7 +7,7 @@
 | Lane | – (one lane) |
 | Tester | – (this is the Tester's own task) |
 | Proposed risk | **high**: `evals/golden/`, and it must wait for the owner's answers |
-| Depends on | M2-02 |
+| Depends on | M2-09 |
 | Owned paths | `evals/`, `package.json` (one script), `docs/evidence/M2-04/` |
 
 ## Goal

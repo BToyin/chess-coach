@@ -1,5 +1,5 @@
 /**
- * M2-02 AC1 to AC9 on constructed games (spec 6.5, 6.4). Every rule is tested with the owner as
+ * M2-02 AC1 to AC9 and M2-09 AC1 and AC2 on constructed games (spec 6.5, 6.4). Every rule is tested with the owner as
  * White and, in the mirrored game, as Black (AC7); see helpers.ts.
  */
 
@@ -194,6 +194,71 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
       expect(result).toEqual({ applies: true, slips: [slip(last, freePiece)], goalMet: false });
     });
 
+    // What the blunder itself captured is taken off, when the reply takes that same piece back.
+    it.each<{ name: string; moves: string; reply: string; freePiece: PieceRole | null }>([
+      // 1.Nf3 g6 2.Ne5 Bg7 3.Nxf7 h6 4.Nxh8 Bxh8: 3 - 5 = -2.
+      {
+        name: "a knight that took a rook",
+        moves: "g1f3 g7g6 f3e5 f8g7 e5f7 h7h6 f7h8",
+        reply: "g7h8 d2d4",
+        freePiece: null,
+      },
+      // 1.Nf3 Nc6 2.h3 e5 3.b3 Nd4 4.Nxd4 exd4, an even trade: 3 - 3 = 0.
+      {
+        name: "a knight that took a knight",
+        moves: "g1f3 b8c6 h2h3 e7e5 b2b3 c6d4 f3d4",
+        reply: "e5d4 c1b2",
+        freePiece: null,
+      },
+      // 1.e4 e6 2.Nc3 h6 3.Bc4 d5 4.Nxd5 exd5 5.exd5, and Bc4 keeps the queen from taking on d5.
+      // So 4...exd5 wins 3 - 1 = 2, and 2 - 1 = 1 is too little.
+      {
+        name: "a protected knight that took a pawn",
+        moves: "e2e4 e7e6 b1c3 h7h6 f1c4 d7d5 c3d5",
+        reply: "e6d5 e4d5",
+        freePiece: null,
+      },
+      // 1.Nf3 Nc6 2.h3 e5 3.Nxe5 Nxe5: 3 - 1 = 2, exactly WINS_MATERIAL_SEE.
+      {
+        name: "a knight that took a pawn (exactly 2 pawns)",
+        moves: "g1f3 b8c6 h2h3 e7e5 f3e5",
+        reply: "c6e5 d2d4",
+        freePiece: "knight",
+      },
+      // 1.e4 e5 2.Qh5 Nc6 3.Qxe5+ Nxe5: 9 - 1 = 8.
+      {
+        name: "a queen that took a pawn",
+        moves: "e2e4 e7e5 d1h5 b8c6 h5e5",
+        reply: "c6e5 d2d4",
+        freePiece: "queen",
+      },
+      // 1.h4 g5 2.hxg5 b6 3.g6 c6 4.gxh7 d6 5.hxg8=Q Rxg8: 9 - 3 = 6. Only the captured knight
+      // counts; taking off the promotion's 8 as well would leave nothing.
+      {
+        name: "a new queen that took a knight as she promoted",
+        moves: "h2h4 g7g5 h4g5 b7b6 g5g6 c7c6 g6h7 d7d6 h7g8q",
+        reply: "h8g8 d2d4",
+        freePiece: "queen",
+      },
+      // 1.e4 h6 2.e5 d5 3.exd6 e.p. cxd6: 1 - 1 = 0.
+      {
+        name: "a pawn that took en passant",
+        moves: "e2e4 h7h6 e4e5 d7d5 e5d6",
+        reply: "c7d6 d2d4",
+        freePiece: null,
+      },
+    ])("M2-09 AC2: a reply taking $name: free piece $freePiece", ({ moves, reply, freePiece }) => {
+      const { last, result } = blunderAnsweredBy(moves, reply);
+      expect(result).toEqual({ applies: true, slips: [slip(last, freePiece)], goalMet: false });
+    });
+
+    it("M2-09 AC2: nothing is taken off when the reply takes a different piece", () => {
+      // 1.e4 Nc6 2.Bb5 h6 3.Nf3 e6 4.Ng5 f6 5.Bxc6 hxg5: the knight on g5 was free (SEE 3).
+      const moves = "e2e4 b8c6 f1b5 h7h6 g1f3 e7e6 f3g5 f7f6 b5c6";
+      const { last, result } = blunderAnsweredBy(moves, "h6g5 c6a4");
+      expect(result.slips).toEqual([slip(last, "knight")]);
+    });
+
     it("a quiet reply isn't a slip, even when a capture or a check comes later in the line", () => {
       // 1.e4 e5 2.Nf3 Nc6 3.h3, then Nf6 4.Nc3 Nxe4: the capture is not the first move.
       const capture = blunderAnsweredBy("e2e4 e7e5 g1f3 b8c6 h2h3", "g8f6 b1c3 f6e4 c3e4");
@@ -306,6 +371,34 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
         expect(develop(moves, { [at]: { drop: 5, best: "d2d3" } })).toEqual(slipsAt(at));
       });
 
+      it.each([
+        // 1.e4 e5 2.Nf3 Nc6 3.Ng5; better was Nxe5 or Ng1
+        { piece: "knight", moves: "e2e4 e7e5 g1f3 b8c6 f3g5", best: ["f3e5", "f3g1"] },
+        // 1.e4 e5 2.Bc4 Nc6 3.Bb3; better was Bb5
+        { piece: "bishop", moves: "e2e4 e7e5 f1c4 b8c6 c4b3", best: ["c4b5"] },
+        // 1.e4 e5 2.Qh5 Nc6 3.Qf3; better was Qe2
+        { piece: "queen", moves: "e2e4 e7e5 d1h5 b8c6 h5f3", best: ["h5e2"] },
+        // 1.h4 e5 2.Rh3 Nc6 3.Rg3; better was Rf3
+        { piece: "rook", moves: "h2h4 e7e5 h1h3 b8c6 h3g3", best: ["h3f3"] },
+      ])("M2-09 AC1: no slip when the best move was with the same $piece", ({ moves, best }) => {
+        for (const uci of best) {
+          expect(develop(moves, { 3: { drop: 30, best: uci } })).toEqual(slipsAt());
+        }
+      });
+
+      it("M2-09 AC1: still a slip when the best move was with another piece of the same kind", () => {
+        // 1.Nf3 e5 2.Nc3 Nc6 3.Ng5; better was Nd5, with the other knight, also already out.
+        expect(develop("g1f3 e7e5 b1c3 b8c6 f3g5", { 3: { drop: 5, best: "c3d5" } })).toEqual(
+          slipsAt(3),
+        );
+      });
+
+      it("M2-09 AC1: (a) doesn't change: a king move instead of castling is still a slip", () => {
+        // 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.Ke2; both moves start from e1.
+        const moves = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1e2";
+        expect(develop(moves, { 4: { drop: 9, best: "e1g1" } })).toEqual(slipsAt(4));
+      });
+
       it("no slip when it captures", () => {
         const notes = { 3: { drop: 9, best: "d2d3" } };
         expect(develop("e2e4 e7e5 g1f3 b8c6 f3e5", notes)).toEqual(slipsAt());
@@ -359,7 +452,7 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
         notes: { 16: { drop: 9, best: "b1c3" } },
       };
       expect(habit("develop_first", pawn16)).toEqual(slipsAt());
-      const knight16 = { moves: shuffle(16), notes: { 16: { drop: 9, best: "f3e5" } } };
+      const knight16 = { moves: shuffle(16), notes: { 16: { drop: 9, best: "b1c3" } } };
       expect(habit("develop_first", knight16)).toEqual(slipsAt());
     });
   });
