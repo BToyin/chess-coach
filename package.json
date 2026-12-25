@@ -12,6 +12,7 @@
   "scripts": {
     "coach": "node src/cli/index.ts",
     "evidence": "node scripts/evidence.ts",
+    "eval:habits": "node evals/habits.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "test": "vitest run",
