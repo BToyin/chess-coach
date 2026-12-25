@@ -1,0 +1,57 @@
+$ coach report --help
+# commit: f4e3f59c480b7ddcd3cb9d94c9b7952de261375c-dirty
+# exit code: 0
+
+Usage: coach report [options]
+
+Show blunders and patterns
+
+Options:
+  --details   add every habit and how you use your clock
+  --last      show the worst blunders of your most recent game
+  --no-open   write the board page but don't open it in the browser
+  -h, --help  display help for command
+
+Without --last it shows your focus: the one habit to work on in your next 10 games. You see
+its rule, why it was picked, the idea behind the better move you miss most, and in how many
+of those games you kept to it. Once you have 40 analysed games, it also says whether it goes
+better or worse than in the 20 games before. Then one more habit to watch, and one that goes
+well. "coach analyze" picks the focus. If there is none yet, the report says what to run.
+
+--details adds, over your last 20 analysed games:
+  All your habits   the games each could be checked in, the games where it went wrong, and
+                    how many of those you didn't win
+  Your clock        how often you blunder with little time left and on fast moves, how often
+                    you ran very low on time, and the clock you usually have after move 15
+Low on time is under 33% of your starting time. Very low is under 10%, or under 30
+seconds. A fast move takes under 3 seconds.
+
+--last shows the 3 worst blunders of your most recent game, worst first: the
+ones where your winning chances dropped the most. The game is named by when it ended (in
+your computer's time zone), its time control, your colour and the result.
+
+For each blunder it shows the board before your move, from your side (White pieces are
+outlined, Black pieces filled), then:
+  You played   the move number and the move
+  Better was   the engine's best move in that position
+  Win chance   your winning chances before → after the move, in %
+  It allowed   how the opponent punishes it: the engine's line, its first 4 moves
+               (theirs and yours)
+  Your clock   your clock after the move and its time bucket (time trouble, low or
+               comfortable), or "clock unknown" when the game has no clock times
+
+With fewer blunders it shows those and says the rest of the game had none. With no games
+yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach analyze".
+
+It also writes the same blunders on a board to one page,
+~/.chess-coach/reports/last-game.html, prints its path and opens it in your browser
+(--no-open writes it without opening it). For each blunder the page has two views:
+  What your move allowed   your move as a red arrow, then the opponent's punishing line
+                           (orange arrows; your best answers in blue)
+  The better move          the engine's best move as a green arrow, then its line
+Step through a line with the Previous and Next buttons, the left and right arrow keys, or
+by clicking a move. Beside the board: the move, the better move, your winning chances
+before and after (also as bars) and your clock. If the browser can't be opened, open the
+printed path yourself. The page works offline and holds no names, ratings or links.
+
+The report only reads your database: it never runs the engine or goes online.

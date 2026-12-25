@@ -1,0 +1,5 @@
+$ coach report
+# commit: f4e3f59c480b7ddcd3cb9d94c9b7952de261375c-dirty
+# exit code: 0
+
+Your games are not analysed yet. Run "coach analyze", then this report again.
