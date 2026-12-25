@@ -91,7 +91,7 @@ The commands that work so far, in the order you run them:
 | `coach init` | Asks for your chess.com username and sets up `~/.chess-coach/` |
 | `coach sync` | Downloads your new finished games from chess.com, without analysing them |
 | `coach analyze` | Downloads your new games first, as `coach sync` does, then checks your 20 most recent games with Stockfish and ends with your focus and its rule (`--recent <n>` or `--all` for more games, `--verbose` to list the blunders in each game instead, with the game's date and time) |
-| `coach report` | Shows your focus: the one habit to work on in your next 10 games, its rule and why (`--details` adds every habit and how you use your clock) |
+| `coach report` | Shows your focus: the one habit to work on in your next 10 games, its rule and why (`--details` adds every habit, how you use your clock, and how your Italian and Pirc games went) |
 | `coach report --board` | Shows one example of your focus on a board in your browser: the move that cost you most (`--no-open` to only write the page) |
 | `coach report --last` | Says if your most recent game kept to your focus, and gives one rule for the next game |
 | `coach report --last --board` | Shows the 3 worst blunders of that game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
@@ -117,7 +117,7 @@ even from across the board.
 Going well: you bring your pieces out early.
 ```
 
-The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15.
+The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15. It also shows your results in the two openings the coach knows, the Italian as White and the Pirc as Black, with one tip for each once the same early mistake has cost you in at least 2 of those games. The Italian is 1.e4 e5 with Nf3 and Bc4 in your first 5 moves; the Pirc is 1.e4 d6.
 
 `coach report --last` answers "did I keep to my focus?":
 

@@ -34,4 +34,5 @@ export {
   lastFocusReport,
   type Takeaway,
 } from "./last-focus.ts";
+export { type OpeningNote, openingNotes } from "./openings.ts";
 export { clockText, clockWords, moveLabel, percent } from "./words.ts";

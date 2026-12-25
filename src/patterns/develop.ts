@@ -38,7 +38,7 @@ export function developSlips(moves: readonly OwnerMove[]): OwnerMove[] {
   });
 }
 
-const isCastling = (san: San) => san.startsWith("O-O");
+export const isCastling = (san: San) => san.startsWith("O-O");
 
 /** The square a move ends on; for castling, the rook's square as well. */
 function destinations(uci: Uci, san: San): Square[] {

@@ -1,6 +1,6 @@
 /**
  * `coach report` (spec S7, 6.5, M2-05): the one habit to work on, in a few plain lines, with every
- * habit and the clock measures under `--details`. `--last` (M2-06): whether the last game kept to
+ * habit, the clock measures and the opening notes (M2-07) under `--details`. `--last` (M2-06): whether the last game kept to
  * it, and one thing to take into the next game. `--board` (M2-06): one example of the focus on the
  * board page. `--last --board` (M1-07, M1-13): the worst blunders of the last game, as text and on
  * the board page. The data comes from `src/report/`, and so do the sentences about habits; this
@@ -21,6 +21,7 @@ import {
   FAST_MOVE_MS,
   FOCUS_GAMES,
   LOW_TIME_BASE_SHARE,
+  OPENING_TIP_MIN_GAMES,
   REFUTATION_MAX_PLIES,
   type Thresholds,
   TIME_TROUBLE_BASE_SHARE,
@@ -47,6 +48,8 @@ import {
   lastFocusReport,
   lastGameReport,
   moveLabel,
+  type OpeningNote,
+  openingNotes,
   type ReportBlunder,
   type ReportGame,
   WORST_BLUNDERS,
@@ -209,7 +212,11 @@ export function focusRuleLines(report: FocusReport): string[] {
 }
 
 /** What `coach report` prints (M2-05 AC1 to AC4, AC6, AC8). With `clock`, `--details` too (AC5). */
-export function focusLines(report: FocusReport, clock: ClockMeasures | null = null): string[] {
+export function focusLines(
+  report: FocusReport,
+  clock: ClockMeasures | null = null,
+  openings: readonly OpeningNote[] = [],
+): string[] {
   if (report.kind !== "focus") return focusRuleLines(report);
   const extra = paragraph(words.alsoWatchLine(report), words.goingWellLine(report));
   return [
@@ -221,12 +228,16 @@ export function focusLines(report: FocusReport, clock: ClockMeasures | null = nu
       words.progressLine(report),
     ),
     ...(extra.length > 0 ? ["", ...extra] : []),
-    ...(clock ? ["", ...detailLines(report, clock)] : []),
+    ...(clock ? ["", ...detailLines(report, clock, openings)] : []),
   ];
 }
 
-/** What `--details` adds. */
-function detailLines(view: FocusView, clock: ClockMeasures): string[] {
+/** What `--details` adds. Without a known opening there is no part about openings. */
+function detailLines(
+  view: FocusView,
+  clock: ClockMeasures,
+  openings: readonly OpeningNote[],
+): string[] {
   const noTrend = words.noTrendLine(view);
   const hasClocks = Object.values(clock.buckets).some((rate) => rate.moves > 0);
   return [
@@ -242,6 +253,14 @@ function detailLines(view: FocusView, clock: ClockMeasures): string[] {
           ...words.clockLines(view, clock),
         ]
       : [words.NO_CLOCKS]),
+    ...(openings.length > 0
+      ? [
+          "",
+          words.openingsHeading(view),
+          ...table([words.OPENING_COLUMNS, ...openings.map(words.openingRow)]),
+          ...paragraph(...openings.map(words.openingTip)),
+        ]
+      : []),
   ];
 }
 
@@ -310,7 +329,8 @@ function bucketsOf(thresholds: Partial<Thresholds>): BucketOf {
 function runFocusReport(deps: ReportDeps, details: boolean): null {
   return withDatabase(deps, (db, thresholds) => {
     const clock = details ? clockMeasures(db, bucketsOf(thresholds), thresholds) : null;
-    for (const line of focusLines(focusReport(db, thresholds), clock)) deps.out(line);
+    const openings = details ? openingNotes(db, thresholds) : [];
+    for (const line of focusLines(focusReport(db, thresholds), clock, openings)) deps.out(line);
     return null;
   });
 }
@@ -444,6 +464,8 @@ well. "coach analyze" picks the focus. If there is none yet, the report says wha
                     how many of those you didn't win
   Your clock        how often you blunder with little time left and on fast moves, how often
                     you ran very low on time, and the clock you usually have after move ${CLOCK_MEASURE_MOVE}
+  Your openings     your results in the Italian as White and the Pirc as Black, if you played
+                    them, and a tip once the same early mistake cost you in ${OPENING_TIP_MIN_GAMES} games
 Low on time is under ${LOW_TIME_BASE_SHARE * 100}% of your starting time. Very low is under ${TIME_TROUBLE_BASE_SHARE * 100}%, or under ${TIME_TROUBLE_MS / 1000}
 seconds. A fast move takes under ${FAST_MOVE_MS / 1000} seconds.
 

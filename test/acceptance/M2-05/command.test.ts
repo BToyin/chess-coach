@@ -97,6 +97,14 @@ describe("the 12 fixture games", () => {
       "You ran very low on time in 5 of the 11 games with clock times.",
       "Blunders made when very low on time: 2 of 26.",
       "After move 15 you usually have 6:50 left of 10:00.",
+      // Added by M2-07: the opening notes come last.
+      "",
+      "YOUR OPENINGS, LAST 12 GAMES",
+      "                   games  won  drawn  lost",
+      "Italian, as White      4    3      0     1",
+      "Pirc, as Black         3    1      0     2",
+      "Tip for the Italian: your bishop is already well placed on c4. Leave it there",
+      "and castle.",
     ]);
   });
 
