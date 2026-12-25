@@ -412,8 +412,8 @@ The other two reasons have fixed sentences:
 
 | Opening | Recognised when | Mistake counted (first 15 moves, cost at least `HABIT_COST_MIN`) | Tip |
 |---|---|---|---|
-| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing | "Your bishop is already well placed on c4. Leave it there and castle." |
-| Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before both ...Bg7 and castling | "Put your bishop on g7 and castle before you play Bg4." |
+| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing, and the engine's best move wasn't with that bishop | "Your bishop is already well placed on c4. Leave it there and castle." |
+| Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before ...Bg7 and castling are both done | "Put your bishop on g7 and castle before you play Bg4." |
 
 Opening notes are never the focus: they are details of `develop_first`. They hold no opening theory (named lines or move orders to memorise).
 
