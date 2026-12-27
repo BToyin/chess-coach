@@ -1,5 +1,5 @@
 $ coach report --help
-# commit: f4e3f59c480b7ddcd3cb9d94c9b7952de261375c-dirty
+# commit: 2aa11fbc234487293a4fa37f4dbf5219590944f0-dirty
 # exit code: 0
 
 Usage: coach report [options]
@@ -8,7 +8,8 @@ Show blunders and patterns
 
 Options:
   --details   add every habit and how you use your clock
-  --last      show the worst blunders of your most recent game
+  --last      say if your most recent game kept to your focus
+  --board     show an example of your focus, or with --last your worst blunders
   --no-open   write the board page but don't open it in the browser
   -h, --help  display help for command
 
@@ -26,12 +27,22 @@ well. "coach analyze" picks the focus. If there is none yet, the report says wha
 Low on time is under 33% of your starting time. Very low is under 10%, or under 30
 seconds. A fast move takes under 3 seconds.
 
---last shows the 3 worst blunders of your most recent game, worst first: the
-ones where your winning chances dropped the most. The game is named by when it ended (in
-your computer's time zone), its time control, your colour and the result.
+--last says if your most recent game kept to your focus. Then it gives one rule for your next
+game, the moves where it went wrong, and the idea behind the better move at one of them. The
+rule is the one of your focus if you didn't keep to it, else that of another habit that went
+wrong. If you met the goal for your clock but ran very low on time later, the rule is to
+keep some time after move 20 too. The game is named by when it ended (in your computer's time
+zone), its time control, your colour and the result. With no games yet it tells you to run
+"coach sync"; if your last game is not analysed yet, "coach analyze".
 
-For each blunder it shows the board before your move, from your side (White pieces are
-outlined, Black pieces filled), then:
+--board shows one example of your focus on a board: of your last 20 analysed games, the move
+that cost you most. It writes one page, ~/.chess-coach/reports/focus-example.html, prints its
+path and opens it in your browser (--no-open writes it without opening it). A focus on your
+clock has no example.
+
+--last --board shows the 3 worst blunders of your most recent game, worst first: the
+ones where your winning chances dropped the most. For each blunder it shows the board before
+your move, from your side (White pieces are outlined, Black pieces filled), then:
   You played   the move number and the move
   Better was   the engine's best move in that position
   Win chance   your winning chances before → after the move, in %
@@ -39,13 +50,10 @@ outlined, Black pieces filled), then:
                (theirs and yours)
   Your clock   your clock after the move and its time bucket (time trouble, low or
                comfortable), or "clock unknown" when the game has no clock times
+With fewer blunders it shows those and says the rest of the game had none. It writes the same
+blunders to ~/.chess-coach/reports/last-game.html and opens that page too.
 
-With fewer blunders it shows those and says the rest of the game had none. With no games
-yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach analyze".
-
-It also writes the same blunders on a board to one page,
-~/.chess-coach/reports/last-game.html, prints its path and opens it in your browser
-(--no-open writes it without opening it). For each blunder the page has two views:
+On either page, each move has two views:
   What your move allowed   your move as a red arrow, then the opponent's punishing line
                            (orange arrows; your best answers in blue)
   The better move          the engine's best move as a green arrow, then its line

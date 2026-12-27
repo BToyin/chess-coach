@@ -6,7 +6,8 @@ coach report --help
 # Before analysis it says what to run next (AC6).
 coach report
 # --no-sync keeps this offline. This picks the first focus.
-TZ=UTC coach analyze --no-sync
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --verbose
 # The focus (AC1 to AC4).
 coach report
 # Every habit and the clock measures (AC5), and why there is no better-or-worse line (AC8).

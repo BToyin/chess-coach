@@ -29,7 +29,7 @@ import { storedFocuses, summaries } from "./helpers.ts";
 const NEWEST = { afterGameId: gameId("missed-rook-skewer"), afterEndTime: 1_769_860_800_000 };
 const OLDEST = { afterGameId: gameId("rapid-01"), afterEndTime: 1_767_355_200_000 };
 
-/** What `coach analyze --recent 5` printed before this task. */
+/** What `coach analyze --recent 5` printed before this task, and `--verbose` since M2-06. */
 const RECENT_5_OUTPUT = [
   "Analysed 5 games.",
   "Positions: 554 (22 from the cache, 532 engine calls)",
@@ -87,7 +87,10 @@ function offline(home: string, failAfter = Number.POSITIVE_INFINITY) {
   return { deps, out, err };
 }
 
-async function analyze(home: string, options: { recent?: number; all?: boolean } = {}) {
+async function analyze(
+  home: string,
+  options: { recent?: number; all?: boolean; verbose?: boolean } = {},
+) {
   const run = offline(home);
   await runAnalyze(run.deps, options);
   expect(run.err).toEqual([]);
@@ -218,9 +221,9 @@ describe("M2-03 through coach analyze", () => {
     expect(focusesOf(home)).toEqual(focuses);
   });
 
-  it("the output is the same as before this task", async () => {
+  it("with --verbose the output is the same as before this task", async () => {
     const home = newHome();
-    expect(await analyze(home, { recent: 5 })).toEqual(RECENT_5_OUTPUT);
+    expect(await analyze(home, { recent: 5, verbose: true })).toEqual(RECENT_5_OUTPUT);
     expect(focusesOf(home)).toHaveLength(1);
   });
 
@@ -233,7 +236,9 @@ describe("M2-03 through coach analyze", () => {
                BEGIN SELECT RAISE(ABORT, 'focuses is broken'); END`),
     );
     const run = offline(home);
-    await expect(runAnalyze(run.deps, { recent: 5 })).rejects.toThrow("focuses is broken");
+    await expect(runAnalyze(run.deps, { recent: 5, verbose: true })).rejects.toThrow(
+      "focuses is broken",
+    );
     expect(focusesOf(home)).toEqual([]);
     expect(run.out).toEqual(RECENT_5_OUTPUT);
     const kept = stored(home);

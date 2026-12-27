@@ -1,0 +1,13 @@
+$ TZ=UTC coach report --last
+# commit: 6f6b21f44e753bd267a8e10b4ee1e9a7e926f433-dirty
+# exit code: 0
+
+Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
+You kept to your focus: 5:02 left at move 20. The goal is 5:00.
+You played this game before you got this focus.
+
+In your next game: after move 20, keep some time too. You were down to 0:01 in
+this game.
+At move 35 you ran very low on time.
+
+To see your worst moves on a board, run "coach report --last --board".

@@ -1,0 +1,14 @@
+$ TZ=UTC coach report --board --no-open
+# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
+# exit code: 0
+
+Look at their checks and captures.
+
+In your next game: before you move, look at every check and capture they would
+have, even from across the board.
+
+One example from your last 3 games, the one that cost you most: move 28.
+At move 28 they had a dangerous check coming. The better move stopped it.
+The game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
+
+Board page: ~/.chess-coach/reports/focus-example.html

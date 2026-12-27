@@ -1,0 +1,161 @@
+/**
+ * The data behind `coach report --last` (spec 6.5, M2-06): whether the owner's last game kept to
+ * the focus, and the one thing to take into the next game. Reads stored rows only.
+ */
+
+import type { Database } from "better-sqlite3";
+import {
+  CLOCK_GOAL_MOVE,
+  CLOCK_GOAL_SHARE,
+  type Focus,
+  HABITS,
+  type Habit,
+  type HabitResult,
+  type MissedIdea,
+  type PieceRole,
+  type Thresholds,
+} from "../core/index.ts";
+import { storedFocus } from "../patterns/focus.ts";
+import { ideaBehind } from "../patterns/ideas.ts";
+import { gameHabits } from "../patterns/index.ts";
+import { type AnalysedGame, loadAnalysedGame, type OwnerMove } from "../patterns/load.ts";
+import { ruleGoalMs } from "./focus.ts";
+import { type LastGameReport, lastGameReport, type ReportGame } from "./last.ts";
+
+/** Whether the game met the focus's goal, with the one number behind it. */
+export type Goal =
+  | { kind: "clock"; met: boolean; clockMs: number; goalMs: number }
+  /** How often the habit slipped; 0 means the goal was met. */
+  | { kind: "slips"; slips: number }
+  /** It ended before the owner's move `CLOCK_GOAL_MOVE`. */
+  | { kind: "too_short" }
+  /** The game has no clock times at all. */
+  | { kind: "no_clock" }
+  /** Only the clock at the owner's move `CLOCK_GOAL_MOVE` is missing. */
+  | { kind: "no_goal_clock" }
+  /** The clock is known, but not the time the game started with. */
+  | { kind: "no_base" }
+  /** `careful_when_winning` only: the owner was never ahead. */
+  | { kind: "never_ahead" };
+
+/** Something that went wrong at one of the owner's moves. */
+export interface AtMove<T> {
+  move: number;
+  what: T;
+}
+
+/** The one rule to take into the next game. */
+export interface Takeaway {
+  habit: Habit;
+  /** The owner's moves where that habit slipped; empty when there is nothing to change. */
+  moves: number[];
+  freePieces: AtMove<PieceRole>[];
+  /** The idea behind the better move, at the costliest of these slips that has one. */
+  idea: AtMove<MissedIdea> | null;
+  /**
+   * The lowest clock of the game, when the goal of `keep_time` was met and the clock first ran very
+   * low after move `CLOCK_GOAL_MOVE`. The rule is then to keep time after that move too. Else null.
+   */
+  lowestClockMs: number | null;
+}
+
+export interface LastFocusView {
+  kind: "focus";
+  game: ReportGame;
+  focus: Focus;
+  goal: Goal;
+  /** The game was over before this focus was picked. */
+  beforeFocus: boolean;
+  /** The goal was met and no habit slipped: the focus's rule is said as "keep doing this". */
+  keepGoing: boolean;
+  takeaway: Takeaway;
+  /** The clock that the rule of `keep_time` asks for, as in `coach report`. */
+  goalMs: number | null;
+}
+
+export type LastFocusReport =
+  | Exclude<LastGameReport, { kind: "analysed" }>
+  /** Run `coach analyze`. */
+  | { kind: "no_focus"; game: ReportGame }
+  | LastFocusView;
+
+/** The report on the owner's most recent game. `overrides` are the config's thresholds. */
+export function lastFocusReport(
+  db: Database,
+  overrides: Partial<Thresholds> = {},
+): LastFocusReport {
+  const last = lastGameReport(db);
+  if (last.kind !== "analysed") return last;
+  const { game } = last;
+  const focus = storedFocus(db);
+  if (!focus) return { kind: "no_focus", game };
+  const played = loadAnalysedGame(db, game.id);
+  const habits = gameHabits(db, game.id, overrides);
+  if (!played || !habits) throw new Error("The last game is analysed but can't be loaded");
+
+  const { results } = habits;
+  const slipped = (h: Habit) => results[h].slips.length > 0;
+  const { goalMet } = results[focus.habit];
+  // The clock can run low in a game that met its goal, or ended too soon to judge it.
+  const other = goalMet === false || slipped(focus.habit) ? undefined : HABITS.find(slipped);
+  const habit = other ?? focus.habit;
+  return {
+    kind: "focus",
+    game,
+    focus,
+    goal: goalOf(results[focus.habit], played, habits.goalClockMs),
+    beforeFocus: game.endTime <= focus.afterEndTime,
+    keepGoing: goalMet === true && !slipped(habit),
+    takeaway: takeawayOf(results[habit], played, habits.lowestClockMs),
+    goalMs: ruleGoalMs(db),
+  };
+}
+
+function goalOf(
+  { habit, applies, slips, goalMet }: HabitResult,
+  { moves, baseMs }: AnalysedGame,
+  clockMs: number | null,
+): Goal {
+  if (habit !== "keep_time")
+    return applies ? { kind: "slips", slips: slips.length } : { kind: "never_ahead" };
+  if (goalMet !== null && clockMs !== null && baseMs !== null)
+    return { kind: "clock", met: goalMet, clockMs, goalMs: baseMs * CLOCK_GOAL_SHARE };
+  if (applies && moves.length < CLOCK_GOAL_MOVE) return { kind: "too_short" };
+  if (!applies) return { kind: "no_clock" };
+  return { kind: clockMs === null ? "no_goal_clock" : "no_base" };
+}
+
+function takeawayOf(
+  { habit, slips, goalMet }: HabitResult,
+  game: AnalysedGame,
+  lowestClockMs: number | null,
+): Takeaway {
+  const slipped = game.moves.filter((m) => slips.some((slip) => slip.ply === m.ply.ply));
+  // The slips of keep_time are about the clock, so they have no better move.
+  const ideas = habit === "keep_time" ? [] : slipped.sort(costliestFirst).flatMap(ideaAt);
+  const moves = slips.map(({ ply }) => moveNumber(ply));
+  const lowLater =
+    habit === "keep_time" && goalMet === true && moves.some((move) => move > CLOCK_GOAL_MOVE);
+  return {
+    habit,
+    moves,
+    freePieces: slips.flatMap(({ ply, freePiece }) =>
+      freePiece ? [{ move: moveNumber(ply), what: freePiece }] : [],
+    ),
+    idea: ideas[0] ?? null,
+    lowestClockMs: lowLater ? lowestClockMs : null,
+  };
+}
+
+/** Of two moves of one game, the one that cost more first; ties: the later one. */
+export const costliestFirst = (a: OwnerMove, b: OwnerMove): number =>
+  b.numbers.drop - a.numbers.drop || b.ply.ply - a.ply.ply;
+
+/** The idea behind the better move at a move, with its number; empty if there is none. */
+export function ideaAt(move: OwnerMove): AtMove<MissedIdea>[] {
+  const idea = ideaBehind(move);
+  return idea ? [{ move: moveNumber(move.ply.ply), what: idea }] : [];
+}
+
+/** The move number in the game score: plies 55 and 56 are move 28. */
+export const moveNumber = (ply: number): number => Math.ceil(ply / 2);

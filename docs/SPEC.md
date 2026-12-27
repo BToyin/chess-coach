@@ -402,8 +402,8 @@ The other two reasons have fixed sentences:
 
 **What each report shows**
 
-- **`coach report`:** the focus, its rule, why, the idea missed most ("What you miss most: move an attacked piece out of danger (4 times)."), better or worse than before, how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; left out if none).
-- **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed, else the rule of the first other habit in list order with a slip, else "keep doing this". With a rule comes the idea behind the better move at the costliest of that habit's slips in the game that has one ("At move 12 your bishop was attacked. The better move took it out of danger."). Slips are placed by move number ("at moves 8 and 10"), never by move codes.
+- **`coach report`:** the focus, its rule, why, the idea missed most ("What you miss most: move an attacked piece out of danger (4 times)."), better or worse than before, how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; never the focus; left out if none).
+- **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed or the game has a slip of the focus, else the rule of the first other habit in list order with a slip, else "keep doing this" with the focus's rule if the goal was met, or that rule alone if the goal couldn't be judged. With a rule comes the idea behind the better move at the costliest of that habit's slips in the game that has one ("At move 12 your bishop was attacked. The better move took it out of danger."). When `keep_time` is that rule but its goal was met and the owner first ran very low after move 20, the rule is instead: "After move 20, keep some time too. You were down to {lowest clock} in this game." Slips are placed by move number ("at moves 8 and 10"), never by move codes.
 - **`coach report --board`:** one example of the focus, as above, with the idea behind the better move.
 - **`coach report --last --board`:** the M1 report and board page.
 - **`coach report --details`:** games with a slip, how many of those weren't won, and games that apply, per habit; the clock measures of section 6.4; and the opening notes below.
@@ -1109,6 +1109,16 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - A mistake while ahead counts for `careful_when_winning` only when the coach can name the idea behind the better move.
     - The report names an idea as "what you miss most" only if it was missed at least twice.
 
+32. **The habits reports (M2-05, M2-06).** Not yet answered; each was shown in its PR and stays as built unless the owner says otherwise:
+    - **Sentences the spec didn't have:** the "going well" lines of three habits, "(The same as last time.)", "YOUR FOCUS FOR NOW" with fewer than 5 analysed games, games that couldn't be checked, no focus yet, and a "why" about the day of the pick once games have followed it.
+    - **"Going well" never names the focus.**
+    - **`coach report --last`** also judges a game played before the focus was picked, and says so. After a clock goal that was met, it warns when the clock ran very low later.
+    - **When a game can't be judged** (too short, clock times or starting time missing, never ahead), `--last` says which, and gives the focus's rule without "keep doing this".
+    - **Several free pieces** are all named. Between two slips that cost the same, the newest is used. A slip too small to be a blunder is shown with the engine's quick look.
+    - **`--details` and `--board`** can't be used together.
+    - **`coach report --board`** writes its own page, so it doesn't replace the page of the last game.
+    - **Open:** "better or worse" is said even when only a few of the 20 games had clock times. Should it need a minimum?
+
 ---
 
 ## 16. Changelog
@@ -1118,6 +1128,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
 - **The idea behind the better move** (section 6.5, D26): the owner's request after judging 27 examples. New constants `AHEAD_MIN` and `IDEA_MIN_COUNT`.
 - **`slow_down` dropped, `careful_when_winning` narrowed** (section 6.5, D26): the owner found their advice unfair.
 - **Wording** (section 6.5): the "why" sentence when no recent game has clock times.
+- **Reports** (section 6.5, question 32, M2-06): "going well" is never the focus, and running very low after move 20 gets its own sentence.
 - **Open question 31** lists the new defaults.
 
 **v1.3.2** (M2-09)

@@ -1,5 +1,5 @@
 /**
- * The board page of `coach report --last` (spec S15, D21, M1-13) as one self-contained HTML
+ * The board page of `coach report --last --board` (spec S15, D21, M1-13) as one self-contained HTML
  * string: inline CSS, the cburnett pieces as inline SVG, the board data as JSON and a small
  * script that only draws the data and steps through it with `step` (AC7). No URL, file or
  * clock goes in, so the same data always gives the same bytes (AC8). Only `src/cli/` writes
@@ -20,6 +20,17 @@ export interface BoardPageInput {
    * same database (in the same time zone) always gives the same page (M1-13 AC8).
    */
   game: string;
+  /**
+   * `coach report --board` (M2-06): the page shows one example, under these words. Left out, it
+   * shows the blunders of the last game.
+   */
+  example?: {
+    /** The habit's name, as the page's heading. */
+    title: string;
+    rule: string;
+    /** What the example shows, one sentence or two each. */
+    notes: string[];
+  };
   /** With no blunders the page says so and draws no board (AC6). */
   data: BoardPageData;
 }
@@ -169,9 +180,9 @@ function bar(label: string, win: number, kind: "before" | "after"): string {
   return `<div class="bar"><span>${label}</span><div class="track" aria-hidden="true"><div class="fill fill-${kind}" style="width:${width}%"></div></div><span class="bar-value">${percent(win)}</span></div>`;
 }
 
-function facts(b: BoardBlunder, i: number, shown: number): string {
+function facts(b: BoardBlunder, i: number, heading: string): string {
   return `<div class="facts" data-blunder="${i}"${i === 0 ? "" : " hidden"}>
-<h2>Blunder ${i + 1} of ${shown}: ${escapeHtml(b.played)}</h2>
+<h2>${heading}: ${escapeHtml(b.played)}</h2>
 <dl class="numbers">
 <dt>You played</dt><dd class="played">${escapeHtml(b.played)}</dd>
 <dt>Better was</dt><dd class="better-move">${escapeHtml(b.better)}</dd>
@@ -192,8 +203,9 @@ const LEGEND = `<ul class="legend">
 </ul>
 <p class="keys muted">Step with Previous and Next, the left and right arrow keys, or by clicking a move.</p>`;
 
-function boardSection(data: BoardPageData): string {
+function boardSection({ data, example }: BoardPageInput): string {
   const shown = data.blunders.length;
+  const heading = (i: number) => (example ? "Your move" : `Blunder ${i + 1} of ${shown}`);
   return `<section class="card" data-view="allowed">
 <div class="board-side">
 <div class="tabs" role="group" aria-label="What to show">
@@ -210,23 +222,45 @@ function boardSection(data: BoardPageData): string {
 <ol class="moves" id="moves" aria-label="Moves of this line"></ol>
 </div>
 <div class="facts-side">
-${data.blunders.map((b, i) => facts(b, i, shown)).join("\n")}
+${data.blunders.map((b, i) => facts(b, i, heading(i))).join("\n")}
 ${LEGEND}
 </div>
 </section>`;
 }
 
+/** The page's title, heading and words above and below the board. */
+function pageWords({ data, example }: BoardPageInput) {
+  if (example) {
+    return {
+      title: "Your focus: one example on a board",
+      eyebrow: "your focus",
+      heading: example.title,
+      rule: `<p>${escapeHtml(example.rule)}</p>\n`,
+      above: example.notes.map(escapeHtml).join("</p>\n<p>"),
+      below: "",
+    };
+  }
+  return {
+    title: "Your last game: blunders on a board",
+    eyebrow: "your last game",
+    heading: "Your blunders, on the board",
+    rule: "",
+    above: escapeHtml(intro(data)),
+    below: `\n<p class="rest muted">${escapeHtml(outro(data))}</p>`,
+  };
+}
+
 /** The whole page. */
 export function renderBoardPage(input: BoardPageInput): string {
   const { data } = input;
+  const words = pageWords(input);
   const game = input.game.charAt(0).toUpperCase() + input.game.slice(1);
   const any = data.blunders.length > 0;
   const body = any
-    ? `<p>${escapeHtml(intro(data))}</p>
+    ? `<p>${words.above}</p>
 </header>
 ${picker(data.blunders)}
-${boardSection(data)}
-<p class="rest muted">${escapeHtml(outro(data))}</p>`
+${boardSection(input)}${words.below}`
     : `<p>The game had no blunders.</p>
 </header>`;
   const script = any
@@ -242,7 +276,7 @@ ${CLIENT}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your last game: blunders on a board</title>
+<title>${words.title}</title>
 <style>
 ${css()}
 </style>
@@ -250,9 +284,9 @@ ${css()}
 <body>
 <main>
 <header>
-<p class="eyebrow">Chess Coach · your last game</p>
-<h1>Your blunders, on the board</h1>
-<p class="game">${escapeHtml(game)}.</p>
+<p class="eyebrow">Chess Coach · ${words.eyebrow}</p>
+<h1>${escapeHtml(words.heading)}</h1>
+${words.rule}<p class="game">${escapeHtml(game)}.</p>
 ${body}
 <footer>${escapeHtml(PIECES_CREDIT)}</footer>
 </main>

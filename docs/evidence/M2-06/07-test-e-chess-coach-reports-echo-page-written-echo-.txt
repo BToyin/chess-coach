@@ -1,0 +1,5 @@
+$ test -e ~/.chess-coach/reports && echo "page written" || echo "no page"
+# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
+# exit code: 0
+
+no page

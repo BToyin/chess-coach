@@ -25,8 +25,8 @@
       "rapid-09 move 17": null,
       "rapid-09 move 18": "At move 18 the better move brought out a knight.",
       "rapid-09 move 19": null,
-      "made-up N04": "At move 6 your bishop was attacked. The better move took it out of danger.",
-      "made-up N10": "At move 5 your knight was attacked. The better move protected it.",
+      "made-up N04": "At move 6 you left a bishop that could be taken for free. At move 6 your bishop was attacked. The better move took it out of danger.",
+      "made-up N10": "At move 5 you left a knight that could be taken for free. At move 5 your knight was attacked. The better move protected it.",
       "made-up N12": "At move 4 you could win a knight."
     }
   },

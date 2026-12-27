@@ -59,7 +59,7 @@ function names(home: ReturnType<typeof tempHome>): string[] {
   }
 }
 
-/** The game lines `coach analyze` prints, each game's name followed by its blunders. */
+/** The game lines `coach analyze --verbose` prints, each game's name followed by its blunders. */
 const gameLines = (out: string[]) => out.filter((line) => line.startsWith("  "));
 
 const WARNING_END = "; new games may be missing. Analysing the games already saved.";
@@ -87,7 +87,7 @@ describe("M1-19 AC1: downloads, then analyses", () => {
 
   it("analyses the new games in the same run, newest first", async () => {
     const run = analyzeDeps(t.home, fakeChessCom(archive()).fetch);
-    const counts = await runAnalyze(run.deps);
+    const counts = await runAnalyze(run.deps, { verbose: true });
     expect(counts?.gamesDone).toBe(6);
     expect(run.out().slice(0, 2)).toEqual(["Checked chess.com: 6 new games.", "Analysed 6 games."]);
     expect(gameLines(run.out())).toEqual(names(t).map((name) => `  ${name}: 0 blunders`));
@@ -95,7 +95,7 @@ describe("M1-19 AC1: downloads, then analyses", () => {
 
   it("keeps to the window: --recent 2 analyses the 2 newest of the new games", async () => {
     const run = analyzeDeps(t.home, fakeChessCom(archive()).fetch);
-    await runAnalyze(run.deps, { recent: 2 });
+    await runAnalyze(run.deps, { recent: 2, verbose: true });
     expect(run.out().slice(0, 2)).toEqual(["Checked chess.com: 6 new games.", "Analysed 2 games."]);
     expect(gameLines(run.out())).toEqual(
       names(t)
@@ -221,7 +221,7 @@ describe("M1-19 AC4: offline or rate-limited, warn and carry on", () => {
     it(`on ${what}: one warning line, then the games already saved, exit code 0`, async () => {
       await saveNovember();
       const run = analyzeDeps(t.home, fetchFn());
-      expect(await analyzeCommand(run.deps)).toBe(0);
+      expect(await analyzeCommand(run.deps, { verbose: true })).toBe(0);
       expect(run.err()).toEqual([`Warning: ${message}${WARNING_END}`]);
       expect(run.out()[0]).toBe("Analysed 3 games.");
       expect(gameLines(run.out())).toHaveLength(3);

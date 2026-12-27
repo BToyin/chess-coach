@@ -1,5 +1,5 @@
 $ coach analyze --help
-# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
+# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
 # exit code: 0
 
 Usage: coach analyze [options]
@@ -10,6 +10,7 @@ Options:
   --recent <n>  analyse your n most recent games (default 20)
   --all         analyse every game, oldest included
   --no-sync     don't download new games from chess.com first
+  --verbose     list the blunders in each game instead of your focus
   -h, --help    display help for command
 
 First downloads your new games from chess.com, exactly as "coach sync" does, and prints one
@@ -38,7 +39,11 @@ Every engine result is saved by position, so a position is never evaluated twice
 run is stopped, run it again: it carries on with the games that are left. When those games
 are all analysed it prints "Nothing to analyse: your 20 most recent games are analysed already (0 engine calls). Use --recent <n> or --all for older games."
 
-Prints a progress bar while it runs (in a terminal), then the number of games and positions,
-how many came from the cache, and how many engine calls were made, then the blunders found
-in each game, with their moves. Each game is named as in "coach report --last": when it
-ended (in your computer's time zone), its time control, your colour and the result.
+Prints a progress bar while it runs (in a terminal), then the number of games, then your
+focus: the one habit to work on, and its rule for your next game. It picks a new focus when
+one is due. Then "coach report --last" says if your last game kept to it.
+
+--verbose prints this instead of your focus: the number of games and positions, how many came
+from the cache, and how many engine calls were made, then the blunders found in each game,
+with their moves. Each game is named as in "coach report --last": when it ended (in your
+computer's time zone), its time control, your colour and the result.

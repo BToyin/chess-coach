@@ -1,0 +1,9 @@
+$ TZ=UTC coach report --board --no-open
+# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
+# exit code: 0
+
+Keep time for the end.
+
+In your next game: have 5 minutes left at move 20.
+
+There is no example to show: this habit is about your clock, not about one move.

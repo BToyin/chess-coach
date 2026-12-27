@@ -5,13 +5,15 @@
 # The help describes the page and --no-open (AC12).
 coach report --help
 # Before analysis there is nothing to draw: the M1-07 message, and no page (AC6).
-TZ=UTC coach report --last --no-open
+# Since M2-06 the blunders are shown by coach report --last --board.
+TZ=UTC coach report --last --board --no-open
 test -e ~/.chess-coach/reports/last-game.html && echo "page written" || echo "no page"
 # Since M1-19 coach analyze downloads new games first; --no-sync keeps this transcript offline.
 # Since M1-17 coach analyze names each game by when it ended; TZ=UTC fixes the time zone.
-TZ=UTC coach analyze --no-sync
+# Since M2-06 coach analyze lists games and moves only with --verbose.
+TZ=UTC coach analyze --no-sync --verbose
 # The M1-07 text report as before, then the page path with the home folder as ~ (AC1).
 # --no-open keeps the browser closed here; the page itself is docs/evidence/M1-13/last-game.html,
 # which a test compares byte for byte with the page the CLI writes.
-TZ=UTC coach report --last --no-open
+TZ=UTC coach report --last --board --no-open
 test -e ~/.chess-coach/reports/last-game.html && echo "page written" || echo "no page"

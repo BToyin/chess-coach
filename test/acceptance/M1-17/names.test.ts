@@ -1,10 +1,11 @@
 /**
- * M1-17 AC1 to AC3: `coach analyze` names each game the way `coach report --last` does.
+ * M1-17 AC1 to AC3: `coach analyze --verbose` names each game the way `coach report --last --board`
+ * does. Since M2-06 the list of games needs `--verbose`, and the M1 report needs `--board`.
  *
- * Black-box: `coach analyze` and `coach report --last` run as the owner runs them (a Node
- * process with TZ set), on the fixture database plus one game stored like a real chess.com game
- * (a UUID id, a link and ratings, and no blunders). Expected names are worked out by hand from
- * the games' metadata (helpers.ts) and checked against what `coach report --last` prints.
+ * Black-box: both commands run as the owner runs them (a Node process with TZ set), on the
+ * fixture database plus one game stored like a real chess.com game (a UUID id, a link and ratings,
+ * and no blunders). Expected names are worked out by hand from the games' metadata (helpers.ts)
+ * and checked against what the report prints.
  */
 
 import { readFileSync } from "node:fs";
@@ -50,8 +51,8 @@ let utcReport: Record<string, string>;
 let aucklandReport: Record<string, string>;
 
 beforeAll(() => {
-  utcOut = coach(homeWithUuidGame(), "analyze --no-sync", "UTC");
-  aucklandOut = coach(homeWithUuidGame(), "analyze --no-sync", AUCKLAND);
+  utcOut = coach(homeWithUuidGame(), "analyze --no-sync --verbose", "UTC");
+  aucklandOut = coach(homeWithUuidGame(), "analyze --no-sync --verbose", AUCKLAND);
   const reportHome = homeWithUuidGame();
   utcReport = reportNames(reportHome, "UTC");
   aucklandReport = reportNames(reportHome, AUCKLAND);
@@ -62,7 +63,7 @@ afterAll(() => {
 });
 
 describe("M1-17: the expected names", () => {
-  it("the hand-worked UTC names are the ones coach report --last prints (checks the oracle)", () => {
+  it("the hand-worked UTC names are the ones coach report --last --board prints (checks the oracle)", () => {
     expect(utcReport).toEqual(UTC_NAMES);
     expect(utcReport["missed-rook-skewer"]).toBe(
       "2026-01-31 12:00, rapid 10 min, you played White, you lost on time",
@@ -146,7 +147,7 @@ describe("M1-17 AC2: never the internal id (spec 4)", () => {
 });
 
 describe("M1-17 AC3: one wording", () => {
-  it("each game's name in coach analyze is the name coach report --last gives it (TZ=UTC)", () => {
+  it("each game's name in coach analyze --verbose is the name coach report --last --board gives it (TZ=UTC)", () => {
     for (const game of NEWEST_FIRST) {
       const name = utcReport[game] ?? "";
       expect(linesNamed(utcOut, name), `${game}: ${name}\n---\n${utcOut.join("\n")}`).toHaveLength(
