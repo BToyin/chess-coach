@@ -1,0 +1,4 @@
+# M2-04: the owner's answers, checked against today's rules and sentences (AC4, AC5).
+# This is what "pnpm eval:habits" runs. It is called directly, because pnpm may want to download
+# or install something in the empty home folder that evidence runs in.
+node evals/habits.ts

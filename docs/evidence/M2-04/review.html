@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is this fair advice?</title>
+<style>
+:root{--page:#f4f1ea;--surface:#ffffff;--border:#d6d0c4;--text:#1d2025;--muted:#535a63;--allowed:#b42318;--allowed-tint:#fdecea;--better:#16703a;--better-tint:#e6f3ea;--on-accent:#ffffff;--focus:#1f4fd1;--light-square:#f0d9b5;--dark-square:#b58863;--last-move:#e8d630;--check:#e5281f;--arrow-played:#d4202c;--arrow-best:#168a3e;--arrow-opponent:#f08a00;--arrow-reply:#2563d9;--arrow-edge:#000000;--bar-before:#5b6470;--bar-track:#e7e2d8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--page:#16181c;--surface:#22262c;--border:#444b55;--text:#eceef1;--muted:#b3bac4;--better:#1a7f43;--better-tint:#1c3326;--focus:#8fb0ff;--bar-track:#3a414b;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 32px}
+h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px}
+h2{font-size:1.25rem;line-height:1.3;margin:0}
+h2:focus{outline:none}
+h3{font-size:1rem;line-height:1.3;margin:0 0 4px}
+p{margin:0 0 8px}
+.eyebrow{color:var(--muted);font-size:.9rem;font-weight:600;letter-spacing:.02em;margin:0 0 4px}
+.muted{color:var(--muted)}
+.who{font-weight:600;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.progress{margin:14px 0 18px}
+progress{appearance:none;display:block;width:100%;height:10px;border:0;border-radius:5px;background:var(--bar-track);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--bar-track)}
+progress::-webkit-progress-value{background:var(--better)}
+progress::-moz-progress-bar{background:var(--better)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px}
+.example{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);grid-template-areas:"board head" "board facts";grid-template-rows:auto 1fr;gap:18px 28px;margin-bottom:14px;scroll-margin-top:8px}
+.head{grid-area:head}
+.board-side{grid-area:board}
+.facts-side{grid-area:facts}
+.board{display:block;width:100%;height:auto}
+.coord{fill:var(--muted);font:600 28px system-ui,sans-serif}
+.sq-light{fill:var(--light-square)}
+.sq-dark{fill:var(--dark-square)}
+.arrow{opacity:.88;stroke:var(--arrow-edge);stroke-opacity:.35;stroke-width:3;stroke-linejoin:round}
+.arrow-played{fill:var(--arrow-played)}
+.arrow-best{fill:var(--arrow-best)}
+.arrow-opponent{fill:var(--arrow-opponent)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;margin:10px 0 0;padding:0;font-size:.95rem}
+.legend li{display:flex;align-items:center;gap:8px}
+.swatch{width:26px;height:10px;border-radius:5px;flex:none}
+.sw-played{background:var(--arrow-played)}
+.sw-best{background:var(--arrow-best)}
+.sw-opponent{background:var(--arrow-opponent)}
+.code{font-size:.85rem;margin:6px 0 0}
+.what{font-size:1.05rem}
+.coach{margin:18px 0;padding:12px 14px;border-left:6px solid var(--better);border-radius:6px;background:var(--better-tint)}
+.coach p{margin:0;font-size:1.1rem;font-weight:600}
+.question h3{font-size:1.1rem;margin-bottom:8px}
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.answer,.nav-btn{min-height:48px;padding:8px 12px;border:2px solid var(--text);border-radius:10px;background:var(--surface);font-weight:700}
+.answer[aria-pressed=true]{background:var(--text);color:var(--surface)}
+.answer[aria-pressed=true]::before{content:"✓ "}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+.nav-btn:disabled{border-color:var(--border);color:var(--muted);cursor:default}
+#next{margin-left:auto}
+.ready{background:var(--better);border-color:var(--better);color:var(--on-accent)}
+.out label{display:block;font-weight:600;margin:12px 0 6px}
+textarea{width:100%;min-height:7em;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--page);color:var(--text);font:1rem/1.5 ui-monospace,Menlo,Consolas,monospace}
+#status{min-height:1.5em;margin:8px 0 0}
+footer{margin-top:28px;font-size:.9rem;color:var(--muted)}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+@media (max-width:820px){
+main{padding:16px 12px 24px}
+h1{font-size:1.45rem}
+.example{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "board" "facts";grid-template-rows:none;gap:12px}
+.card{padding:12px}
+.coach{margin:14px 0}
+.nav{display:grid;grid-template-columns:1fr 1fr}
+#skip{grid-column:1/-1;order:3}
+#next{margin-left:0}
+}
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true"><defs>
+<g id="squares"><rect class="sq-dark" x="30" y="700" width="100" height="100"/><rect class="sq-light" x="130" y="700" width="100" height="100"/><rect class="sq-dark" x="230" y="700" width="100" height="100"/><rect class="sq-light" x="330" y="700" width="100" height="100"/><rect class="sq-dark" x="430" y="700" width="100" height="100"/><rect class="sq-light" x="530" y="700" width="100" height="100"/><rect class="sq-dark" x="630" y="700" width="100" height="100"/><rect class="sq-light" x="730" y="700" width="100" height="100"/><rect class="sq-light" x="30" y="600" width="100" height="100"/><rect class="sq-dark" x="130" y="600" width="100" height="100"/><rect class="sq-light" x="230" y="600" width="100" height="100"/><rect class="sq-dark" x="330" y="600" width="100" height="100"/><rect class="sq-light" x="430" y="600" width="100" height="100"/><rect class="sq-dark" x="530" y="600" width="100" height="100"/><rect class="sq-light" x="630" y="600" width="100" height="100"/><rect class="sq-dark" x="730" y="600" width="100" height="100"/><rect class="sq-dark" x="30" y="500" width="100" height="100"/><rect class="sq-light" x="130" y="500" width="100" height="100"/><rect class="sq-dark" x="230" y="500" width="100" height="100"/><rect class="sq-light" x="330" y="500" width="100" height="100"/><rect class="sq-dark" x="430" y="500" width="100" height="100"/><rect class="sq-light" x="530" y="500" width="100" height="100"/><rect class="sq-dark" x="630" y="500" width="100" height="100"/><rect class="sq-light" x="730" y="500" width="100" height="100"/><rect class="sq-light" x="30" y="400" width="100" height="100"/><rect class="sq-dark" x="130" y="400" width="100" height="100"/><rect class="sq-light" x="230" y="400" width="100" height="100"/><rect class="sq-dark" x="330" y="400" width="100" height="100"/><rect class="sq-light" x="430" y="400" width="100" height="100"/><rect class="sq-dark" x="530" y="400" width="100" height="100"/><rect class="sq-light" x="630" y="400" width="100" height="100"/><rect class="sq-dark" x="730" y="400" width="100" height="100"/><rect class="sq-dark" x="30" y="300" width="100" height="100"/><rect class="sq-light" x="130" y="300" width="100" height="100"/><rect class="sq-dark" x="230" y="300" width="100" height="100"/><rect class="sq-light" x="330" y="300" width="100" height="100"/><rect class="sq-dark" x="430" y="300" width="100" height="100"/><rect class="sq-light" x="530" y="300" width="100" height="100"/><rect class="sq-dark" x="630" y="300" width="100" height="100"/><rect class="sq-light" x="730" y="300" width="100" height="100"/><rect class="sq-light" x="30" y="200" width="100" height="100"/><rect class="sq-dark" x="130" y="200" width="100" height="100"/><rect class="sq-light" x="230" y="200" width="100" height="100"/><rect class="sq-dark" x="330" y="200" width="100" height="100"/><rect class="sq-light" x="430" y="200" width="100" height="100"/><rect class="sq-dark" x="530" y="200" width="100" height="100"/><rect class="sq-light" x="630" y="200" width="100" height="100"/><rect class="sq-dark" x="730" y="200" width="100" height="100"/><rect class="sq-dark" x="30" y="100" width="100" height="100"/><rect class="sq-light" x="130" y="100" width="100" height="100"/><rect class="sq-dark" x="230" y="100" width="100" height="100"/><rect class="sq-light" x="330" y="100" width="100" height="100"/><rect class="sq-dark" x="430" y="100" width="100" height="100"/><rect class="sq-light" x="530" y="100" width="100" height="100"/><rect class="sq-dark" x="630" y="100" width="100" height="100"/><rect class="sq-light" x="730" y="100" width="100" height="100"/><rect class="sq-light" x="30" y="0" width="100" height="100"/><rect class="sq-dark" x="130" y="0" width="100" height="100"/><rect class="sq-light" x="230" y="0" width="100" height="100"/><rect class="sq-dark" x="330" y="0" width="100" height="100"/><rect class="sq-light" x="430" y="0" width="100" height="100"/><rect class="sq-dark" x="530" y="0" width="100" height="100"/><rect class="sq-light" x="630" y="0" width="100" height="100"/><rect class="sq-dark" x="730" y="0" width="100" height="100"/></g><g id="coords-white"><text class="coord" x="80" y="828" text-anchor="middle">a</text><text class="coord" x="15" y="60" text-anchor="middle">8</text><text class="coord" x="180" y="828" text-anchor="middle">b</text><text class="coord" x="15" y="160" text-anchor="middle">7</text><text class="coord" x="280" y="828" text-anchor="middle">c</text><text class="coord" x="15" y="260" text-anchor="middle">6</text><text class="coord" x="380" y="828" text-anchor="middle">d</text><text class="coord" x="15" y="360" text-anchor="middle">5</text><text class="coord" x="480" y="828" text-anchor="middle">e</text><text class="coord" x="15" y="460" text-anchor="middle">4</text><text class="coord" x="580" y="828" text-anchor="middle">f</text><text class="coord" x="15" y="560" text-anchor="middle">3</text><text class="coord" x="680" y="828" text-anchor="middle">g</text><text class="coord" x="15" y="660" text-anchor="middle">2</text><text class="coord" x="780" y="828" text-anchor="middle">h</text><text class="coord" x="15" y="760" text-anchor="middle">1</text></g><g id="coords-black"><text class="coord" x="80" y="828" text-anchor="middle">h</text><text class="coord" x="15" y="60" text-anchor="middle">1</text><text class="coord" x="180" y="828" text-anchor="middle">g</text><text class="coord" x="15" y="160" text-anchor="middle">2</text><text class="coord" x="280" y="828" text-anchor="middle">f</text><text class="coord" x="15" y="260" text-anchor="middle">3</text><text class="coord" x="380" y="828" text-anchor="middle">e</text><text class="coord" x="15" y="360" text-anchor="middle">4</text><text class="coord" x="480" y="828" text-anchor="middle">d</text><text class="coord" x="15" y="460" text-anchor="middle">5</text><text class="coord" x="580" y="828" text-anchor="middle">c</text><text class="coord" x="15" y="560" text-anchor="middle">6</text><text class="coord" x="680" y="828" text-anchor="middle">b</text><text class="coord" x="15" y="660" text-anchor="middle">7</text><text class="coord" x="780" y="828" text-anchor="middle">a</text><text class="coord" x="15" y="760" text-anchor="middle">8</text></g>
+<symbol id="piece-wK" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.63V6M20 8h5"/><path fill="#fff" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#fff" d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></symbol>
+<symbol id="piece-wQ" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0m16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/><path stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14z"/><path stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0"/></g></symbol>
+<symbol id="piece-wR" viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3-3v-4h21v4zm-1-22V9h4v2h5V9h5v2h5V9h4v5"/><path d="m34 14-3 3H14l-3-3"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M31 17v12.5H14V17"/><path d="m31 29.5 1.5 2.5h-20l1.5-2.5"/><path fill="none" stroke-linejoin="miter" d="M11 14h23"/></g></symbol>
+<symbol id="piece-wB" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path stroke-linejoin="miter" d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5"/></g></symbol>
+<symbol id="piece-wN" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path fill="#fff" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#fff" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><path fill="#000" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5"/></g></symbol>
+<symbol id="piece-wP" viewBox="0 0 45 45"><path fill="#fff" stroke="#000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/></symbol>
+<symbol id="piece-bK" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.6V6"/><path fill="#000" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#000" d="M11.5 37a22.3 22.3 0 0 0 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path stroke-linejoin="miter" d="M20 8h5"/><path stroke="#ececec" d="M32 29.5s8.5-4 6-9.7C34.1 14 25 18 22.5 24.6v2.1-2.1C20 18 9.9 14 7 19.9c-2.5 5.6 4.8 9 4.8 9"/><path stroke="#ececec" d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></symbol>
+<symbol id="piece-bQ" viewBox="0 0 45 45"><g fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5z"/><path stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" stroke-linecap="butt" d="M11 38.5a35 35 1 0 0 23 0"/><path fill="none" stroke="#ececec" d="M11 29a35 35 1 0 1 23 0m-21.5 2.5h20m-21 3a35 35 1 0 0 22 0m-23 3a35 35 1 0 0 24 0"/></g></symbol>
+<symbol id="piece-bR" viewBox="0 0 45 45"><g fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3.5-7 1.5-2.5h17l1.5 2.5zm-.5 4v-4h21v4z"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M14 29.5v-13h17v13z"/><path stroke-linecap="butt" d="M14 16.5 11 14h23l-3 2.5zM11 14V9h4v2h5V9h5v2h5V9h4v5z"/><path fill="none" stroke="#ececec" stroke-linejoin="miter" stroke-width="1" d="M12 35.5h21m-20-4h19m-18-2h17m-17-13h17M11 14h23"/></g></symbol>
+<symbol id="piece-bB" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g fill="#000" stroke-linecap="butt"><path d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-2 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path stroke="#ececec" stroke-linejoin="miter" d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5"/></g></symbol>
+<symbol id="piece-bN" viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path fill="#000" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#000" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-2 2.5-3c1 0 1 3 1 3"/><path fill="#ececec" stroke="#ececec" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.43-9.75a.5 1.5 30 1 1-.86-.5.5 1.5 30 1 1 .86.5"/><path fill="#ececec" stroke="none" d="m24.55 10.4-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34s-5.79-6.64-9.19-7.16z"/></g></symbol>
+<symbol id="piece-bP" viewBox="0 0 45 45"><path stroke="#000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z"/></symbol>
+</defs></svg>
+<main>
+<header>
+<p class="eyebrow">Chess Coach · example review</p>
+<h1>Would this help you?</h1>
+<p>Each example shows one of your moves and what the coach would say about it. A few are made up, and say so. Judge the advice, not the move. If you can't tell, "Not sure" is a good answer.</p>
+</header>
+<div class="progress">
+<p id="count" aria-live="polite">0 of 40 answered</p>
+<progress id="bar" max="40" value="0" aria-labelledby="count"></progress>
+</div>
+<section class="card example" id="E01" data-id="E01" aria-labelledby="E01-title">
+<div class="head">
+<p class="eyebrow">E01 · From one of your games</p>
+<h2 id="E01-title" tabindex="-1">Example 1 of 40</h2>
+<p class="who">You are White, move 22.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king h1; rooks a1, e1; bishops b3, c7; pawns a2, b2, g2, c3, h3, f4, d5. Black: king e8; queen f2; rooks a8, h8; bishops e5, b7; knights e3, d7; pawns d4, b5, a6, d6, h6, f7. Green: the computer&#39;s choice, from e1 to e3. Red: your move, from f4 to e5. Orange: their reply, from f2 to g2."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wR" x="430" y="700" width="100" height="100"/><use href="#piece-wK" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-bQ" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wB" x="130" y="500" width="100" height="100"/><use href="#piece-wP" x="230" y="500" width="100" height="100"/><use href="#piece-bN" x="430" y="500" width="100" height="100"/><use href="#piece-wP" x="730" y="500" width="100" height="100"/><use href="#piece-bP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="530" y="400" width="100" height="100"/><use href="#piece-bP" x="130" y="300" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bB" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="730" y="200" width="100" height="100"/><use href="#piece-bB" x="130" y="100" width="100" height="100"/><use href="#piece-wB" x="230" y="100" width="100" height="100"/><use href="#piece-bN" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="489.0,750.0 489.0,600.0 504.0,600.0 480.0,558.0 456.0,600.0 471.0,600.0 471.0,750.0"/><polygon class="arrow arrow-played" points="586.4,443.6 521.7,379.0 532.3,368.4 485.7,355.7 498.4,402.3 509.0,391.7 573.6,456.4"/><polygon class="arrow arrow-opponent" points="580.0,659.0 630.0,659.0 630.0,674.0 672.0,650.0 630.0,626.0 630.0,641.0 580.0,641.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 22. fxe5</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You took a bishop. After your move, their queen could take your pawn on g2, and that&#39;s checkmate.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>Nothing much, because you were already losing</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E01-question">
+<h3 id="E01-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E02" data-id="E02" aria-labelledby="E02-title">
+<div class="head">
+<p class="eyebrow">E02 · From one of your games</p>
+<h2 id="E02-title" tabindex="-1">Example 2 of 40</h2>
+<p class="who">You are Black, move 50.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king d4; rook h7. Black: king f6; rook g5; pawn f5. Green: the computer&#39;s choice, from g5 to g3. Red: your move, from f6 to g6. Orange: their reply, from h7 to h8."><use href="#squares"/><use href="#piece-wK" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="230" y="400" width="100" height="100"/><use href="#piece-bR" x="130" y="400" width="100" height="100"/><use href="#piece-bK" x="230" y="500" width="100" height="100"/><use href="#piece-wR" x="30" y="600" width="100" height="100"/><polygon class="arrow arrow-best" points="189.0,450.0 189.0,300.0 204.0,300.0 180.0,258.0 156.0,300.0 171.0,300.0 171.0,450.0"/><polygon class="arrow arrow-played" points="280.0,541.0 230.0,541.0 230.0,526.0 188.0,550.0 230.0,574.0 230.0,559.0 280.0,559.0"/><polygon class="arrow arrow-opponent" points="71.0,650.0 71.0,700.0 56.0,700.0 80.0,742.0 104.0,700.0 89.0,700.0 89.0,650.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 50... Kg6</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You were ahead. You attacked their rook, but it could just move away.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E02-question">
+<h3 id="E02-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E03" data-id="E03" aria-labelledby="E03-title">
+<div class="head">
+<p class="eyebrow">E03 · From one of your games</p>
+<h2 id="E03-title" tabindex="-1">Example 3 of 40</h2>
+<p class="who">You are White, move 9.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, c4; knights c3, f3; pawns a2, b2, f2, g2, h2, e4, d5. Black: king e8; queen d8; rooks a8, h8; bishops b4, g4; knights e5, g8; pawns d6, a7, b7, c7, f7, g7, h7. Green: the computer&#39;s choice, from d1 to a4. Red: your move, from c4 to b5."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-bB" x="130" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="630" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bN" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="386.4,743.6 121.7,479.0 132.3,468.4 85.7,455.7 98.4,502.3 109.0,491.7 373.6,756.4"/><polygon class="arrow arrow-played" points="286.4,443.6 221.7,379.0 232.3,368.4 185.7,355.7 198.4,402.3 209.0,391.7 273.6,456.4"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 9. Bb5+</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved the same bishop again. It was under attack. The bishop on c1 was still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E03-question">
+<h3 id="E03-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E04" data-id="E04" aria-labelledby="E04-title">
+<div class="head">
+<p class="eyebrow">E04 · From one of your games</p>
+<h2 id="E04-title" tabindex="-1">Example 4 of 40</h2>
+<p class="who">You are Black, move 50.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king d4; rook h7. Black: king f6; rook g5; pawn f5. Red: your move, from f6 to g6."><use href="#squares"/><use href="#piece-wK" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="230" y="400" width="100" height="100"/><use href="#piece-bR" x="130" y="400" width="100" height="100"/><use href="#piece-bK" x="230" y="500" width="100" height="100"/><use href="#piece-wR" x="30" y="600" width="100" height="100"/><polygon class="arrow arrow-played" points="280.0,541.0 230.0,541.0 230.0,526.0 188.0,550.0 230.0,574.0 230.0,559.0 280.0,559.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li></ul>
+<p class="code muted">Move played: 50... Kg6</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">At move 20 you had 6:52 left. By move 50 you were down to 0:58. Your lowest was 0:21.</p>
+
+<div class="coach"><h3>The coach would say:</h3><p>Have 5 minutes left at move 20.</p></div>
+<div class="question" role="group" aria-labelledby="E04-question">
+<h3 id="E04-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E05" data-id="E05" aria-labelledby="E05-title">
+<div class="head">
+<p class="eyebrow">E05 · From one of your games</p>
+<h2 id="E05-title" tabindex="-1">Example 5 of 40</h2>
+<p class="who">You are White, move 4.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, f1; knights b1, f3; pawns a2, b2, c2, f2, g2, h2, d4, e4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights c6, f6; pawns h5, a7, b7, c7, d7, e7, f7, g7. Green: the computer&#39;s choice, from d4 to d5. Red: your move, from f1 to c4. Orange: their reply, from f6 to e4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wB" x="530" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="730" y="300" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bN" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="430" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="389.0,450.0 389.0,400.0 404.0,400.0 380.0,358.0 356.0,400.0 371.0,400.0 371.0,450.0"/><polygon class="arrow arrow-played" points="586.4,743.6 321.7,479.0 332.3,468.4 285.7,455.7 298.4,502.3 309.0,491.7 573.6,756.4"/><polygon class="arrow arrow-opponent" points="572.0,246.0 494.3,401.3 480.9,394.5 483.6,442.8 523.8,416.0 510.4,409.3 588.0,254.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 4. Bc4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You played this in less than 2 seconds. After your move, their knight could take your pawn on e4.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Count to three before every move.</p></div>
+<div class="question" role="group" aria-labelledby="E05-question">
+<h3 id="E05-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E06" data-id="E06" aria-labelledby="E06-title">
+<div class="head">
+<p class="eyebrow">E06 · From one of your games</p>
+<h2 id="E06-title" tabindex="-1">Example 6 of 40</h2>
+<p class="who">You are White, move 17.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, f1; bishops e1, e2; knights c3, e3; pawns b2, c2, f2, g2, h2, a4, d5. Black: king g8; queen d8; rooks a8, f8; bishops e5, c8; knight g5; pawns e4, a6, b6, d6, h6, c7, f7, g7. Green: the computer&#39;s choice, from g1 to h1. Red: your move, from e2 to c4. Orange: their reply, from g5 to f3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wB" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="530" y="700" width="100" height="100"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wB" x="430" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="430" y="500" width="100" height="100"/><use href="#piece-wP" x="30" y="400" width="100" height="100"/><use href="#piece-bP" x="430" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bB" x="430" y="300" width="100" height="100"/><use href="#piece-bN" x="630" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="130" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="730" y="200" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bR" x="530" y="0" width="100" height="100"/><use href="#piece-bK" x="630" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="680.0,759.0 730.0,759.0 730.0,774.0 772.0,750.0 730.0,726.0 730.0,741.0 680.0,741.0"/><polygon class="arrow arrow-played" points="486.4,643.6 321.7,479.0 332.3,468.4 285.7,455.7 298.4,502.3 309.0,491.7 473.6,656.4"/><polygon class="arrow arrow-opponent" points="672.0,346.0 594.3,501.3 580.9,494.5 583.6,542.8 623.8,516.0 610.4,509.3 688.0,354.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 17. Bc4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E06-question">
+<h3 id="E06-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E07" data-id="E07" aria-labelledby="E07-title">
+<div class="head">
+<p class="eyebrow">E07 · From one of your games</p>
+<h2 id="E07-title" tabindex="-1">Example 7 of 40</h2>
+<p class="who">You are White, move 9.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, c4; knights c3, f3; pawns a2, b2, f2, g2, h2, e4, d5. Black: king e8; queen d8; rooks a8, h8; bishops b4, g4; knights e5, g8; pawns d6, a7, b7, c7, f7, g7, h7. Green: the computer&#39;s choice, from d1 to a4. Red: your move, from c4 to b5. Orange: their reply, from c7 to c6."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-bB" x="130" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="630" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bN" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="386.4,743.6 121.7,479.0 132.3,468.4 85.7,455.7 98.4,502.3 109.0,491.7 373.6,756.4"/><polygon class="arrow arrow-played" points="286.4,443.6 221.7,379.0 232.3,368.4 185.7,355.7 198.4,402.3 209.0,391.7 273.6,456.4"/><polygon class="arrow arrow-opponent" points="271.0,150.0 271.0,200.0 256.0,200.0 280.0,242.0 304.0,200.0 289.0,200.0 289.0,150.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 9. Bb5+</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You had the better position. Your bishop gave check, but a pawn could block it. A check with your queen would also have attacked their bishop on b4.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E07-question">
+<h3 id="E07-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E08" data-id="E08" aria-labelledby="E08-title">
+<div class="head">
+<p class="eyebrow">E08 · From one of your games</p>
+<h2 id="E08-title" tabindex="-1">Example 8 of 40</h2>
+<p class="who">You are Black, move 12.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen f3; rooks a1, f1; bishop b3; knight a4; pawns a2, b2, c2, f2, g2, d3, h3, e4. Black: king g8; queen d8; rooks a8, f8; bishop f6; knight b8; pawns b4, c6, d6, g6, a7, e7, f7, h7. Green: the computer&#39;s choice, from b8 to d7. Red: your move, from c6 to c5. Orange: their reply, from e4 to e5."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wR" x="230" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wB" x="630" y="200" width="100" height="100"/><use href="#piece-wP" x="430" y="200" width="100" height="100"/><use href="#piece-wQ" x="230" y="200" width="100" height="100"/><use href="#piece-wP" x="30" y="200" width="100" height="100"/><use href="#piece-wN" x="730" y="300" width="100" height="100"/><use href="#piece-bP" x="630" y="300" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bP" x="530" y="500" width="100" height="100"/><use href="#piece-bP" x="430" y="500" width="100" height="100"/><use href="#piece-bB" x="230" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="330" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bN" x="630" y="700" width="100" height="100"/><use href="#piece-bQ" x="430" y="700" width="100" height="100"/><use href="#piece-bR" x="230" y="700" width="100" height="100"/><use href="#piece-bK" x="130" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="684.0,742.0 528.7,664.3 535.5,650.9 487.2,653.6 514.0,693.8 520.7,680.4 676.0,758.0"/><polygon class="arrow arrow-played" points="589.0,550.0 589.0,500.0 604.0,500.0 580.0,458.0 556.0,500.0 571.0,500.0 571.0,550.0"/><polygon class="arrow arrow-opponent" points="371.0,350.0 371.0,400.0 356.0,400.0 380.0,442.0 404.0,400.0 389.0,400.0 389.0,350.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 12... c5</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved a pawn. The knight on b8 was still at home. Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E08-question">
+<h3 id="E08-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E09" data-id="E09" aria-labelledby="E09-title">
+<div class="head">
+<p class="eyebrow">E09 · From one of your games</p>
+<h2 id="E09-title" tabindex="-1">Example 9 of 40</h2>
+<p class="who">You are White, move 35.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king c4; bishops e5, b7; pawns a2, f2, g3, h4. Black: king e6; rook h7; bishop d1; pawns f5, a7. Red: your move, from c4 to d4."><use href="#squares"/><use href="#piece-bB" x="330" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="500" width="100" height="100"/><use href="#piece-wK" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="730" y="400" width="100" height="100"/><use href="#piece-wB" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="530" y="300" width="100" height="100"/><use href="#piece-bK" x="430" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-wB" x="130" y="100" width="100" height="100"/><use href="#piece-bR" x="730" y="100" width="100" height="100"/><polygon class="arrow arrow-played" points="280.0,459.0 330.0,459.0 330.0,474.0 372.0,450.0 330.0,426.0 330.0,441.0 280.0,441.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li></ul>
+<p class="code muted">Move played: 35. Kd4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">At move 20 you had 5:02 left. By move 35 you were down to 0:50. Your lowest was 0:01.</p>
+
+<div class="coach"><h3>The coach would say:</h3><p>Have 5 minutes left at move 20.</p></div>
+<div class="question" role="group" aria-labelledby="E09-question">
+<h3 id="E09-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E10" data-id="E10" aria-labelledby="E10-title">
+<div class="head">
+<p class="eyebrow">E10 · From one of your games</p>
+<h2 id="E10-title" tabindex="-1">Example 10 of 40</h2>
+<p class="who">You are Black, move 17.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, e1; bishop c4; knights f3, e4; pawns c2, g2, h2, a3, d3, e3, b4. Black: king g8; queen b6; rooks a8, f8; bishops g7, c8; knight b8; pawns b5, c6, e6, g6, a7, f7, h7. Green: the computer&#39;s choice, from b5 to c4. Red: your move, from g7 to a1. Orange: their reply, from d1 to a1."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wQ" x="430" y="0" width="100" height="100"/><use href="#piece-wR" x="330" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="30" y="100" width="100" height="100"/><use href="#piece-wP" x="730" y="200" width="100" height="100"/><use href="#piece-wP" x="430" y="200" width="100" height="100"/><use href="#piece-wP" x="330" y="200" width="100" height="100"/><use href="#piece-wN" x="230" y="200" width="100" height="100"/><use href="#piece-wP" x="630" y="300" width="100" height="100"/><use href="#piece-wB" x="530" y="300" width="100" height="100"/><use href="#piece-wN" x="330" y="300" width="100" height="100"/><use href="#piece-bP" x="630" y="400" width="100" height="100"/><use href="#piece-bQ" x="630" y="500" width="100" height="100"/><use href="#piece-bP" x="530" y="500" width="100" height="100"/><use href="#piece-bP" x="330" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bB" x="130" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bN" x="630" y="700" width="100" height="100"/><use href="#piece-bB" x="530" y="700" width="100" height="100"/><use href="#piece-bR" x="230" y="700" width="100" height="100"/><use href="#piece-bK" x="130" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="686.4,443.6 621.7,379.0 632.3,368.4 585.7,355.7 598.4,402.3 609.0,391.7 673.6,456.4"/><polygon class="arrow arrow-played" points="186.4,656.4 751.0,91.7 761.6,102.3 774.3,55.7 727.7,68.4 738.3,79.0 173.6,643.6"/><polygon class="arrow arrow-opponent" points="480.0,59.0 730.0,59.0 730.0,74.0 772.0,50.0 730.0,26.0 730.0,41.0 480.0,41.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 17... Bxa1</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You took a rook. After your move, their queen could take your bishop on a1.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E10-question">
+<h3 id="E10-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E11" data-id="E11" aria-labelledby="E11-title">
+<div class="head">
+<p class="eyebrow">E11 · Made up, not from your games</p>
+<h2 id="E11-title" tabindex="-1">Example 11 of 40</h2>
+<p class="who">You are Black, move 3.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen h5; rooks a1, h1; bishops c1, c4; knights b1, g1; pawns a2, b2, c2, d2, f2, g2, h2, e4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights c6, g8; pawns e5, a7, b7, c7, d7, f7, g7, h7. Green: the computer&#39;s choice, from g7 to g6. Red: your move, from g8 to f6. Orange: their reply, from h5 to f7."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wN" x="630" y="0" width="100" height="100"/><use href="#piece-wB" x="530" y="0" width="100" height="100"/><use href="#piece-wK" x="330" y="0" width="100" height="100"/><use href="#piece-wN" x="130" y="0" width="100" height="100"/><use href="#piece-wR" x="30" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="430" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="30" y="100" width="100" height="100"/><use href="#piece-wB" x="530" y="300" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bP" x="330" y="400" width="100" height="100"/><use href="#piece-wQ" x="30" y="400" width="100" height="100"/><use href="#piece-bN" x="530" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="630" y="600" width="100" height="100"/><use href="#piece-bP" x="530" y="600" width="100" height="100"/><use href="#piece-bP" x="430" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bP" x="130" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bB" x="530" y="700" width="100" height="100"/><use href="#piece-bQ" x="430" y="700" width="100" height="100"/><use href="#piece-bK" x="330" y="700" width="100" height="100"/><use href="#piece-bB" x="230" y="700" width="100" height="100"/><use href="#piece-bN" x="130" y="700" width="100" height="100"/><use href="#piece-bR" x="30" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="189.0,650.0 189.0,600.0 204.0,600.0 180.0,558.0 156.0,600.0 171.0,600.0 171.0,650.0"/><polygon class="arrow arrow-played" points="188.0,754.0 265.7,598.7 279.1,605.5 276.4,557.2 236.2,584.0 249.6,590.7 172.0,746.0"/><polygon class="arrow arrow-opponent" points="73.6,456.4 238.3,621.0 227.7,631.6 274.3,644.3 261.6,597.7 251.0,608.3 86.4,443.6"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 3... Nf6</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You played this in less than 2 seconds. After your move, their queen could take your pawn on f7, and that&#39;s checkmate.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Count to three before every move.</p></div>
+<div class="question" role="group" aria-labelledby="E11-question">
+<h3 id="E11-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E12" data-id="E12" aria-labelledby="E12-title">
+<div class="head">
+<p class="eyebrow">E12 · From one of your games</p>
+<h2 id="E12-title" tabindex="-1">Example 12 of 40</h2>
+<p class="who">You are White, move 4.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, f1; knights b1, f3; pawns a2, b2, c2, f2, g2, h2, d4, e4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights c6, f6; pawns h5, a7, b7, c7, d7, e7, f7, g7. Green: the computer&#39;s choice, from d4 to d5. Red: your move, from f1 to c4. Orange: their reply, from f6 to e4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wB" x="530" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="730" y="300" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bN" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="430" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="389.0,450.0 389.0,400.0 404.0,400.0 380.0,358.0 356.0,400.0 371.0,400.0 371.0,450.0"/><polygon class="arrow arrow-played" points="586.4,743.6 321.7,479.0 332.3,468.4 285.7,455.7 298.4,502.3 309.0,491.7 573.6,756.4"/><polygon class="arrow arrow-opponent" points="572.0,246.0 494.3,401.3 480.9,394.5 483.6,442.8 523.8,416.0 510.4,409.3 588.0,254.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 4. Bc4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You had the better position. After your move, their knight could take your pawn on e4.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E12-question">
+<h3 id="E12-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E13" data-id="E13" aria-labelledby="E13-title">
+<div class="head">
+<p class="eyebrow">E13 · From one of your games</p>
+<h2 id="E13-title" tabindex="-1">Example 13 of 40</h2>
+<p class="who">You are White, move 5.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, c4; knights b1, f3; pawns a2, b2, c2, f2, g2, h2, d4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights e4, c6; pawns h5, a7, b7, c7, d7, e7, f7, g7. Green: the computer&#39;s choice, from d4 to d5. Red: your move, from f3 to e5."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-bN" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="730" y="300" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="430" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="389.0,450.0 389.0,400.0 404.0,400.0 380.0,358.0 356.0,400.0 371.0,400.0 371.0,450.0"/><polygon class="arrow arrow-played" points="588.0,546.0 510.4,390.7 523.8,384.0 483.6,357.2 480.9,405.5 494.3,398.7 572.0,554.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 5. Ne5</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved the same knight again. The knight on b1 and the bishop on c1 were still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E13-question">
+<h3 id="E13-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E14" data-id="E14" aria-labelledby="E14-title">
+<div class="head">
+<p class="eyebrow">E14 · From one of your games</p>
+<h2 id="E14-title" tabindex="-1">Example 14 of 40</h2>
+<p class="who">You are Black, move 11.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, e1; bishops c4, g5; knights c3, f3; pawns a2, b2, c2, f2, g2, h2, d3. Black: king g8; queen d6; rooks a8, f8; bishops g7, c8; knights g4, b8; pawns c6, g6, a7, b7, e7, f7, h7. Green: the computer&#39;s choice, from g4 to f6. Red: your move, from e7 to e6. Orange: their reply, from c3 to e4."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wQ" x="430" y="0" width="100" height="100"/><use href="#piece-wR" x="330" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="30" y="100" width="100" height="100"/><use href="#piece-wN" x="530" y="200" width="100" height="100"/><use href="#piece-wP" x="430" y="200" width="100" height="100"/><use href="#piece-wN" x="230" y="200" width="100" height="100"/><use href="#piece-wB" x="530" y="300" width="100" height="100"/><use href="#piece-bN" x="130" y="300" width="100" height="100"/><use href="#piece-wB" x="130" y="400" width="100" height="100"/><use href="#piece-bP" x="530" y="500" width="100" height="100"/><use href="#piece-bQ" x="430" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="630" y="600" width="100" height="100"/><use href="#piece-bP" x="330" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bB" x="130" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bN" x="630" y="700" width="100" height="100"/><use href="#piece-bB" x="530" y="700" width="100" height="100"/><use href="#piece-bR" x="230" y="700" width="100" height="100"/><use href="#piece-bK" x="130" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="172.0,354.0 249.6,509.3 236.2,516.0 276.4,542.8 279.1,494.5 265.7,501.3 188.0,346.0"/><polygon class="arrow arrow-played" points="389.0,650.0 389.0,600.0 404.0,600.0 380.0,558.0 356.0,600.0 371.0,600.0 371.0,650.0"/><polygon class="arrow arrow-opponent" points="576.0,242.0 420.7,319.6 414.0,306.2 387.2,346.4 435.5,349.1 428.7,335.7 584.0,258.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 11... e6</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their knight could go to e4 and attack your queen.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E14-question">
+<h3 id="E14-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E15" data-id="E15" aria-labelledby="E15-title">
+<div class="head">
+<p class="eyebrow">E15 · From one of your games</p>
+<h2 id="E15-title" tabindex="-1">Example 15 of 40</h2>
+<p class="who">You are White, move 19.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, f1; bishops d2, c4; knights c3, e3; pawns b2, c2, f2, g2, h2, a4, d5. Black: king g8; queen f6; rooks a8, f8; bishops f4, c8; knight g5; pawns e4, a6, b6, d6, h6, c7, f7, g7. Green: the computer&#39;s choice, from c4 to e2. Red: your move, from f2 to f3. Orange: their reply, from e4 to f3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wR" x="530" y="700" width="100" height="100"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wB" x="330" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="430" y="500" width="100" height="100"/><use href="#piece-wP" x="30" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-bP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="530" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bN" x="630" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="130" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bQ" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="730" y="200" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bR" x="530" y="0" width="100" height="100"/><use href="#piece-bK" x="630" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="273.6,456.4 438.3,621.0 427.7,631.6 474.3,644.3 461.6,597.7 451.0,608.3 286.4,443.6"/><polygon class="arrow arrow-played" points="589.0,650.0 589.0,600.0 604.0,600.0 580.0,558.0 556.0,600.0 571.0,600.0 571.0,650.0"/><polygon class="arrow arrow-opponent" points="473.6,456.4 538.3,521.0 527.7,531.6 574.3,544.3 561.6,497.7 551.0,508.3 486.4,443.6"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 19. f3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You were ahead. After your move, their pawn could take your pawn on f3. You could take back.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E15-question">
+<h3 id="E15-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E16" data-id="E16" aria-labelledby="E16-title">
+<div class="head">
+<p class="eyebrow">E16 · From one of your games</p>
+<h2 id="E16-title" tabindex="-1">Example 16 of 40</h2>
+<p class="who">You are White, move 4.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, c4; knights b1, f3; pawns a2, b2, c2, d2, f2, g2, h2, e4. Black: king e8; queen d8; rooks a8, h8; bishops c5, c8; knights c6, g8; pawns e5, a7, b7, c7, d7, f7, g7, h7. Green: the computer&#39;s choice, from e1 to g1. Red: your move, from c2 to c3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="330" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="230" y="300" width="100" height="100"/><use href="#piece-bP" x="430" y="300" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="480.0,759.0 630.0,759.0 630.0,774.0 672.0,750.0 630.0,726.0 630.0,741.0 480.0,741.0"/><polygon class="arrow arrow-played" points="289.0,650.0 289.0,600.0 304.0,600.0 280.0,558.0 256.0,600.0 271.0,600.0 271.0,650.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 4. c3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved a pawn. The knight on b1 and the bishop on c1 were still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>Nothing much</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E16-question">
+<h3 id="E16-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E17" data-id="E17" aria-labelledby="E17-title">
+<div class="head">
+<p class="eyebrow">E17 · From one of your games</p>
+<h2 id="E17-title" tabindex="-1">Example 17 of 40</h2>
+<p class="who">You are Black, move 34.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king h3; knight e8; pawns g2, e3, a4, g4. Black: king h8; queen f2; bishop e5; knight e2; pawns e4, b6, g6, a7, h7. Red: your move, from f2 to g3."><use href="#squares"/><use href="#piece-bN" x="330" y="100" width="100" height="100"/><use href="#piece-bQ" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="330" y="200" width="100" height="100"/><use href="#piece-wK" x="30" y="200" width="100" height="100"/><use href="#piece-wP" x="730" y="300" width="100" height="100"/><use href="#piece-bP" x="330" y="300" width="100" height="100"/><use href="#piece-wP" x="130" y="300" width="100" height="100"/><use href="#piece-bB" x="330" y="400" width="100" height="100"/><use href="#piece-bP" x="630" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-wN" x="330" y="700" width="100" height="100"/><use href="#piece-bK" x="30" y="700" width="100" height="100"/><polygon class="arrow arrow-played" points="273.6,143.6 209.0,208.3 198.4,197.7 185.7,244.3 232.3,231.6 221.7,221.0 286.4,156.4"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li></ul>
+<p class="code muted">Move played: 34... Qg3#</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">At move 20 you had 4:25 left. By move 34 you were down to 1:36.</p>
+
+<div class="coach"><h3>The coach would say:</h3><p>Have 5 minutes left at move 20.</p></div>
+<div class="question" role="group" aria-labelledby="E17-question">
+<h3 id="E17-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E18" data-id="E18" aria-labelledby="E18-title">
+<div class="head">
+<p class="eyebrow">E18 · Made up, not from your games</p>
+<h2 id="E18-title" tabindex="-1">Example 18 of 40</h2>
+<p class="who">You are White, move 5.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, f1; knight b1; pawns a2, b2, c2, f2, g2, h2, e4, e5. Black: king e8; queen d8; rooks a8, h8; bishops f3, f8; knights b8, g8; pawns d6, a7, b7, c7, f7, g7, h7. Green: the computer&#39;s choice, from d1 to f3. Red: your move, from e5 to d6. Orange: their reply, from f3 to d1."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wB" x="530" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-bB" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bN" x="130" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="399.1,769.1 563.7,604.4 574.3,615.1 587.1,568.4 540.4,581.1 551.0,591.7 386.4,756.4"/><polygon class="arrow arrow-played" points="486.4,343.6 421.7,279.0 432.3,268.4 385.7,255.7 398.4,302.3 409.0,291.7 473.6,356.4"/><polygon class="arrow arrow-opponent" points="560.9,530.9 396.3,695.6 385.7,684.9 372.9,731.6 419.6,718.9 409.0,708.3 573.6,543.6"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 5. exd6</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You played this in less than 2 seconds. You took a pawn. After your move, their bishop could take your queen on d1. You could take back.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Count to three before every move.</p></div>
+<div class="question" role="group" aria-labelledby="E18-question">
+<h3 id="E18-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E19" data-id="E19" aria-labelledby="E19-title">
+<div class="head">
+<p class="eyebrow">E19 · From one of your games</p>
+<h2 id="E19-title" tabindex="-1">Example 19 of 40</h2>
+<p class="who">You are White, move 11.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, f1; knight e2; pawns a2, b2, f2, h2, d3, e4. Black: king e8; queen d8; rooks a8, h8; bishop f8; knights e5, g8; pawns d4, a7, b7, f7, g7, h7. Green: the computer&#39;s choice, from d1 to a4. Red: your move, from c1 to f4. Orange: their reply, from e5 to f3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wB" x="530" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wN" x="430" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wP" x="330" y="500" width="100" height="100"/><use href="#piece-bP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bN" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="386.4,743.6 121.7,479.0 132.3,468.4 85.7,455.7 98.4,502.3 109.0,491.7 373.6,756.4"/><polygon class="arrow arrow-played" points="286.4,756.4 551.0,491.7 561.6,502.3 574.3,455.7 527.7,468.4 538.3,479.0 273.6,743.6"/><polygon class="arrow arrow-opponent" points="472.0,354.0 549.6,509.3 536.2,516.0 576.4,542.8 579.1,494.5 565.7,501.3 488.0,346.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 11. Bf4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their knight could give checkmate on f3.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E19-question">
+<h3 id="E19-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E20" data-id="E20" aria-labelledby="E20-title">
+<div class="head">
+<p class="eyebrow">E20 · From one of your games</p>
+<h2 id="E20-title" tabindex="-1">Example 20 of 40</h2>
+<p class="who">You are Black, move 26.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king b2; rooks d1, g1; bishop b3; pawns f2, a3, c3, f3, b4, h4. Black: king h6; rooks f6, a8; bishops f4, d7; pawns c5, e5, a6, b6, h7. Green: the computer&#39;s choice, from d7 to c6. Red: your move, from d7 to e6. Orange: their reply, from d1 to d6."><use href="#squares"/><use href="#piece-wR" x="430" y="0" width="100" height="100"/><use href="#piece-wR" x="130" y="0" width="100" height="100"/><use href="#piece-wK" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="730" y="200" width="100" height="100"/><use href="#piece-wB" x="630" y="200" width="100" height="100"/><use href="#piece-wP" x="530" y="200" width="100" height="100"/><use href="#piece-wP" x="230" y="200" width="100" height="100"/><use href="#piece-wP" x="630" y="300" width="100" height="100"/><use href="#piece-bB" x="230" y="300" width="100" height="100"/><use href="#piece-wP" x="30" y="300" width="100" height="100"/><use href="#piece-bP" x="530" y="400" width="100" height="100"/><use href="#piece-bP" x="330" y="400" width="100" height="100"/><use href="#piece-bP" x="730" y="500" width="100" height="100"/><use href="#piece-bP" x="630" y="500" width="100" height="100"/><use href="#piece-bR" x="230" y="500" width="100" height="100"/><use href="#piece-bK" x="30" y="500" width="100" height="100"/><use href="#piece-bB" x="430" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="486.4,656.4 551.0,591.7 561.6,602.3 574.3,555.7 527.7,568.4 538.3,579.0 473.6,643.6"/><polygon class="arrow arrow-played" points="486.4,643.6 421.7,579.0 432.3,568.4 385.7,555.7 398.4,602.3 409.0,591.7 473.6,656.4"/><polygon class="arrow arrow-opponent" points="471.0,50.0 471.0,500.0 456.0,500.0 480.0,542.0 504.0,500.0 489.0,500.0 489.0,50.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 26... Be6</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You were ahead. After your move, their rook could go to d6 and attack your bishop. If the bishop moves away, they take the rook behind it.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E20-question">
+<h3 id="E20-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E21" data-id="E21" aria-labelledby="E21-title">
+<div class="head">
+<p class="eyebrow">E21 · From one of your games</p>
+<h2 id="E21-title" tabindex="-1">Example 21 of 40</h2>
+<p class="who">You are White, move 4.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, c4; knights b1, f3; pawns a2, b2, c2, d2, f2, g2, h2, e4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights b8, g8; pawns b5, a6, e6, c7, d7, f7, g7, h7. Green: the computer&#39;s choice, from c4 to e2. Red: your move, from c4 to b3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="330" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="130" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="430" y="200" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bN" x="130" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="273.6,456.4 438.3,621.0 427.7,631.6 474.3,644.3 461.6,597.7 451.0,608.3 286.4,443.6"/><polygon class="arrow arrow-played" points="273.6,443.6 209.0,508.3 198.4,497.7 185.7,544.3 232.3,531.6 221.7,521.0 286.4,456.4"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 4. Bb3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved the same bishop again. It was under attack. The knight on b1 and the bishop on c1 were still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>Nothing much</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E21-question">
+<h3 id="E21-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E22" data-id="E22" aria-labelledby="E22-title">
+<div class="head">
+<p class="eyebrow">E22 · From one of your games</p>
+<h2 id="E22-title" tabindex="-1">Example 22 of 40</h2>
+<p class="who">You are White, move 28.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king c2; rooks a1, e1; bishops f4, b7; pawns a2, f2, h2, g3. Black: king e7; rooks g4, d8; bishop d7; pawns c4, f5, e6, a7. Green: the computer&#39;s choice, from a2 to a4. Red: your move, from e1 to d1. Orange: their reply, from d7 to a4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wR" x="430" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wK" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="500" width="100" height="100"/><use href="#piece-bP" x="230" y="400" width="100" height="100"/><use href="#piece-wB" x="530" y="400" width="100" height="100"/><use href="#piece-bR" x="630" y="400" width="100" height="100"/><use href="#piece-bP" x="530" y="300" width="100" height="100"/><use href="#piece-bP" x="430" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-wB" x="130" y="100" width="100" height="100"/><use href="#piece-bB" x="330" y="100" width="100" height="100"/><use href="#piece-bK" x="430" y="100" width="100" height="100"/><use href="#piece-bR" x="330" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="89.0,650.0 89.0,500.0 104.0,500.0 80.0,458.0 56.0,500.0 71.0,500.0 71.0,650.0"/><polygon class="arrow arrow-played" points="480.0,741.0 430.0,741.0 430.0,726.0 388.0,750.0 430.0,774.0 430.0,759.0 480.0,759.0"/><polygon class="arrow arrow-opponent" points="373.6,143.6 109.0,408.3 98.4,397.7 85.7,444.3 132.3,431.6 121.7,421.0 386.4,156.4"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 28. Red1</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their bishop could give check. When your king moves away, they take the rook behind it.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E22-question">
+<h3 id="E22-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E23" data-id="E23" aria-labelledby="E23-title">
+<div class="head">
+<p class="eyebrow">E23 · From one of your games</p>
+<h2 id="E23-title" tabindex="-1">Example 23 of 40</h2>
+<p class="who">You are Black, move 27.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen c6; rook e1; pawns c2, g2, h2, e3, c4, b5. Black: king h6; rooks a5, e8; bishop c8; pawns b6, e6, g6, f7, h7. Red: your move, from e8 to d8."><use href="#squares"/><use href="#piece-wR" x="330" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="30" y="100" width="100" height="100"/><use href="#piece-wP" x="330" y="200" width="100" height="100"/><use href="#piece-wP" x="530" y="300" width="100" height="100"/><use href="#piece-bR" x="730" y="400" width="100" height="100"/><use href="#piece-wP" x="630" y="400" width="100" height="100"/><use href="#piece-bP" x="630" y="500" width="100" height="100"/><use href="#piece-wQ" x="530" y="500" width="100" height="100"/><use href="#piece-bP" x="330" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bK" x="30" y="500" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bB" x="530" y="700" width="100" height="100"/><use href="#piece-bR" x="330" y="700" width="100" height="100"/><polygon class="arrow arrow-played" points="380.0,759.0 430.0,759.0 430.0,774.0 472.0,750.0 430.0,726.0 430.0,741.0 380.0,741.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li></ul>
+<p class="code muted">Move played: 27... Rd8</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">At move 20 you had 3:24 left. By move 27 you were down to 0:48. Your lowest was 0:08.</p>
+
+<div class="coach"><h3>The coach would say:</h3><p>Have 5 minutes left at move 20.</p></div>
+<div class="question" role="group" aria-labelledby="E23-question">
+<h3 id="E23-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E24" data-id="E24" aria-labelledby="E24-title">
+<div class="head">
+<p class="eyebrow">E24 · Made up, not from your games</p>
+<h2 id="E24-title" tabindex="-1">Example 24 of 40</h2>
+<p class="who">You are White, move 5.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, a4; knights b1, f3; pawns a2, b2, c2, d2, f2, g2, h2, e4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights c6, g8; pawns b5, e5, a6, c7, d7, f7, g7, h7. Green: the computer&#39;s choice, from a4 to b3. Red: your move, from e1 to g1. Orange: their reply, from b5 to a4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="330" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wB" x="30" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="130" y="300" width="100" height="100"/><use href="#piece-bP" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="73.6,456.4 138.3,521.0 127.7,531.6 174.3,544.3 161.6,497.7 151.0,508.3 86.4,443.6"/><polygon class="arrow arrow-played" points="480.0,759.0 630.0,759.0 630.0,774.0 672.0,750.0 630.0,726.0 630.0,741.0 480.0,741.0"/><polygon class="arrow arrow-opponent" points="173.6,343.6 109.0,408.3 98.4,397.7 85.7,444.3 132.3,431.6 121.7,421.0 186.4,356.4"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 5. O-O</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You played this in less than a second. After your move, their pawn could take your bishop on a4.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Count to three before every move.</p></div>
+<div class="question" role="group" aria-labelledby="E24-question">
+<h3 id="E24-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E25" data-id="E25" aria-labelledby="E25-title">
+<div class="head">
+<p class="eyebrow">E25 · From one of your games</p>
+<h2 id="E25-title" tabindex="-1">Example 25 of 40</h2>
+<p class="who">You are White, move 9.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, f1; bishops c1, c4; knights c3, f3; pawns a2, b2, f2, g2, h2, d4, e4. Black: king e8; queen f6; rooks a8, h8; bishops b4, g4; knights c6, g8; pawns d6, a7, b7, c7, f7, g7, h7. Green: the computer&#39;s choice, from c3 to d5. Red: your move, from a2 to a3. Orange: their reply, from b4 to c3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wR" x="530" y="700" width="100" height="100"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-bB" x="130" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="630" y="400" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bQ" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="288.0,554.0 365.7,398.7 379.1,405.5 376.4,357.2 336.2,384.0 349.6,390.7 272.0,546.0"/><polygon class="arrow arrow-played" points="89.0,650.0 89.0,600.0 104.0,600.0 80.0,558.0 56.0,600.0 71.0,600.0 71.0,650.0"/><polygon class="arrow arrow-opponent" points="173.6,456.4 238.3,521.0 227.7,531.6 274.3,544.3 261.6,497.7 251.0,508.3 186.4,443.6"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 9. a3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You had the better position. After your move, their bishop could take your knight on c3. You could take back.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E25-question">
+<h3 id="E25-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E26" data-id="E26" aria-labelledby="E26-title">
+<div class="head">
+<p class="eyebrow">E26 · From one of your games</p>
+<h2 id="E26-title" tabindex="-1">Example 26 of 40</h2>
+<p class="who">You are Black, move 10.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, f1; bishops c4, g5; knights c3, f3; pawns a2, b2, c2, f2, g2, h2, d3. Black: king g8; queen d6; rooks a8, f8; bishops g7, c8; knights f6, b8; pawns c6, g6, a7, b7, e7, f7, h7. Green: the computer&#39;s choice, from b7 to b5. Red: your move, from f6 to g4."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wQ" x="430" y="0" width="100" height="100"/><use href="#piece-wR" x="230" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="30" y="100" width="100" height="100"/><use href="#piece-wN" x="530" y="200" width="100" height="100"/><use href="#piece-wP" x="430" y="200" width="100" height="100"/><use href="#piece-wN" x="230" y="200" width="100" height="100"/><use href="#piece-wB" x="530" y="300" width="100" height="100"/><use href="#piece-wB" x="130" y="400" width="100" height="100"/><use href="#piece-bP" x="530" y="500" width="100" height="100"/><use href="#piece-bQ" x="430" y="500" width="100" height="100"/><use href="#piece-bN" x="230" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="630" y="600" width="100" height="100"/><use href="#piece-bP" x="330" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bB" x="130" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bN" x="630" y="700" width="100" height="100"/><use href="#piece-bB" x="530" y="700" width="100" height="100"/><use href="#piece-bR" x="230" y="700" width="100" height="100"/><use href="#piece-bK" x="130" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="689.0,650.0 689.0,500.0 704.0,500.0 680.0,458.0 656.0,500.0 671.0,500.0 671.0,650.0"/><polygon class="arrow arrow-played" points="288.0,546.0 210.4,390.7 223.8,384.0 183.6,357.2 180.9,405.5 194.3,398.7 272.0,554.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 10... Ng4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved the same knight again. It was under attack. The knight on b8 and the bishop on c8 were still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A little</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E26-question">
+<h3 id="E26-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E27" data-id="E27" aria-labelledby="E27-title">
+<div class="head">
+<p class="eyebrow">E27 · From one of your games</p>
+<h2 id="E27-title" tabindex="-1">Example 27 of 40</h2>
+<p class="who">You are Black, move 56.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king f3; rook f8. Black: king e5; rook e4; pawn f5. Green: the computer&#39;s choice, from e4 to f4. Red: your move, from f5 to f4. Orange: their reply, from f8 to e8."><use href="#squares"/><use href="#piece-wK" x="230" y="200" width="100" height="100"/><use href="#piece-bR" x="330" y="300" width="100" height="100"/><use href="#piece-bK" x="330" y="400" width="100" height="100"/><use href="#piece-bP" x="230" y="400" width="100" height="100"/><use href="#piece-wR" x="230" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="380.0,341.0 330.0,341.0 330.0,326.0 288.0,350.0 330.0,374.0 330.0,359.0 380.0,359.0"/><polygon class="arrow arrow-played" points="289.0,450.0 289.0,400.0 304.0,400.0 280.0,358.0 256.0,400.0 271.0,400.0 271.0,450.0"/><polygon class="arrow arrow-opponent" points="280.0,759.0 330.0,759.0 330.0,774.0 372.0,750.0 330.0,726.0 330.0,741.0 280.0,741.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 56... f4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their rook could give check. When your king moves away, they take the rook behind it.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E27-question">
+<h3 id="E27-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E28" data-id="E28" aria-labelledby="E28-title">
+<div class="head">
+<p class="eyebrow">E28 · From one of your games</p>
+<h2 id="E28-title" tabindex="-1">Example 28 of 40</h2>
+<p class="who">You are White, move 7.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen f3; rooks a1, h1; bishops c1, c4; knight b1; pawns a2, b2, c2, f2, g2, h3, d4, e4. Black: king e8; queen d8; rooks a8, h8; bishop g7; knights f6, b8; pawns d6, g6, a7, b7, c7, e7, f7, h7. Green: the computer&#39;s choice, from e4 to e5. Red: your move, from b1 to c3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wQ" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="730" y="500" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bN" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="630" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="430" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bB" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bN" x="130" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="489.0,450.0 489.0,400.0 504.0,400.0 480.0,358.0 456.0,400.0 471.0,400.0 471.0,450.0"/><polygon class="arrow arrow-played" points="188.0,754.0 265.7,598.7 279.1,605.5 276.4,557.2 236.2,584.0 249.6,590.7 172.0,746.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 7. Nc3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You had the better position. You brought out a knight. Pushing your pawn to e5 would have attacked their knight on f6 and let your queen attack b7.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E28-question">
+<h3 id="E28-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E29" data-id="E29" aria-labelledby="E29-title">
+<div class="head">
+<p class="eyebrow">E29 · From one of your games</p>
+<h2 id="E29-title" tabindex="-1">Example 29 of 40</h2>
+<p class="who">You are Black, move 5.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king d1; rooks a1, h1; bishops c1, f1; knights b1, g1; pawns a2, b2, c2, f2, g2, h2, e5. Black: king e8; rooks a8, h8; bishops c8, f8; knights f6, b8; pawns a7, b7, c7, e7, f7, g7, h7. Green: the computer&#39;s choice, from f6 to g4. Red: your move, from f6 to d7."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wN" x="630" y="0" width="100" height="100"/><use href="#piece-wB" x="530" y="0" width="100" height="100"/><use href="#piece-wK" x="430" y="0" width="100" height="100"/><use href="#piece-wB" x="230" y="0" width="100" height="100"/><use href="#piece-wN" x="130" y="0" width="100" height="100"/><use href="#piece-wR" x="30" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="530" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wP" x="30" y="100" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-bN" x="230" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="630" y="600" width="100" height="100"/><use href="#piece-bP" x="530" y="600" width="100" height="100"/><use href="#piece-bP" x="330" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bP" x="130" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bN" x="630" y="700" width="100" height="100"/><use href="#piece-bB" x="530" y="700" width="100" height="100"/><use href="#piece-bK" x="330" y="700" width="100" height="100"/><use href="#piece-bB" x="230" y="700" width="100" height="100"/><use href="#piece-bR" x="30" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="288.0,546.0 210.4,390.7 223.8,384.0 183.6,357.2 180.9,405.5 194.3,398.7 272.0,554.0"/><polygon class="arrow arrow-played" points="276.0,558.0 431.3,635.7 424.5,649.1 472.8,646.4 446.0,606.2 439.3,619.6 284.0,542.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 5... Nfd7</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved the same knight again. It was under attack. The knight on b8, the bishop on c8 and the bishop on f8 were still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A little</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E29-question">
+<h3 id="E29-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E30" data-id="E30" aria-labelledby="E30-title">
+<div class="head">
+<p class="eyebrow">E30 · From one of your games</p>
+<h2 id="E30-title" tabindex="-1">Example 30 of 40</h2>
+<p class="who">You are White, move 28.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king h1; queen f3; rooks f1, f2; bishop c4; knight c3; pawns b2, c2, g2, h3, a4, e4, d5. Black: king g8; queen g5; rooks a8, f8; bishop d7; pawns c5, a6, b6, d6, f6, h6, g7. Red: your move, from b2 to b3."><use href="#squares"/><use href="#piece-wR" x="530" y="700" width="100" height="100"/><use href="#piece-wK" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wR" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wQ" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="730" y="500" width="100" height="100"/><use href="#piece-wP" x="30" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="230" y="300" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bQ" x="630" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="130" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="730" y="200" width="100" height="100"/><use href="#piece-bB" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bR" x="530" y="0" width="100" height="100"/><use href="#piece-bK" x="630" y="0" width="100" height="100"/><polygon class="arrow arrow-played" points="189.0,650.0 189.0,600.0 204.0,600.0 180.0,558.0 156.0,600.0 171.0,600.0 171.0,650.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li></ul>
+<p class="code muted">Move played: 28. b3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">At move 20 you had 3:50 left. By move 28 you were down to 0:37. Your lowest was 0:00.</p>
+
+<div class="coach"><h3>The coach would say:</h3><p>Have 5 minutes left at move 20.</p></div>
+<div class="question" role="group" aria-labelledby="E30-question">
+<h3 id="E30-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E31" data-id="E31" aria-labelledby="E31-title">
+<div class="head">
+<p class="eyebrow">E31 · From one of your games</p>
+<h2 id="E31-title" tabindex="-1">Example 31 of 40</h2>
+<p class="who">You are White, move 9.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, f1; bishops c1, c4; knights c3, f3; pawns a2, b2, f2, g2, h2, d4, e4. Black: king e8; queen f6; rooks a8, h8; bishops b4, g4; knights c6, g8; pawns d6, a7, b7, c7, f7, g7, h7. Green: the computer&#39;s choice, from c3 to d5. Red: your move, from a2 to a3. Orange: their reply, from b4 to c3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wR" x="530" y="700" width="100" height="100"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-bB" x="130" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="630" y="400" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bQ" x="530" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="288.0,554.0 365.7,398.7 379.1,405.5 376.4,357.2 336.2,384.0 349.6,390.7 272.0,546.0"/><polygon class="arrow arrow-played" points="89.0,650.0 89.0,600.0 104.0,600.0 80.0,558.0 56.0,600.0 71.0,600.0 71.0,650.0"/><polygon class="arrow arrow-opponent" points="173.6,456.4 238.3,521.0 227.7,531.6 274.3,544.3 261.6,497.7 251.0,508.3 186.4,443.6"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 9. a3</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their bishop could take your knight on c3. You could take back.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E31-question">
+<h3 id="E31-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E32" data-id="E32" aria-labelledby="E32-title">
+<div class="head">
+<p class="eyebrow">E32 · From one of your games</p>
+<h2 id="E32-title" tabindex="-1">Example 32 of 40</h2>
+<p class="who">You are White, move 3.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, f1; knights b1, f3; pawns a2, b2, c2, d2, f2, g2, h2, e4. Black: king e8; queen d8; rooks a8, h8; bishops c8, f8; knights c6, g8; pawns e5, a7, b7, c7, d7, f7, g7, h7. Green: the computer&#39;s choice, from f1 to b5. Red: your move, from f1 to c4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wB" x="530" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="330" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="430" y="300" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="586.4,743.6 221.7,379.0 232.3,368.4 185.7,355.7 198.4,402.3 209.0,391.7 573.6,756.4"/><polygon class="arrow arrow-played" points="586.4,743.6 321.7,479.0 332.3,468.4 285.7,455.7 298.4,502.3 309.0,491.7 573.6,756.4"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 3. Bc4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You played this in less than 2 seconds. Your bishop came out to c4.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>Nothing much</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Count to three before every move.</p></div>
+<div class="question" role="group" aria-labelledby="E32-question">
+<h3 id="E32-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E33" data-id="E33" aria-labelledby="E33-title">
+<div class="head">
+<p class="eyebrow">E33 · From one of your games</p>
+<h2 id="E33-title" tabindex="-1">Example 33 of 40</h2>
+<p class="who">You are Black, move 16.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen b3; rook a1; bishops c1, f3; knight b5; pawns a2, b2, f2, g2, e3, h3, c4. Black: king g8; queen e7; rook d8; bishop g7; knights e4, c6; pawns e5, b6, g6, a7, c7, f7, h7. Green: the computer&#39;s choice, from e4 to c5. Red: your move, from c6 to a5. Orange: their reply, from b3 to c2."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wB" x="530" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wQ" x="630" y="200" width="100" height="100"/><use href="#piece-wP" x="330" y="200" width="100" height="100"/><use href="#piece-wB" x="230" y="200" width="100" height="100"/><use href="#piece-wP" x="30" y="200" width="100" height="100"/><use href="#piece-wP" x="530" y="300" width="100" height="100"/><use href="#piece-bN" x="330" y="300" width="100" height="100"/><use href="#piece-wN" x="630" y="400" width="100" height="100"/><use href="#piece-bP" x="330" y="400" width="100" height="100"/><use href="#piece-bP" x="630" y="500" width="100" height="100"/><use href="#piece-bN" x="530" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="530" y="600" width="100" height="100"/><use href="#piece-bQ" x="330" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bB" x="130" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="430" y="700" width="100" height="100"/><use href="#piece-bK" x="130" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="376.0,358.0 531.3,435.7 524.5,449.1 572.8,446.4 546.0,406.2 539.3,419.6 384.0,342.0"/><polygon class="arrow arrow-played" points="584.0,558.0 739.3,480.4 746.0,493.8 772.8,453.6 724.5,450.9 731.3,464.3 576.0,542.0"/><polygon class="arrow arrow-opponent" points="686.4,243.6 621.7,179.0 632.3,168.4 585.7,155.7 598.4,202.3 609.0,191.7 673.6,256.4"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 16... Na5</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You had the better position. Your knight on e4 was under attack, and you moved the other knight to attack their queen. The queen could then go to c2 and attack the e4 knight too.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E33-question">
+<h3 id="E33-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E34" data-id="E34" aria-labelledby="E34-title">
+<div class="head">
+<p class="eyebrow">E34 · From one of your games</p>
+<h2 id="E34-title" tabindex="-1">Example 34 of 40</h2>
+<p class="who">You are Black, move 13.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen f3; rooks a1, f1; bishop b3; knight a4; pawns a2, b2, f2, g2, c3, d3, h3, e4. Black: king g8; queen d8; rooks a8, f8; bishop f6; knight b8; pawns b4, c5, d6, g6, a7, e7, f7, h7. Green: the computer&#39;s choice, from b8 to c6. Red: your move, from a7 to a5. Orange: their reply, from e4 to e5."><use href="#squares"/><use href="#piece-wR" x="730" y="0" width="100" height="100"/><use href="#piece-wR" x="230" y="0" width="100" height="100"/><use href="#piece-wK" x="130" y="0" width="100" height="100"/><use href="#piece-wP" x="730" y="100" width="100" height="100"/><use href="#piece-wP" x="630" y="100" width="100" height="100"/><use href="#piece-wP" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="130" y="100" width="100" height="100"/><use href="#piece-wB" x="630" y="200" width="100" height="100"/><use href="#piece-wP" x="530" y="200" width="100" height="100"/><use href="#piece-wP" x="430" y="200" width="100" height="100"/><use href="#piece-wQ" x="230" y="200" width="100" height="100"/><use href="#piece-wP" x="30" y="200" width="100" height="100"/><use href="#piece-wN" x="730" y="300" width="100" height="100"/><use href="#piece-bP" x="630" y="300" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bP" x="530" y="400" width="100" height="100"/><use href="#piece-bP" x="430" y="500" width="100" height="100"/><use href="#piece-bB" x="230" y="500" width="100" height="100"/><use href="#piece-bP" x="130" y="500" width="100" height="100"/><use href="#piece-bP" x="730" y="600" width="100" height="100"/><use href="#piece-bP" x="330" y="600" width="100" height="100"/><use href="#piece-bP" x="230" y="600" width="100" height="100"/><use href="#piece-bP" x="30" y="600" width="100" height="100"/><use href="#piece-bR" x="730" y="700" width="100" height="100"/><use href="#piece-bN" x="630" y="700" width="100" height="100"/><use href="#piece-bQ" x="430" y="700" width="100" height="100"/><use href="#piece-bR" x="230" y="700" width="100" height="100"/><use href="#piece-bK" x="130" y="700" width="100" height="100"/><polygon class="arrow arrow-best" points="688.0,746.0 610.4,590.7 623.8,584.0 583.6,557.2 580.9,605.5 594.3,598.7 672.0,754.0"/><polygon class="arrow arrow-played" points="789.0,650.0 789.0,500.0 804.0,500.0 780.0,458.0 756.0,500.0 771.0,500.0 771.0,650.0"/><polygon class="arrow arrow-opponent" points="371.0,350.0 371.0,400.0 356.0,400.0 380.0,442.0 404.0,400.0 389.0,400.0 389.0,350.0"/><use href="#coords-black"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 13... a5</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved a pawn. The knight on b8 was still at home. Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E34-question">
+<h3 id="E34-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E35" data-id="E35" aria-labelledby="E35-title">
+<div class="head">
+<p class="eyebrow">E35 · From one of your games</p>
+<h2 id="E35-title" tabindex="-1">Example 35 of 40</h2>
+<p class="who">You are White, move 34.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king c4; bishops e5, b7; pawns a2, f2, g3, h3. Black: king e7; rook h7; bishop d1; pawns f5, a7. Green: the computer&#39;s choice, from b7 to g2. Red: your move, from h3 to h4. Orange: their reply, from e7 to e6."><use href="#squares"/><use href="#piece-bB" x="330" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="500" width="100" height="100"/><use href="#piece-wP" x="730" y="500" width="100" height="100"/><use href="#piece-wK" x="230" y="400" width="100" height="100"/><use href="#piece-wB" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="530" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-wB" x="130" y="100" width="100" height="100"/><use href="#piece-bK" x="430" y="100" width="100" height="100"/><use href="#piece-bR" x="730" y="100" width="100" height="100"/><polygon class="arrow arrow-best" points="173.6,156.4 638.3,621.0 627.7,631.6 674.3,644.3 661.6,597.7 651.0,608.3 186.4,143.6"/><polygon class="arrow arrow-played" points="789.0,550.0 789.0,500.0 804.0,500.0 780.0,458.0 756.0,500.0 771.0,500.0 771.0,550.0"/><polygon class="arrow arrow-opponent" points="471.0,150.0 471.0,200.0 456.0,200.0 480.0,242.0 504.0,200.0 489.0,200.0 489.0,150.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 34. h4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their king could step to e6. That attacks one of your bishops and lets their rook attack the other.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E35-question">
+<h3 id="E35-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E36" data-id="E36" aria-labelledby="E36-title">
+<div class="head">
+<p class="eyebrow">E36 · From one of your games</p>
+<h2 id="E36-title" tabindex="-1">Example 36 of 40</h2>
+<p class="who">You are White, move 47.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen e6; pawns f2, g2, h3, d7. Black: king c7. Red: your move, from e6 to e7."><use href="#squares"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="500" width="100" height="100"/><use href="#piece-wQ" x="430" y="200" width="100" height="100"/><use href="#piece-bK" x="230" y="100" width="100" height="100"/><use href="#piece-wP" x="330" y="100" width="100" height="100"/><polygon class="arrow arrow-played" points="489.0,250.0 489.0,200.0 504.0,200.0 480.0,158.0 456.0,200.0 471.0,200.0 471.0,250.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li></ul>
+<p class="code muted">Move played: 47. Qe7</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">At move 20 you had 4:47 left. By move 47 you were down to 0:59. Your lowest was 0:49.</p>
+
+<div class="coach"><h3>The coach would say:</h3><p>Have 5 minutes left at move 20.</p></div>
+<div class="question" role="group" aria-labelledby="E36-question">
+<h3 id="E36-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E37" data-id="E37" aria-labelledby="E37-title">
+<div class="head">
+<p class="eyebrow">E37 · From one of your games</p>
+<h2 id="E37-title" tabindex="-1">Example 37 of 40</h2>
+<p class="who">You are White, move 3.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, f1; knights b1, f3; pawns a2, b2, c2, d2, f2, g2, h2, e4. Black: king e8; queen d8; rooks a8, h8; bishops c5, c8; knights b8, g8; pawns e5, a7, b7, c7, d7, f7, g7, h7. Green: the computer&#39;s choice, from f3 to e5. Red: your move, from f1 to c4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wN" x="130" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wB" x="530" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="330" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="230" y="300" width="100" height="100"/><use href="#piece-bP" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="330" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bN" x="130" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="588.0,546.0 510.4,390.7 523.8,384.0 483.6,357.2 480.9,405.5 494.3,398.7 572.0,554.0"/><polygon class="arrow arrow-played" points="586.4,743.6 321.7,479.0 332.3,468.4 285.7,455.7 298.4,502.3 309.0,491.7 573.6,756.4"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 3. Bc4</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You played this in less than a second. Their pawn on e5 had no defender, so you could have taken it.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Count to three before every move.</p></div>
+<div class="question" role="group" aria-labelledby="E37-question">
+<h3 id="E37-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E38" data-id="E38" aria-labelledby="E38-title">
+<div class="head">
+<p class="eyebrow">E38 · From one of your games</p>
+<h2 id="E38-title" tabindex="-1">Example 38 of 40</h2>
+<p class="who">You are White, move 10.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, e1; bishops c1, b3; knights c3, f3; pawns a2, b2, c2, f2, g2, h2, e4, d5. Black: king e8; queen e7; rooks a8, h8; bishops b7, f8; knights b8, g8; pawns b5, e5, g5, a6, d6, h6, c7, f7. Green: the computer&#39;s choice, from a2 to a4. Red: your move, from c1 to d2. Orange: their reply, from g5 to g4."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wR" x="430" y="700" width="100" height="100"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wB" x="130" y="500" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bP" x="130" y="300" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bP" x="430" y="300" width="100" height="100"/><use href="#piece-bP" x="630" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="730" y="200" width="100" height="100"/><use href="#piece-bB" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bQ" x="430" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bN" x="130" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bB" x="530" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="89.0,650.0 89.0,500.0 104.0,500.0 80.0,458.0 56.0,500.0 71.0,500.0 71.0,650.0"/><polygon class="arrow arrow-played" points="286.4,756.4 351.0,691.7 361.6,702.3 374.3,655.7 327.7,668.4 338.3,679.0 273.6,743.6"/><polygon class="arrow arrow-opponent" points="671.0,350.0 671.0,400.0 656.0,400.0 680.0,442.0 704.0,400.0 689.0,400.0 689.0,350.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 10. Bd2</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You had the better position. After your move, their pawn could go to g4 and attack your knight.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>When you&#39;re ahead, make the safe move, not the clever one.</p></div>
+<div class="question" role="group" aria-labelledby="E38-question">
+<h3 id="E38-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E39" data-id="E39" aria-labelledby="E39-title">
+<div class="head">
+<p class="eyebrow">E39 · From one of your games</p>
+<h2 id="E39-title" tabindex="-1">Example 39 of 40</h2>
+<p class="who">You are White, move 8.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king e1; queen d1; rooks a1, h1; bishops c1, c4; knights c3, f3; pawns a2, b2, f2, g2, h2, d4, e4. Black: king e8; queen d8; rooks a8, h8; bishops b4, g4; knights c6, g8; pawns d6, a7, b7, c7, f7, g7, h7. Green: the computer&#39;s choice, from e1 to g1. Red: your move, from d4 to d5."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wB" x="230" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wK" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="730" y="700" width="100" height="100"/><use href="#piece-wP" x="30" y="600" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="530" y="500" width="100" height="100"/><use href="#piece-bB" x="130" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="400" width="100" height="100"/><use href="#piece-wP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="630" y="400" width="100" height="100"/><use href="#piece-bN" x="230" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="30" y="100" width="100" height="100"/><use href="#piece-bP" x="130" y="100" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bP" x="730" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bK" x="430" y="0" width="100" height="100"/><use href="#piece-bN" x="630" y="0" width="100" height="100"/><use href="#piece-bR" x="730" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="480.0,759.0 630.0,759.0 630.0,774.0 672.0,750.0 630.0,726.0 630.0,741.0 480.0,741.0"/><polygon class="arrow arrow-played" points="389.0,450.0 389.0,400.0 404.0,400.0 380.0,358.0 356.0,400.0 371.0,400.0 371.0,450.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 8. d5</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">You moved a pawn. The bishop on c1 was still at home.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A little</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.</p></div>
+<div class="question" role="group" aria-labelledby="E39-question">
+<h3 id="E39-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<section class="card example" id="E40" data-id="E40" aria-labelledby="E40-title">
+<div class="head">
+<p class="eyebrow">E40 · From one of your games</p>
+<h2 id="E40-title" tabindex="-1">Example 40 of 40</h2>
+<p class="who">You are White, move 18.</p>
+</div>
+<div class="board-side">
+<svg class="board" viewBox="0 0 830 838" role="img" aria-label="Chess board before the move. White: king g1; queen d1; rooks a1, f1; bishops e1, c4; knights c3, e3; pawns b2, c2, f2, g2, h2, a4, d5. Black: king g8; queen d8; rooks a8, f8; bishops f4, c8; knight g5; pawns e4, a6, b6, d6, h6, c7, f7, g7. Green: the computer&#39;s choice, from c3 to e2. Red: your move, from e1 to d2. Orange: their reply, from g5 to f3."><use href="#squares"/><use href="#piece-wR" x="30" y="700" width="100" height="100"/><use href="#piece-wQ" x="330" y="700" width="100" height="100"/><use href="#piece-wB" x="430" y="700" width="100" height="100"/><use href="#piece-wR" x="530" y="700" width="100" height="100"/><use href="#piece-wK" x="630" y="700" width="100" height="100"/><use href="#piece-wP" x="130" y="600" width="100" height="100"/><use href="#piece-wP" x="230" y="600" width="100" height="100"/><use href="#piece-wP" x="530" y="600" width="100" height="100"/><use href="#piece-wP" x="630" y="600" width="100" height="100"/><use href="#piece-wP" x="730" y="600" width="100" height="100"/><use href="#piece-wN" x="230" y="500" width="100" height="100"/><use href="#piece-wN" x="430" y="500" width="100" height="100"/><use href="#piece-wP" x="30" y="400" width="100" height="100"/><use href="#piece-wB" x="230" y="400" width="100" height="100"/><use href="#piece-bP" x="430" y="400" width="100" height="100"/><use href="#piece-bB" x="530" y="400" width="100" height="100"/><use href="#piece-wP" x="330" y="300" width="100" height="100"/><use href="#piece-bN" x="630" y="300" width="100" height="100"/><use href="#piece-bP" x="30" y="200" width="100" height="100"/><use href="#piece-bP" x="130" y="200" width="100" height="100"/><use href="#piece-bP" x="330" y="200" width="100" height="100"/><use href="#piece-bP" x="730" y="200" width="100" height="100"/><use href="#piece-bP" x="230" y="100" width="100" height="100"/><use href="#piece-bP" x="530" y="100" width="100" height="100"/><use href="#piece-bP" x="630" y="100" width="100" height="100"/><use href="#piece-bR" x="30" y="0" width="100" height="100"/><use href="#piece-bB" x="230" y="0" width="100" height="100"/><use href="#piece-bQ" x="330" y="0" width="100" height="100"/><use href="#piece-bR" x="530" y="0" width="100" height="100"/><use href="#piece-bK" x="630" y="0" width="100" height="100"/><polygon class="arrow arrow-best" points="276.0,558.0 431.3,635.7 424.5,649.1 472.8,646.4 446.0,606.2 439.3,619.6 284.0,542.0"/><polygon class="arrow arrow-played" points="486.4,743.6 421.7,679.0 432.3,668.4 385.7,655.7 398.4,702.3 409.0,691.7 473.6,756.4"/><polygon class="arrow arrow-opponent" points="672.0,346.0 594.3,501.3 580.9,494.5 583.6,542.8 623.8,516.0 610.4,509.3 688.0,354.0"/><use href="#coords-white"/></svg>
+<ul class="legend"><li><span class="swatch sw-played"></span>Red: your move</li><li><span class="swatch sw-opponent"></span>Orange: their reply</li><li><span class="swatch sw-best"></span>Green: the computer&#39;s choice</li></ul>
+<p class="code muted">Move played: 18. Bd2</p>
+</div>
+<div class="facts-side">
+<h3>What happened</h3>
+<p class="what">After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.</p>
+<p class="cost"><span class="muted">What the move cost you:</span> <strong>A lot</strong></p>
+<div class="coach"><h3>The coach would say:</h3><p>Before you move, look at every check and capture they would have, even from across the board.</p></div>
+<div class="question" role="group" aria-labelledby="E40-question">
+<h3 id="E40-question">Is this fair advice?</h3>
+<div class="answers"><button type="button" class="answer" data-answer="yes" aria-pressed="false">Yes</button><button type="button" class="answer" data-answer="no" aria-pressed="false">No</button><button type="button" class="answer" data-answer="not sure" aria-pressed="false">Not sure</button></div>
+</div>
+</div>
+</section>
+<nav class="nav" id="nav" aria-label="Examples" hidden>
+<button type="button" class="nav-btn" id="prev">← Previous</button>
+<button type="button" class="nav-btn" id="skip">Next unanswered</button>
+<button type="button" class="nav-btn" id="next">Next →</button>
+</nav>
+<section class="card out" aria-labelledby="out-title">
+<h2 id="out-title">Your answers</h2>
+<p>You can stop at any time and send what you have.</p>
+<button type="button" class="nav-btn" id="copy">Copy my answers</button>
+<p id="status" role="status"></p>
+<label for="text">Or select this text and copy it:</label>
+<textarea id="text" readonly spellcheck="false"></textarea>
+</section>
+<footer>Pieces: the &quot;cburnett&quot; set by Colin M.L. Burnett, GPLv2 or later, from the Lichess project.</footer>
+</main>
+<script>
+// The review page's script (M2-04 AC2): shows one example at a time and keeps the answers.
+// `page.ts` puts it inside the page. Without it, every example is shown one under the other.
+(() => {
+  const KEY = "chess-coach:example-review";
+  const cards = [...document.querySelectorAll(".example")];
+  const ids = cards.map((card) => card.dataset.id);
+  const byId = (id) => document.getElementById(id);
+  const [prev, next, skip, text, status] = ["prev", "next", "skip", "text", "status"].map(byId);
+  let answers = {};
+  let at = 0;
+
+  // Storage can be blocked, for example for a file opened from disk. The page works without it.
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+    for (const id of ids) {
+      if (["yes", "no", "not sure"].includes(saved[id])) answers[id] = saved[id];
+    }
+  } catch {
+    answers = {};
+  }
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(answers));
+    } catch {
+      // The answers stay on the page and in the text box.
+    }
+  };
+
+  /** The next example without an answer after this one, starting over at the end; -1 if none. */
+  const unanswered = () => {
+    for (let i = 1; i <= ids.length; i++) {
+      const index = (at + i) % ids.length;
+      if (!answers[ids[index]]) return index;
+    }
+    return -1;
+  };
+
+  const draw = () => {
+    const done = ids.filter((id) => answers[id]);
+    cards.forEach((card, i) => {
+      card.hidden = i !== at;
+      for (const button of card.querySelectorAll(".answer")) {
+        button.setAttribute("aria-pressed", String(button.dataset.answer === answers[ids[i]]));
+      }
+    });
+    byId("count").textContent = `${done.length} of ${ids.length} answered`;
+    byId("bar").value = done.length;
+    text.value = done.map((id) => `${id} ${answers[id]}`).join(", ");
+    prev.disabled = at === 0;
+    next.disabled = at === cards.length - 1;
+    next.classList.toggle("ready", Boolean(answers[ids[at]]) && !next.disabled);
+    skip.disabled = [-1, at].includes(unanswered());
+  };
+
+  const go = (index) => {
+    at = index;
+    draw();
+    cards[at].querySelector("h2").focus({ preventScroll: true });
+    cards[at].scrollIntoView({ block: "start" });
+  };
+
+  cards.forEach((card, i) => {
+    for (const button of card.querySelectorAll(".answer")) {
+      button.addEventListener("click", () => {
+        answers[ids[i]] = button.dataset.answer;
+        status.textContent = "";
+        save();
+        draw();
+      });
+    }
+  });
+  prev.addEventListener("click", () => go(at - 1));
+  next.addEventListener("click", () => go(at + 1));
+  skip.addEventListener("click", () => go(unanswered()));
+
+  byId("copy").addEventListener("click", async () => {
+    if (!text.value) {
+      status.textContent = "Nothing to copy yet. Answer an example first.";
+      return;
+    }
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text.value);
+      copied = true;
+    } catch {
+      text.focus();
+      text.select();
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+    }
+    status.textContent = copied
+      ? "Copied. Paste it into your reply."
+      : "Your browser blocked copying. The text below is selected, so copy it from there.";
+  });
+
+  byId("nav").hidden = false;
+  const first = ids.findIndex((id) => !answers[id]);
+  at = first === -1 ? 0 : first;
+  draw();
+})();
+</script>
+</body>
+</html>
