@@ -18,7 +18,7 @@ import {
   TREND_MIN_CHANGE,
   WINDOW_GAMES,
 } from "../core/index.ts";
-import { rankHabits, storedFocus } from "../patterns/focus.ts";
+import { pickByEvidence, rankHabits, storedFocus } from "../patterns/focus.ts";
 import { gameHabits, habitSummaries, topIdea } from "../patterns/index.ts";
 import { type AnalysedGameRef, analysedGames } from "../patterns/load.ts";
 
@@ -48,6 +48,8 @@ export interface FocusView {
   focus: Focus;
   /** The focus before this one was the same habit. */
   again: boolean;
+  /** Its reason is still true of today's games; if not, the report says it was when picked. */
+  reasonHolds: boolean;
   /** The base time of the most recent game with a clock; null if there is none. */
   goalBaseMs: number | null;
   /** The clock `keep_time` asks for at move `CLOCK_GOAL_MOVE`; null like `goalBaseMs`. */
@@ -92,10 +94,12 @@ export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): 
   const summary = summaryOf(summaries, focus.habit);
   const goalBaseMs = baseOfNewestClockGame(db);
   const minGames = overrides.MIN_ANALYSED_GAMES ?? MIN_ANALYSED_GAMES;
+  const progress = progressOf(db, focus, games, minGames, overrides);
   return {
     kind: "focus",
     focus,
     again: habitBefore(db, focus) === focus.habit,
+    reasonHolds: reasonHolds(focus, progress, summaries),
     goalBaseMs,
     goalMs: goalBaseMs === null ? null : goalBaseMs * CLOCK_GOAL_SHARE,
     summary,
@@ -105,7 +109,7 @@ export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): 
     minGames,
     idea: topIdea(db, focus.habit, { overrides }),
     trend: trendOf(db, summary, games.length, overrides),
-    progress: progressOf(db, focus, games, minGames, overrides),
+    progress,
     alsoWatch: rankHabits(summaries).find((s) => s.habit !== focus.habit)?.habit ?? null,
     goingWell: goingWell(summaries.filter((s) => s.habit !== focus.habit)),
   };
@@ -115,6 +119,16 @@ function summaryOf(summaries: readonly HabitSummary[], habit: Habit): HabitSumma
   const found = summaries.find((s) => s.habit === habit);
   if (!found) throw new Error(`No summary for ${habit}`);
   return found;
+}
+
+/**
+ * `nothing_stands_out` holds until a new game is analysed, or an older one analysed later makes a
+ * habit stand out. `first` and `evidence` always hold: their sentences give today's counts.
+ */
+function reasonHolds(focus: Focus, progress: Progress, summaries: readonly HabitSummary[]) {
+  if (focus.reason === "too_few_games") return !progress.over;
+  if (focus.reason !== "nothing_stands_out") return true;
+  return progress.played === 0 && pickByEvidence(summaries).reason === focus.reason;
 }
 
 function trendOf(

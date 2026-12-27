@@ -156,12 +156,16 @@ function slipCounts(
   return `${HABIT_WORDS[habit].slipped} in ${slipGames} of your last ${windowGames} games${rest}.`;
 }
 
-export function whyLine({ focus, summary, windowGames }: FocusView): string {
+export function whyLine({ focus, reasonHolds, summary, windowGames }: FocusView): string {
   switch (focus.reason) {
     case "too_few_games":
-      return "Why: there are too few games to tell yet, and this is the best place to start.";
+      return reasonHolds
+        ? "Why: there are too few games to tell yet, and this is the best place to start."
+        : "Why: when this focus was picked, there were too few games to tell, and this was the best place to start.";
     case "nothing_stands_out":
-      return `Why: nothing stands out in your last ${windowGames} games, and this habit helps in every game.`;
+      return reasonHolds
+        ? `Why: nothing stands out in your last ${windowGames} games, and this habit helps in every game.`
+        : `Why: when this focus was picked, nothing stood out in your last ${focus.windowGames} games, and this habit helps in every game.`;
     case "first":
       if (summary.games === 0) return "Why: running out of time is a common way to lose.";
       if (summary.slipGames === 0)
@@ -201,7 +205,8 @@ export function missedMostLine({ idea }: FocusView): string | null {
 export function progressLine({ focus, progress, analysedGames, minGames }: FocusView): string {
   const next = progress.over ? ' Run "coach analyze" to get your next focus.' : "";
   if (focus.reason === "too_few_games")
-    return `So far: ${analysedGames} of the ${minGames} games the coach needs to choose a focus for you.${next}`;
+    // More than enough when `coach analyze` stopped before it could pick the next focus.
+    return `So far: ${Math.min(analysedGames, minGames)} of the ${minGames} games the coach needs to choose a focus for you.${next}`;
   const { played, kept, unchecked } = progress;
   const checked = played > unchecked ? ` You kept to it in ${kept || "none"} of them.` : "";
   const rest = unchecked === 0 ? "" : ` ${unchecked} couldn't be checked.`;
@@ -280,7 +285,7 @@ export function clockLines({ goalBaseMs, summaries }: FocusView, clock: ClockMea
     `You ran very low on time in ${keepTime?.slipGames} of the ${keepTime?.games} games with clock times.`,
     `Blunders made when very low on time: ${buckets.time_trouble.blunders} of ${blunders}.`,
     medianShareLeft === null || goalBaseMs === null
-      ? `No game with clock times reached move ${CLOCK_MEASURE_MOVE}.`
+      ? `No game with clock times and a known starting time reached move ${CLOCK_MEASURE_MOVE}.`
       : `After move ${CLOCK_MEASURE_MOVE} you usually have ${clockText(Math.round(medianShareLeft * goalBaseMs))} left of ${clockText(goalBaseMs)}.`,
   ];
 }

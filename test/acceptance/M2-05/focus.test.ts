@@ -5,12 +5,12 @@
 
 import type { Database } from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LINE_WIDTH } from "../../../src/cli/commands/report.ts";
+import { focusLines, LINE_WIDTH } from "../../../src/cli/commands/report.ts";
 import { type FocusReason, HABITS, type Habit } from "../../../src/core/index.ts";
 import { focusReport } from "../../../src/report/index.ts";
 import { emptyDb, shuffle } from "../M2-02/helpers.ts";
 import { play, times } from "../M2-03/helpers.ts";
-import { detailLines, lines, pick, playGame, text, view } from "./helpers.ts";
+import { clock, detailLines, lines, pick, playGame, text, view } from "./helpers.ts";
 
 let db: Database;
 beforeEach(() => {
@@ -141,6 +141,47 @@ describe("M2-05 AC1: focus first", () => {
     );
   });
 
+  describe("nothing stood out when it was picked", () => {
+    const today = (n: number) =>
+      `Why: nothing stands out in your last ${n} games, and this habit helps in every game.`;
+    const thatDay = (n: number) =>
+      `Why: when this focus was picked, nothing stood out in your last ${n} games, and this habit helps in every game.`;
+    const start = (codes: string[]) => {
+      play(db, codes);
+      pick(db, "look_at_reply", "nothing_stands_out", [0, 0, Math.min(codes.length, 20)]);
+      expect(text(lines(db))).toContain(today(Math.min(codes.length, 20)));
+    };
+
+    it.each([
+      ["mistakes in lost games", [...times(4, "T-"), ...times(4, "R-")]],
+      ["mistakes in won games", times(8, "R+")],
+      ["one clean game", ["+"]],
+    ])("then %s: why is about the day of the pick", (_, codes) => {
+      start(times(15, "+"));
+      play(db, codes);
+      const output = text(lines(db));
+      expect(output).toContain(thatDay(15));
+      expect(output).not.toContain("nothing stands out");
+    });
+
+    it('then 8 lost games with the mistake: no contradiction with "That\'s worse."', () => {
+      start(times(32, "+"));
+      play(db, times(8, "R-"));
+      expect(text(lines(db))).toContain(
+        `${thatDay(20)} Before and now: you missed a check or a capture in 0 of the 20 games before, and in 8 of your last 20. That's worse.`,
+      );
+    });
+
+    it("then older games are analysed: today's sentence only while it is true", () => {
+      start(times(5, "+"));
+      play(db, times(5, "+"), "before");
+      expect(text(lines(db))).toContain(today(10));
+      play(db, times(5, "R-"), "before");
+      expect(view(db).progress.played).toBe(0);
+      expect(text(lines(db))).toContain(thatDay(5));
+    });
+  });
+
   it("says so when the same habit was picked again", () => {
     play(db, times(5, "T-"));
     pick(db, "keep_time", "first");
@@ -185,6 +226,19 @@ describe("M2-05 AC1: focus first", () => {
     const output = lines(db);
     expect(output[0]).toBe("YOUR FOCUS FOR NOW");
     expect(output).toContain("So far: 3 of the 5 games the coach needs to choose a focus for you.");
+  });
+
+  it("enough games, but coach analyze stopped before it picked: 5 of the 5, not 7", () => {
+    play(db, ["R-", "+", "+"]);
+    pick(db, "look_at_reply", "too_few_games");
+    play(db, times(4, "+"));
+    const output = text(lines(db));
+    expect(output).toContain(
+      'So far: 5 of the 5 games the coach needs to choose a focus for you. Run "coach analyze" to get your next focus.',
+    );
+    expect(output).toContain(
+      "Why: when this focus was picked, there were too few games to tell, and this was the best place to start.",
+    );
   });
 });
 
@@ -296,13 +350,15 @@ describe("M2-05 AC4: beginner words", () => {
 
   it.each(Object.entries(HISTORIES))("%s: no codes, percentages or ids, 20 lines", (_, codes) => {
     play(db, codes);
+    const measures = clock(db);
     for (const habit of HABITS) {
       for (const reason of REASONS) {
         for (const again of [false, true]) {
           pick(db, habit, reason, [3, 3, 20]);
-          const output = lines(db);
+          const report = focusReport(db);
+          const output = focusLines(report);
           expect(output.length).toBeLessThanOrEqual(20);
-          for (const line of [...output, ...detailLines(db)]) {
+          for (const line of focusLines(report, measures)) {
             expect(line).not.toMatch(MOVE_CODES);
             expect(line).not.toMatch(NOT_PLAIN);
             expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);

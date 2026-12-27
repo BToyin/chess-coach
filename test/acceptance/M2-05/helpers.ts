@@ -5,7 +5,12 @@ import { contextSettings, timeBucketOf } from "../../../src/analysis/context.ts"
 import { focusLines } from "../../../src/cli/commands/report.ts";
 import type { FocusReason, Habit } from "../../../src/core/index.ts";
 import { insertFocus } from "../../../src/db/repos/focuses.ts";
-import { clockMeasures, type FocusView, focusReport } from "../../../src/report/index.ts";
+import {
+  type ClockMeasures,
+  clockMeasures,
+  type FocusView,
+  focusReport,
+} from "../../../src/report/index.ts";
 import { addGame, type GameSpec } from "../M2-02/helpers.ts";
 import { newest } from "../M2-03/helpers.ts";
 
@@ -35,11 +40,10 @@ export function view(db: Database): FocusView {
 
 export const lines = (db: Database): string[] => focusLines(focusReport(db));
 
-export const detailLines = (db: Database): string[] =>
-  focusLines(
-    focusReport(db),
-    clockMeasures(db, (clock, base) => timeBucketOf(clock, base, contextSettings())),
-  );
+export const clock = (db: Database): ClockMeasures =>
+  clockMeasures(db, (ms, base) => timeBucketOf(ms, base, contextSettings()));
+
+export const detailLines = (db: Database): string[] => focusLines(focusReport(db), clock(db));
 
 /** The report with wrapped lines joined again, to look for a whole sentence. */
 export const text = (output: readonly string[]): string => output.join(" ");

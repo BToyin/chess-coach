@@ -123,6 +123,8 @@ describe("the 12 fixture games", () => {
 });
 
 describe("M2-05 AC5: the clock measures", () => {
+  const NONE_AT_MOVE_15 = "No game with clock times and a known starting time reached move 15.";
+
   it("fast moves, buckets and the middle clock at move 15, worked out by hand", () => {
     const blunder = { reply: "" };
     // Clocks not given fall by 10 s a move, and every move takes 10 s: at move 15, 7:30 is left.
@@ -176,7 +178,16 @@ describe("M2-05 AC5: the clock measures", () => {
     expect(output).toContain("  very low on time     -        (no moves)");
     expect(output).toContain("  with plenty of time  0  (0 in 160 moves)");
     expect(output).toContain("You ran very low on time in 0 of the 20 games with clock times.");
-    expect(output).toContain("No game with clock times reached move 15.");
+    expect(output).toContain(NONE_AT_MOVE_15);
+  });
+
+  it("starting time unknown: it doesn't say that no game reached move 15", () => {
+    for (const moves of [15, 22]) playGame(db, { moves: shuffle(moves), base: null });
+    pick(db, "look_at_reply", "too_few_games");
+    expect(detailLines(db).at(-1)).toBe(NONE_AT_MOVE_15);
+    // Still true with a known starting time in a game that ended before move 15.
+    playGame(db, { moves: shuffle(14) });
+    expect(detailLines(db).at(-1)).toBe(NONE_AT_MOVE_15);
   });
 
   it("no clocks at all: it says so", () => {
