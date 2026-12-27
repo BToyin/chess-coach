@@ -1119,6 +1119,12 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - **`coach report --board`** writes its own page, so it doesn't replace the page of the last game.
     - **Open:** "better or worse" is said even when only a few of the 20 games had clock times. Should it need a minimum?
 
+33. **Opening notes (M2-07).** Not yet answered; shown in its PR, and built as listed unless the owner says otherwise:
+    - The Italian mistake isn't counted when the engine also wanted to move that bishop.
+    - An early ...Bg4 in the Pirc counts until ...Bg7 and castling are both done.
+    - An opening that wasn't played isn't shown. The same mistake twice in one game counts as one game.
+    - The tips name squares (c4, g7), although reports otherwise avoid move codes.
+
 ---
 
 ## 16. Changelog
