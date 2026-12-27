@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  CHOOSE_REPORT,
   clockText,
   clockWords,
   gameLine,
@@ -13,6 +12,7 @@ import {
   reportLines,
   resultWords,
   timeControlWords,
+  wrap,
 } from "../../../src/cli/commands/report.ts";
 import type { ReportBlunder, ReportGame } from "../../../src/report/index.ts";
 
@@ -140,28 +140,31 @@ describe("reportLines", () => {
   });
 });
 
-describe("reportCommand", () => {
-  it("asks for a report when --last is not given, exit code 1", async () => {
-    const err: string[] = [];
-    expect(
-      await reportCommand({ home: "/nowhere", out: () => {}, err: (l) => err.push(l) }, {}),
-    ).toBe(1);
-    expect(err).toEqual([CHOOSE_REPORT]);
+describe("wrap", () => {
+  it("breaks between words, at the width and not before", () => {
+    expect(wrap("one two three", 7)).toEqual(["one two", "three"]);
+    expect(wrap("one two three", 13)).toEqual(["one two three"]);
   });
 
-  it("prints the error and its fix when there is no config", async () => {
-    const home = mkdtempSync(join(tmpdir(), "coach-report-"));
-    try {
-      const err: string[] = [];
-      const code = await reportCommand(
-        { home, out: () => {}, err: (l) => err.push(l) },
-        { last: true },
-      );
-      expect(code).toBe(1);
-      expect(err[0]).toMatch(/^Error: No config file at /);
-      expect(err[1]).toBe('Fix: Run "coach init" to create it.');
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
+  it("keeps a word longer than a line whole", () => {
+    expect(wrap("a checkmate b", 5)).toEqual(["a", "checkmate", "b"]);
   });
+});
+
+describe("reportCommand", () => {
+  it.each([{}, { last: true }])(
+    "prints the error and its fix without a config: %o",
+    async (opts) => {
+      const home = mkdtempSync(join(tmpdir(), "coach-report-"));
+      try {
+        const err: string[] = [];
+        const code = await reportCommand({ home, out: () => {}, err: (l) => err.push(l) }, opts);
+        expect(code).toBe(1);
+        expect(err[0]).toMatch(/^Error: No config file at /);
+        expect(err[1]).toBe('Fix: Run "coach init" to create it.');
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
 });

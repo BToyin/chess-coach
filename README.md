@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me build better habits, so 
 
 My chess.com rapid rating is below 1000. At this level games are decided by simple habits: keeping time for the end, looking at what the opponent can do, and bringing pieces out before pushing pawns. So the coach looks for the habits that show up across my games and gives me one to work on at a time.
 
-> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is planned. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is being built: `coach report` shows my focus. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
@@ -17,7 +17,7 @@ My chess.com rapid rating is below 1000. At this level games are decided by simp
 
 If there are too few games to tell, or nothing stands out, it says so and uses a general rule: look at their checks and captures before you move.
 
-Steps 4 to 6 are Milestone 2, which isn't built yet. Until then, `coach report --last` shows the three worst blunders of my last game.
+Steps 4 and 5 work in `coach report`. Step 6 isn't built yet. Until then, `coach report --last` shows the three worst blunders of my last game.
 
 ## Habits it checks
 
@@ -91,11 +91,31 @@ The commands that work so far, in the order you run them:
 | `coach init` | Asks for your chess.com username and sets up `~/.chess-coach/` |
 | `coach sync` | Downloads your new finished games from chess.com, without analysing them |
 | `coach analyze` | Downloads your new games first, as `coach sync` does, then checks your 20 most recent games with Stockfish and lists the blunders in each, games named by date and time, time control, your colour and the result (`--recent <n>` or `--all` for more) |
+| `coach report` | Shows your focus: the one habit to work on in your next 10 games, its rule and why (`--details` adds every habit and how you use your clock) |
 | `coach report --last` | Shows the 3 worst blunders of your most recent game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
 
 `coach analyze` starts by checking chess.com for new games and prints one line, such as `Checked chess.com: 2 new games.` If chess.com can't be reached, or keeps answering "too many requests", it prints a warning and analyses the games already saved. If chess.com doesn't know your username, it stops with the error and its fix, and analyses nothing. `coach analyze --no-sync` skips the download and analyses only the games already saved.
 
 `coach init` looks for Stockfish first as `stockfish` on your PATH, then on macOS where Homebrew puts it (`brew install stockfish`): `/opt/homebrew/bin/stockfish` on Apple Silicon, then `/usr/local/bin/stockfish` on Intel. If your config already has an engine path that works, it is kept; if it doesn't, `coach init --force` replaces it with the one found. On macOS, when `coach analyze` can't find Stockfish it says to run `brew install stockfish`, then `coach init --force`.
+
+`coach report` shows the one habit to work on:
+
+```
+YOUR FOCUS FOR 10 GAMES
+Keep time for the end.
+
+In your next game: have 5 minutes left at move 20.
+Why: you ran very low on time in 6 of your last 20 games, and you didn't win 5
+of them.
+The 20 games before: 8. About the same.
+So far: 3 of 10 games played. You kept to it in 2 of them.
+
+Also watch: before you move, look at every check and capture they would have,
+even from across the board.
+Going well: you bring your pieces out early.
+```
+
+The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15.
 
 `coach report --last` names the game by when it ended, its time control, your colour and the result. For each blunder it shows the board before your move, from your side, then the move you played, the better move, your winning chances before and after (in %), how the opponent punishes it (the first 4 moves of the engine's line, theirs and yours), and your clock after the move with its time bucket (time trouble, low or comfortable), or "clock unknown". With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
 

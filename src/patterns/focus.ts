@@ -113,24 +113,42 @@ export function updateFocus(db: Database, options: FocusOptions = {}): Focus | n
     .immediate();
 }
 
-/** `too_few_games` ends once there are enough games; any other focus after its own 10 games. */
+/** Whether the coach still has this habit: a stored focus can be one that was dropped later. */
+const inUse = ({ habit }: Focus) => HABITS.includes(habit);
+
+/** The current focus. Null when none was picked, or its habit was dropped since. */
+export function storedFocus(db: Database): Focus | null {
+  const focus = currentFocus(db);
+  return focus && inUse(focus) ? focus : null;
+}
+
+/**
+ * A dropped habit ends at once. `too_few_games` ends once there are enough games; any other focus
+ * after its own 10 games.
+ */
 function isOver(focus: Focus, games: readonly AnalysedGameRef[], enough: boolean): boolean {
+  if (!inUse(focus)) return true;
   if (focus.reason === "too_few_games") return enough;
   return games.filter((game) => game.endTime > focus.afterEndTime).length >= FOCUS_GAMES;
 }
 
 /**
- * The eligible habit with the most slip games that weren't won, above 0. Ties go to the one with
- * more slip games, then to the order of `summaries`, which is `HABITS` order.
+ * The eligible habits, the one with the most slip games that weren't won first. Ties go to the one
+ * with more slip games, then to the order of `summaries`, which is `HABITS` order.
  */
+export function rankHabits(summaries: readonly HabitSummary[]): HabitSummary[] {
+  return summaries
+    .filter((s) => s.eligible)
+    .sort((a, b) => b.slipNotWon - a.slipNotWon || b.slipGames - a.slipGames);
+}
+
+/** The first eligible habit with a slip in a game that wasn't won. */
 export function pickByEvidence(summaries: readonly HabitSummary[]): {
   habit: Habit;
   reason: FocusReason;
 } {
-  const [best] = summaries
-    .filter((s) => s.eligible && s.slipNotWon > 0)
-    .sort((a, b) => b.slipNotWon - a.slipNotWon || b.slipGames - a.slipGames);
-  return best
+  const [best] = rankHabits(summaries);
+  return best && best.slipNotWon > 0
     ? { habit: best.habit, reason: "evidence" }
     : { habit: "look_at_reply", reason: "nothing_stands_out" };
 }

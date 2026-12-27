@@ -1,57 +1,35 @@
 /**
  * The words of the example review (M2-04): what happened, and what the coach would say (spec 6.5).
- * Every sentence is worked out from the position, except the notes, which explain a quiet reply or
- * a better move and were checked by hand.
+ * The rules and the ideas are the ones of `coach report` (`src/report/habit-words.ts`).
+ * Every other sentence is worked out from the position, except the notes, which explain a quiet
+ * reply or a better move and were checked by hand.
  */
 
 import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import { parseSquare, parseUci } from "chessops/util";
 import {
-  CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
   type Color,
   type Fen,
+  HABITS,
   type Habit,
   type Idea,
-  type MissedIdea,
   type PieceRole,
   type San,
   type Uci,
 } from "../src/core/index.ts";
+import { habitRule } from "../src/report/habit-words.ts";
 
-/** Spec 6.5 "Words", for a 10-minute game. */
-export const RULES: Readonly<Record<Habit, string>> = {
-  keep_time: `Have ${10 * CLOCK_GOAL_SHARE} minutes left at move ${CLOCK_GOAL_MOVE}.`,
-  look_at_reply:
-    "Before you move, look at every check and capture they would have, even from across the board.",
-  careful_when_winning:
-    "When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade.",
-  develop_first:
-    "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
-};
+export { ideaSentence } from "../src/report/habit-words.ts";
 
-/** Spec 6.5, "Said about one move". */
-const IDEA_SENTENCES: Readonly<Record<Idea, string>> = {
-  mate: "You had checkmate.",
-  stop_mate: "They were threatening checkmate. The better move stopped it.",
-  win_piece: "You could win a {piece}.",
-  move_away: "Your {piece} was attacked. The better move took it out of danger.",
-  protect: "Your {piece} was attacked. The better move protected it.",
-  stop_check: "They had a dangerous check coming. The better move stopped it.",
-  trade: "You were ahead. The better move was to trade pieces.",
-  attack: "The better move attacked their {piece}.",
-  develop: "The better move brought out a {piece}.",
-};
+/** The base time the owner's answers are about: a 10-minute game. */
+const BASE_MS = 600_000;
 
-/** "At move 12 your bishop was attacked. ...", as in the example of spec 6.5, `--last`. */
-export function ideaSentence({ idea, piece }: MissedIdea, move: number): string {
-  const text =
-    idea === "develop" && piece === null ? "The better move was to castle." : IDEA_SENTENCES[idea];
-  if (text.includes("{piece}") && piece === null) throw new Error(`${idea} needs a piece`);
-  const said = text.replace("{piece}", piece ?? "");
-  return `At move ${move} ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
-}
+/** Every habit's rule, as `coach report` says it (spec 6.5 "Words"). */
+export const RULES = Object.fromEntries(
+  HABITS.map((habit) => [habit, habitRule(habit, BASE_MS * CLOCK_GOAL_SHARE)]),
+) as Readonly<Record<Habit, string>>;
 
 /** What the reply does, where "they could take your ..." doesn't say it. By game and ply. */
 const NOTES: Readonly<Record<string, string>> = {

@@ -1,0 +1,33 @@
+$ coach report --details
+# commit: b299c3dbd78a6878abd828891bbe8f6b52581dc5
+# exit code: 0
+
+YOUR FOCUS FOR 10 GAMES
+Keep time for the end.
+
+In your next game: have 5 minutes left at move 20.
+Why: you ran very low on time in 5 of your last 12 games, and you didn't win 4
+of them.
+So far: 0 of 10 games played.
+
+Also watch: before you move, look at every check and capture they would have,
+even from across the board.
+
+Better or worse: the coach can tell after 28 more analysed games.
+
+ALL YOUR HABITS, LAST 12 GAMES
+                                   games checked  went wrong  of those, not won
+Keep time for the end                         11           5                  4
+Look at their checks and captures             12           7                  5
+Stay careful when you're winning               8           2                  2
+Bring your pieces out first                   12           5                  3
+
+YOUR CLOCK, LAST 12 GAMES
+Blunders in every 100 of your moves:
+  with plenty of time  9  (22 in 244 moves)
+  low on time          3    (2 in 74 moves)
+  very low on time     4    (2 in 48 moves)
+Fast moves: these games don't say how long each move took.
+You ran very low on time in 5 of the 11 games with clock times.
+Blunders made when very low on time: 2 of 26.
+After move 15 you usually have 6:50 left of 10:00.

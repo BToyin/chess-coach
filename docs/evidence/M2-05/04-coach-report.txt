@@ -1,0 +1,14 @@
+$ coach report
+# commit: b299c3dbd78a6878abd828891bbe8f6b52581dc5
+# exit code: 0
+
+YOUR FOCUS FOR 10 GAMES
+Keep time for the end.
+
+In your next game: have 5 minutes left at move 20.
+Why: you ran very low on time in 5 of your last 12 games, and you didn't win 4
+of them.
+So far: 0 of 10 games played.
+
+Also watch: before you move, look at every check and capture they would have,
+even from across the board.

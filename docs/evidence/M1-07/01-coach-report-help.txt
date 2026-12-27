@@ -1,5 +1,5 @@
 $ coach report --help
-# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
+# commit: f4e3f59c480b7ddcd3cb9d94c9b7952de261375c-dirty
 # exit code: 0
 
 Usage: coach report [options]
@@ -7,9 +7,24 @@ Usage: coach report [options]
 Show blunders and patterns
 
 Options:
+  --details   add every habit and how you use your clock
   --last      show the worst blunders of your most recent game
   --no-open   write the board page but don't open it in the browser
   -h, --help  display help for command
+
+Without --last it shows your focus: the one habit to work on in your next 10 games. You see
+its rule, why it was picked, the idea behind the better move you miss most, and in how many
+of those games you kept to it. Once you have 40 analysed games, it also says whether it goes
+better or worse than in the 20 games before. Then one more habit to watch, and one that goes
+well. "coach analyze" picks the focus. If there is none yet, the report says what to run.
+
+--details adds, over your last 20 analysed games:
+  All your habits   the games each could be checked in, the games where it went wrong, and
+                    how many of those you didn't win
+  Your clock        how often you blunder with little time left and on fast moves, how often
+                    you ran very low on time, and the clock you usually have after move 15
+Low on time is under 33% of your starting time. Very low is under 10%, or under 30
+seconds. A fast move takes under 3 seconds.
 
 --last shows the 3 worst blunders of your most recent game, worst first: the
 ones where your winning chances dropped the most. The game is named by when it ended (in

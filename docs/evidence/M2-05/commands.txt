@@ -1,0 +1,16 @@
+# M2-05: coach report shows the focus. The fixture database holds 12 fixture games; engine.path is
+# the replay engine over the recorded Stockfish output (M1-08), so runs are deterministic. The PR
+# shows how the counts were checked. The other cases (10 games under way, better or worse,
+# a dropped habit) need more games, so named tests in test/acceptance/M2-05/ prove them.
+coach report --help
+# Before analysis it says what to run next (AC6).
+coach report
+# --no-sync keeps this offline. This picks the first focus.
+TZ=UTC coach analyze --no-sync
+# The focus (AC1 to AC4).
+coach report
+# Every habit and the clock measures (AC5), and why there is no better-or-worse line (AC8).
+coach report --details
+# The habit check reads the same sentences (AC7). This is what "pnpm eval:habits" runs. It is
+# called directly, because pnpm may want to install something in the empty evidence home.
+node evals/habits.ts
