@@ -6,16 +6,24 @@
  * Whether an answer still counts is worked out on every run, never stored: the habit must still
  * find the slip, and the coach must still say exactly what the owner read.
  *
- * `golden/slips.json` holds the slips and sentences at the time of the answers. After the owner
- * has judged a change, and only then, `node evals/habits.ts --save` writes it again.
+ * `golden/slips.json` holds the slips and sentences to compare with. `node evals/habits.ts --save`
+ * writes it again; `golden/README.md` says when that is right.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Database } from "better-sqlite3";
-import { type Fen, HABITS, type Habit, type MissedIdea, type Uci } from "../src/core/index.ts";
+import {
+  type Fen,
+  HABITS,
+  type Habit,
+  type MissedIdea,
+  type PieceRole,
+  type Uci,
+} from "../src/core/index.ts";
 import { missedIdea } from "../src/patterns/index.ts";
 import { findSlips, withAnalysedGames } from "./examples.ts";
-import { ideaSentence, RULES } from "./words.ts";
+import { freePieceOf } from "./free-piece.ts";
+import { freePieceSentence, ideaSentence, RULES } from "./words.ts";
 
 /** Spec 10.1: a habit with at least this many answers is judged ... */
 export const MIN_ANSWERS = 5;
@@ -50,12 +58,13 @@ export interface Slip {
   name: string;
   fen: Fen;
   move: Uci;
-  idea: string | null;
+  /** The free piece, then the idea, as `coach report --last` says them; null: only the rule. */
+  says: string | null;
 }
 
 export type Rules = Readonly<Record<Habit, string>>;
 export type Slips = Record<Habit, Slip[]>;
-/** `golden/slips.json`: per habit, its rule and the sentence about each slip. */
+/** `golden/slips.json`: per habit, its rule and the sentences about each slip. */
 export type Saved = Record<Habit, { rule: string; slips: Record<string, string | null> }>;
 
 const byHabit = <T>(make: (habit: Habit) => T) =>
@@ -77,8 +86,14 @@ export function readShown(): Map<string, Shown> {
   return shown;
 }
 
-const say = (idea: MissedIdea | null, ply: number) =>
-  idea && ideaSentence(idea, Math.ceil(ply / 2));
+function say(freePiece: PieceRole | null, idea: MissedIdea | null, ply: number): string | null {
+  const move = Math.ceil(ply / 2);
+  const sentences = [
+    ...(freePiece ? [freePieceSentence(freePiece, move)] : []),
+    ...(idea ? [ideaSentence(idea, move)] : []),
+  ];
+  return sentences.join(" ") || null;
+}
 
 /** Every slip in the fixture games. */
 export function gameSlips(db: Database): Slips {
@@ -87,10 +102,11 @@ export function gameSlips(db: Database): Slips {
     "SELECT fen_before AS fen, uci AS move FROM plies WHERE game_id = ? AND ply = ?",
   );
   return byHabit((habit) =>
-    found[habit].map(({ game, ply, idea }) => {
+    found[habit].map(({ game, ply, freePiece, idea }) => {
       const row = at.get(`fixture:${game}`, ply);
       if (!row) throw new Error(`No move at ${game} ply ${ply}`);
-      return { name: `${game} move ${Math.ceil(ply / 2)}`, ...row, idea: say(idea, ply) };
+      const name = `${game} move ${Math.ceil(ply / 2)}`;
+      return { name, ...row, says: say(freePiece, idea, ply) };
     }),
   );
 }
@@ -101,9 +117,12 @@ export function madeUpSlips(answers: readonly Answer[], shown: ReadonlyMap<strin
     answers
       .filter((a) => a.kind === "made_up" && a.habit === habit)
       .map(({ id, fen, move, best }) => {
-        const { replyUci = null, ply = 0 } = shown.get(id) ?? {};
-        const idea = best && missedIdea(fen, move, best, replyUci);
-        return { name: `made-up ${id}`, fen, move, idea: idea ? say(idea, ply) : null };
+        const { replyUci, ply } = shown.get(id) ?? {};
+        if (!best || !replyUci || !ply) throw new Error(`${id} has no better move or reply`);
+        // Only this habit marks free pieces (spec 6.5).
+        const free = habit === "look_at_reply" ? freePieceOf(fen, move, best, replyUci) : null;
+        const says = say(free, missedIdea(fen, move, best, replyUci), ply);
+        return { name: `made-up ${id}`, fen, move, says };
       }),
   );
 }
@@ -126,7 +145,7 @@ export function judge(
     const slip = slips[habit].find((s) => s.fen === a.fen && s.move === a.move);
     if (!slip) return "gone";
     const read = shown.get(a.id);
-    if (read?.rule !== rules[habit] || read.idea !== slip.idea) return "said";
+    if (read?.rule !== rules[habit] || read.idea !== slip.says) return "said";
     const key = `${habit} ${a.fen} ${a.move}`;
     if (seen.has(key)) return "newer";
     seen.add(key);
@@ -140,11 +159,11 @@ export function judge(
 export function toSaved(slips: Slips, rules: Rules): Saved {
   return byHabit((h) => ({
     rule: rules[h],
-    slips: Object.fromEntries(slips[h].map((s) => [s.name, s.idea])),
+    slips: Object.fromEntries(slips[h].map((s) => [s.name, s.says])),
   }));
 }
 
-/** What is different from the time of the answers, one line each. */
+/** What is different from the last save, one line each. */
 export function changes(before: Saved, now: Saved): string[] {
   const quote = (text: string | null | undefined) => (text ? `"${text}"` : "only the rule");
   return HABITS.flatMap((h) => {
@@ -171,7 +190,7 @@ const WHY_NOT: readonly [Reason, string][] = [
 
 export interface Evaluation {
   text: string;
-  /** False when a judged habit is below the target, or something changed since the answers. */
+  /** False when a judged habit is below the target, or something changed since the last save. */
   ok: boolean;
 }
 
@@ -230,7 +249,7 @@ export function evaluate(input: {
   const changed = changes(saved, toSaved(all, rules));
   lines.push(
     "",
-    `Changed since the owner's answers: ${changed.length === 0 ? "nothing" : ""}`.trimEnd(),
+    `Changed since slips.json was saved: ${changed.length === 0 ? "nothing" : ""}`.trimEnd(),
   );
   for (const line of changed) lines.push(`  ${line}`);
   if (changed.length > 0) {

@@ -450,11 +450,10 @@ seconds. A fast move takes under ${FAST_MOVE_MS / 1000} seconds.
 --last says if your most recent game kept to your focus. Then it gives one rule for your next
 game, the moves where it went wrong, and the idea behind the better move at one of them. The
 rule is the one of your focus if you didn't keep to it, else that of another habit that went
-wrong. If you ran very low on time in a game that kept to the goal for your clock, or was too
-short to tell, the rule is to keep some time after move ${CLOCK_GOAL_MOVE} too. The game is named by when it
-ended (in your computer's time zone), its time control, your colour and the result. With no
-games yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach
-analyze".
+wrong. If you ran very low on time in a game that met the goal for your clock, the rule is to
+keep some time after move ${CLOCK_GOAL_MOVE} too. The game is named by when it ended (in your computer's time
+zone), its time control, your colour and the result. With no games yet it tells you to run
+"coach sync"; if your last game is not analysed yet, "coach analyze".
 
 --board shows one example of your focus on a board: of your last ${WINDOW_GAMES} analysed games, the move
 that cost you most. It writes one page, ~/.chess-coach/reports/focus-example.html, prints its

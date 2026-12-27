@@ -1,6 +1,6 @@
 /**
  * The words of the example review (M2-04): what happened, and what the coach would say (spec 6.5).
- * The rules and the ideas are the ones of `coach report` (`src/report/habit-words.ts`).
+ * The rules, the ideas and the free piece are the ones of `coach report` (`src/report/habit-words.ts`).
  * Every other sentence is worked out from the position, except the notes, which explain a quiet
  * reply or a better move and were checked by hand.
  */
@@ -21,7 +21,7 @@ import {
 } from "../src/core/index.ts";
 import { habitRule } from "../src/report/habit-words.ts";
 
-export { ideaSentence } from "../src/report/habit-words.ts";
+export { freePieceSentence, ideaSentence } from "../src/report/habit-words.ts";
 
 /** The base time the owner's answers are about: a 10-minute game. */
 const BASE_MS = 600_000;

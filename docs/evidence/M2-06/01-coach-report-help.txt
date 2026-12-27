@@ -1,5 +1,5 @@
 $ coach report --help
-# commit: 6f6b21f44e753bd267a8e10b4ee1e9a7e926f433-dirty
+# commit: 5fa6ef5cb206d7cc5892e50d5d39171eb9dd54cd-dirty
 # exit code: 0
 
 Usage: coach report [options]
@@ -30,11 +30,10 @@ seconds. A fast move takes under 3 seconds.
 --last says if your most recent game kept to your focus. Then it gives one rule for your next
 game, the moves where it went wrong, and the idea behind the better move at one of them. The
 rule is the one of your focus if you didn't keep to it, else that of another habit that went
-wrong. If you ran very low on time in a game that kept to the goal for your clock, or was too
-short to tell, the rule is to keep some time after move 20 too. The game is named by when it
-ended (in your computer's time zone), its time control, your colour and the result. With no
-games yet it tells you to run "coach sync"; if your last game is not analysed yet, "coach
-analyze".
+wrong. If you ran very low on time in a game that met the goal for your clock, the rule is to
+keep some time after move 20 too. The game is named by when it ended (in your computer's time
+zone), its time control, your colour and the result. With no games yet it tells you to run
+"coach sync"; if your last game is not analysed yet, "coach analyze".
 
 --board shows one example of your focus on a board: of your last 20 analysed games, the move
 that cost you most. It writes one page, ~/.chess-coach/reports/focus-example.html, prints its

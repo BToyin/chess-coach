@@ -30,6 +30,8 @@ export type Goal =
   /** It ended before the owner's move `CLOCK_GOAL_MOVE`. */
   | { kind: "too_short" }
   | { kind: "no_clock" }
+  /** The clock is known, but not the time the game started with. */
+  | { kind: "no_base" }
   /** `careful_when_winning` only: the owner was never ahead. */
   | { kind: "never_ahead" };
 
@@ -48,8 +50,8 @@ export interface Takeaway {
   /** The idea behind the better move, at the costliest of these slips that has one. */
   idea: AtMove<MissedIdea> | null;
   /**
-   * The lowest clock of the game, when `keep_time` slipped though its goal wasn't missed. The rule
-   * is then to keep time after move `CLOCK_GOAL_MOVE` too. Else null.
+   * The lowest clock of the game, when `keep_time` slipped though its goal was met. The rule is
+   * then to keep time after move `CLOCK_GOAL_MOVE` too. Else null.
    */
   lowestClockMs: number | null;
 }
@@ -118,7 +120,8 @@ function goalOf(
     return applies ? { kind: "slips", slips: slips.length } : { kind: "never_ahead" };
   if (goalMet !== null && clockMs !== null && baseMs !== null)
     return { kind: "clock", met: goalMet, clockMs, goalMs: baseMs * CLOCK_GOAL_SHARE };
-  return { kind: applies && moves.length < CLOCK_GOAL_MOVE ? "too_short" : "no_clock" };
+  if (applies && moves.length < CLOCK_GOAL_MOVE) return { kind: "too_short" };
+  return { kind: clockMs === null ? "no_clock" : "no_base" };
 }
 
 function takeawayOf(
@@ -136,7 +139,7 @@ function takeawayOf(
       freePiece ? [{ move: moveNumber(ply), what: freePiece }] : [],
     ),
     idea: ideas[0] ?? null,
-    lowestClockMs: habit === "keep_time" && goalMet !== false ? lowestClockMs : null,
+    lowestClockMs: habit === "keep_time" && goalMet ? lowestClockMs : null,
   };
 }
 

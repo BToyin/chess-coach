@@ -336,6 +336,8 @@ export function goalLine(habit: Habit, goal: Goal): string {
       return `This game was too short to tell: it ended before your move ${CLOCK_GOAL_MOVE}.`;
     case "no_clock":
       return "The coach can't tell: this game's clock times are missing.";
+    case "no_base":
+      return "The coach can't tell: this game's starting time is unknown.";
     case "never_ahead":
       return "Nothing to check this time: you were never clearly ahead in pieces.";
   }
@@ -348,12 +350,15 @@ export const beforeFocusLine = ({ beforeFocus }: LastFocusView): string | null =
 const list = (items: readonly (string | number)[]): string =>
   items.length < 2 ? items.join() : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
-/** "At move 28 you left a rook that could be taken for free." Null when there is none. */
+/** The free piece of one slip. `pnpm eval:habits` checks this sentence too. */
+export const freePieceSentence = (piece: PieceRole, move: number): string =>
+  `At move ${move} you left a ${piece} that could be taken for free.`;
+
+/** Every free piece of a game; null when there is none. */
 function freeSentence(pieces: readonly AtMove<PieceRole>[]): string | null {
   const [only, ...more] = pieces;
   if (!only) return null;
-  if (more.length === 0)
-    return `At move ${only.move} you left a ${only.what} that could be taken for free.`;
+  if (more.length === 0) return freePieceSentence(only.what, only.move);
   return `You left pieces that could be taken for free: ${list(pieces.map(({ move, what }) => `a ${what} at move ${move}`))}.`;
 }
 
@@ -392,7 +397,7 @@ export const exampleLine = ({ windowGames, move }: ExampleView): string =>
   `One example from ${lastGames(windowGames)}, the one that cost you most: move ${move}.`;
 
 export const exampleFreeLine = ({ move, freePiece }: ExampleView): string | null =>
-  freePiece && freeSentence([{ move, what: freePiece }]);
+  freePiece && freePieceSentence(freePiece, move);
 
 export const noExampleLine = (habit: Habit, windowGames: number): string =>
   habit === "keep_time"

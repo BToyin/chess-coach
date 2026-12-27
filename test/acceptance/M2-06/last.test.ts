@@ -77,6 +77,12 @@ describe("M2-06 AC1: focus first", () => {
       "The coach can't tell: this game's clock times are missing.",
     ],
     [
+      "clocks, but the starting time unknown",
+      "keep_time",
+      { moves: shuffle(20), base: null },
+      "The coach can't tell: this game's starting time is unknown.",
+    ],
+    [
       "checks and captures, kept",
       "look_at_reply",
       "D-",
@@ -120,7 +126,7 @@ describe("M2-06 AC1: focus first", () => {
     ],
   ])("%s", (_, habit, last, sentence) => {
     const output = reportAfter(habit, last);
-    expect(output[0]).toMatch(/^Your last game: 20\d\d-.*, rapid 1[05] min, you played .*\.$/);
+    expect(output[0]).toMatch(/^Your last game: 20\d\d-.*, rapid (1[05] min|-), you played .*\.$/);
     expect(text(output.slice(1, output.indexOf("")))).toBe(sentence);
   });
 
@@ -214,6 +220,7 @@ describe("M2-06 AC2: one thing to take away", () => {
 });
 
 describe("M2-06 AC2b: low on time later", () => {
+  const USUAL = "In your next game: have 5 minutes left at move 20.";
   const later = (lowest: string) =>
     `In your next game: after move 20, keep some time too. You were down to ${lowest} in this game.`;
   /** 5:30 left at move 20, then 0:50 at move 28 and 0:41.9 at move 29, with the lowest clock. */
@@ -234,13 +241,13 @@ describe("M2-06 AC2b: low on time later", () => {
     expect(text(output)).not.toContain("keep doing this");
   });
 
-  it("too short to judge, and low: the same rule, before any other habit", () => {
+  it("too short to judge, and low: the usual rule, before any other habit", () => {
     const output = reportAfter("keep_time", "TRD-");
     expect(output[1]).toBe("This game was too short to tell: it ended before your move 20.");
-    expect(takeaway(output)).toBe(`${later("0:50")} At move 8 you ran very low on time.`);
+    expect(takeaway(output)).toBe(`${USUAL} At move 8 you ran very low on time.`);
   });
 
-  it("no clock at move 20, and low later: the same rule", () => {
+  it("no clock at move 20, and low later: the usual rule", () => {
     const output = reportAfter("keep_time", {
       moves: shuffle(30),
       notes: {
@@ -251,15 +258,15 @@ describe("M2-06 AC2b: low on time later", () => {
       },
     });
     expect(output[1]).toBe("The coach can't tell: this game's clock times are missing.");
-    expect(takeaway(output)).toBe(`${later("0:48")} At move 28 you ran very low on time.`);
+    expect(takeaway(output)).toBe(`${USUAL} At move 28 you ran very low on time.`);
   });
 
-  it("the clock as the other habit, its goal met or not judged: the same rule", () => {
+  it("the clock as the other habit: this rule when its goal was met, the usual one when not judged", () => {
     expect(takeaway(reportAfter("look_at_reply", lowLater))).toBe(
       `${later("0:41")} At move 28 you ran very low on time.`,
     );
     play(db, ["TD-"]);
-    expect(takeaway(lines())).toBe(`${later("0:50")} At move 8 you ran very low on time.`);
+    expect(takeaway(lines())).toBe(`${USUAL} At move 8 you ran very low on time.`);
   });
 
   it("the goal missed: the usual rule, not this one", () => {
