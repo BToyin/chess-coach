@@ -90,11 +90,7 @@ describe("M2-04 AC3: the owner's answers", () => {
     const counted = [...reasons()].filter(([, why]) => why === "counts").map(([id]) => id);
     const first = counted.filter((id) => id.startsWith("E")).sort();
     expect(first).toEqual(["E03", "E04", "E06", "E09", "E10", "E19", "E23", "E27"]);
-    // Since M2-06 the coach also says a free piece in N04 and N10, which the owner didn't read.
-    const second = counted.filter((id) => id.startsWith("N"));
-    expect(second).toHaveLength(11);
-    expect(second).not.toContain("N04");
-    expect(second).not.toContain("N10");
+    expect(counted.filter((id) => id.startsWith("N"))).toHaveLength(13);
   });
 
   it("a changed sentence, a changed rule or a lost slip stops an answer from counting", () => {
@@ -103,7 +99,7 @@ describe("M2-04 AC3: the owner's answers", () => {
       ...games,
       look_at_reply: games.look_at_reply
         .filter((s) => s.fen !== e06?.fen)
-        .map((s) => (s.fen === n01?.fen ? { ...s, says: "Something else." } : s)),
+        .map((s) => (s.fen === n01?.fen ? { ...s, idea: "Something else." } : s)),
     };
     expect(reasons(other).get("E06")).toBe("gone");
     expect(reasons(other).get("N01")).toBe("said");
@@ -119,7 +115,7 @@ describe("M2-04 AC3: the owner's answers", () => {
     const why = judge(twice, read, games, RULES);
     expect([why.get("OLD"), why.get("N01")]).toEqual(["newer", "counts"]);
     const { text } = run({ answers: twice, shown: read });
-    expect(about(text, "look_at_reply")).toContain("Called fair: 7 of 7 (100%)");
+    expect(about(text, "look_at_reply")).toContain("Called fair: 9 of 9 (100%)");
   });
 });
 
@@ -127,11 +123,11 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
   it("prints per habit the slips found, the answers that count and the share called fair", () => {
     const { text, ok } = run();
     expect(ok).toBe(true);
-    // By hand from the answers: E04 E09 E23; E06 E10 E19 E27 N01 N06 N12;
+    // By hand from the answers: E04 E09 E23; E06 E10 E19 E27 N01 N04 N06 N10 N12;
     // N02 N05 N07 N09 N11 N13; E03 N03 N08.
     const expected: Record<Habit, [string, string]> = {
       keep_time: ["too few to judge", "3 of 3 (100%)"],
-      look_at_reply: ["target met", "7 of 7 (100%)"],
+      look_at_reply: ["target met", "9 of 9 (100%)"],
       careful_when_winning: ["target met", "6 of 6 (100%)"],
       develop_first: ["too few to judge", "2 of 3 (66%)"],
     };
@@ -140,12 +136,12 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
       expect(about(text, h)).toContain(`Slips in the fixture games: ${games[h].length}\n`);
       expect(about(text, h)).toContain(`Called fair: ${expected[h][1]}`);
     }
-    expect(text).toContain("Changed since slips.json was saved: nothing");
+    expect(text).toContain("Changed since the owner's answers: nothing");
   });
 
   it("names a slip that appeared and one that disappeared, and fails", () => {
     const [gone, ...rest] = games.keep_time;
-    const added = { name: "rapid-99 move 3", fen: "x", move: "e2e4", says: null };
+    const added = { name: "rapid-99 move 3", fen: "x", move: "e2e4", idea: null };
     const { text, ok } = run({ games: { ...games, keep_time: [...rest, added] } });
     expect(ok).toBe(false);
     expect(text).toContain("keep_time: rapid-99 move 3 is a new slip");
@@ -161,7 +157,7 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
 
     const [slip, ...rest] = games.careful_when_winning;
     if (!slip) throw new Error("No slip");
-    const changed = [{ ...slip, says: "Take care." }, ...rest];
+    const changed = [{ ...slip, idea: "Take care." }, ...rest];
     const sentence = run({ games: { ...games, careful_when_winning: changed } });
     expect(sentence.ok).toBe(false);
     expect(sentence.text).toContain(`careful_when_winning: ${slip.name} now says "Take care."`);
