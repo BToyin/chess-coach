@@ -63,6 +63,13 @@ export const configSchema = z.looseObject({
   countMissedMate: z.boolean().optional(),
 });
 
+const WHOLE_FILE = "(whole file)";
+
+export interface ParseOptions {
+  /** Fields whose values `coach init` supplied, e.g. "username". */
+  fromInit?: readonly string[];
+}
+
 /** `["timeClasses", 0]` → `timeClasses[0]`. */
 export function fieldName(path: readonly PropertyKey[]): string {
   let name = "";
@@ -70,7 +77,7 @@ export function fieldName(path: readonly PropertyKey[]): string {
     if (typeof key === "number") name += `[${key}]`;
     else name += name ? `.${String(key)}` : String(key);
   }
-  return name || "(whole file)";
+  return name || WHOLE_FILE;
 }
 
 /** Drops keys whose value is `undefined`, so the result fits `exactOptionalPropertyTypes`. */
@@ -81,14 +88,20 @@ function withoutUndefined<T extends object>(value: T): T {
 /**
  * Validates a parsed config file and fills in defaults.
  *
+ * The error's fix says to edit the field (spec 15, question 12). It also offers `coach init`
+ * for the whole file, which `--force` replaces, and for the `fromInit` fields: values
+ * `coach init` was just given, which may be in no file yet.
+ *
  * @throws ConfigInvalidError naming the first field at fault.
  */
-export function parseConfig(raw: unknown): Config {
+export function parseConfig(raw: unknown, { fromInit = [] }: ParseOptions = {}): Config {
   const result = configSchema.safeParse(raw);
   if (!result.success) {
     const issue = result.error.issues[0];
-    throw new ConfigInvalidError(fieldName(issue?.path ?? []), issue?.message ?? "invalid", {
+    const field = fieldName(issue?.path ?? []);
+    throw new ConfigInvalidError(field, issue?.message ?? "invalid", {
       cause: result.error,
+      editField: field !== WHOLE_FILE && !fromInit.includes(field),
     });
   }
   const { thresholds, ...rest } = result.data;

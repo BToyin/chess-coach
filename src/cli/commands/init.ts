@@ -14,7 +14,7 @@ import {
   readRawConfig,
   writeConfig,
 } from "../../config/index.ts";
-import { CoachError, ConfigInvalidError } from "../../core/index.ts";
+import { CHESSCOM_RETRY_AFTER_MAX_MS, CoachError, ConfigInvalidError } from "../../core/index.ts";
 import { ChessComClient } from "../../data/chesscom/http.ts";
 import { fetchPlayer } from "../../data/chesscom/player.ts";
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
@@ -130,9 +130,8 @@ export async function runInit(options: InitOptions, deps: InitDeps): Promise<boo
   const oldEngine = existing?.engine;
   const engine = typeof oldEngine === "object" && oldEngine !== null ? oldEngine : {};
   const draft = { ...existing, username: username.trim(), engine: { ...engine, path: enginePath } };
-  parseConfig(draft);
-  const player = await fetchPlayer(client, draft.username);
-  const config = parseConfig(draft);
+  const config = parseConfig(draft, { fromInit: ["username", "engine.path"] });
+  const player = await fetchPlayer(client, draft.username, { duringInit: true });
 
   writeConfig(path, config);
   deps.out(`Found chess.com player ${player.username}.`);
@@ -175,6 +174,9 @@ Writes ~/.chess-coach/config.json and creates the database. Run without flags in
 terminal to be asked for the username and engine path. Time classes default to rapid;
 add others by editing "timeClasses" in the config. Fields you added to an existing
 config are kept when it is overwritten.
+
+If chess.com asks for a wait of more than ${CHESSCOM_RETRY_AFTER_MAX_MS / 60_000} minutes, the command stops instead of
+waiting, and so does "coach sync" ("coach analyze" warns and uses the games already saved).
 
 Without --engine it looks for Stockfish: first a "stockfish" on your PATH, then on macOS
 where Homebrew puts it ("brew install stockfish"): /opt/homebrew/bin/stockfish (Apple

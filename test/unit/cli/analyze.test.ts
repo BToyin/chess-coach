@@ -10,7 +10,7 @@ import {
   progressLine,
   summaryLines,
 } from "../../../src/cli/commands/analyze.ts";
-import { installHint } from "../../../src/cli/install-hint.ts";
+import { fixFor } from "../../../src/cli/install-hint.ts";
 import {
   ChessComRateLimitedError,
   ChessComUnavailableError,
@@ -101,19 +101,21 @@ describe("analyzeCommand", () => {
   });
 });
 
-describe("installHint (M1-17 AC8)", () => {
-  it("adds the Homebrew line for a missing engine on macOS only", () => {
+describe("fixFor (M2-08 AC5)", () => {
+  const plain = "Install Stockfish and set engine.path in ~/.chess-coach/config.json.";
+
+  it("adds the Homebrew steps to a missing engine's fix on macOS only", () => {
     const missing = new EngineNotFoundError("/usr/bin/stockfish");
-    expect(installHint(missing, "darwin")).toBe(
-      'On macOS: run "brew install stockfish", then "coach init --force".',
+    expect(fixFor(missing, "darwin")).toBe(
+      `${plain} On macOS: run "brew install stockfish", then "coach init --force".`,
     );
-    expect(installHint(missing, "linux")).toBeNull();
-    expect(installHint(missing, "win32")).toBeNull();
+    expect(fixFor(missing, "linux")).toBe(plain);
+    expect(fixFor(missing, "win32")).toBe(plain);
   });
 
-  it("adds nothing for other errors", () => {
-    expect(installHint(new ConfigMissingError("/x/config.json"), "darwin")).toBeNull();
-    expect(installHint(new Error("boom"), "darwin")).toBeNull();
+  it("leaves other errors' fixes as they are", () => {
+    const missing = new ConfigMissingError("/x/config.json");
+    expect(fixFor(missing, "darwin")).toBe(missing.fix);
   });
 });
 
