@@ -336,6 +336,8 @@ export function goalLine(habit: Habit, goal: Goal): string {
       return `This game was too short to tell: it ended before your move ${CLOCK_GOAL_MOVE}.`;
     case "no_clock":
       return "The coach can't tell: this game's clock times are missing.";
+    case "no_goal_clock":
+      return `The coach can't tell: your clock time at move ${CLOCK_GOAL_MOVE} is missing.`;
     case "no_base":
       return "The coach can't tell: this game's starting time is unknown.";
     case "never_ahead":

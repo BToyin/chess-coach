@@ -29,7 +29,10 @@ export type Goal =
   | { kind: "slips"; slips: number }
   /** It ended before the owner's move `CLOCK_GOAL_MOVE`. */
   | { kind: "too_short" }
+  /** The game has no clock times at all. */
   | { kind: "no_clock" }
+  /** Only the clock at the owner's move `CLOCK_GOAL_MOVE` is missing. */
+  | { kind: "no_goal_clock" }
   /** The clock is known, but not the time the game started with. */
   | { kind: "no_base" }
   /** `careful_when_winning` only: the owner was never ahead. */
@@ -50,8 +53,8 @@ export interface Takeaway {
   /** The idea behind the better move, at the costliest of these slips that has one. */
   idea: AtMove<MissedIdea> | null;
   /**
-   * The lowest clock of the game, when `keep_time` slipped though its goal was met. The rule is
-   * then to keep time after move `CLOCK_GOAL_MOVE` too. Else null.
+   * The lowest clock of the game, when the goal of `keep_time` was met and the clock first ran very
+   * low after move `CLOCK_GOAL_MOVE`. The rule is then to keep time after that move too. Else null.
    */
   lowestClockMs: number | null;
 }
@@ -63,7 +66,7 @@ export interface LastFocusView {
   goal: Goal;
   /** The game was over before this focus was picked. */
   beforeFocus: boolean;
-  /** True: nothing to change, so the focus's rule is said as "keep doing this". */
+  /** The goal was met and no habit slipped: the focus's rule is said as "keep doing this". */
   keepGoing: boolean;
   takeaway: Takeaway;
   /** The clock that the rule of `keep_time` asks for, as in `coach report`. */
@@ -92,21 +95,18 @@ export function lastFocusReport(
 
   const { results } = habits;
   const slipped = (h: Habit) => results[h].slips.length > 0;
-  const missed = results[focus.habit].goalMet === false;
+  const { goalMet } = results[focus.habit];
   // The clock can run low in a game that met its goal, or ended too soon to judge it.
-  const other = missed || slipped(focus.habit) ? undefined : HABITS.find(slipped);
+  const other = goalMet === false || slipped(focus.habit) ? undefined : HABITS.find(slipped);
   const habit = other ?? focus.habit;
-  const keepGoing = !missed && !slipped(habit);
   return {
     kind: "focus",
     game,
     focus,
     goal: goalOf(results[focus.habit], played, habits.goalClockMs),
     beforeFocus: game.endTime <= focus.afterEndTime,
-    keepGoing,
-    takeaway: keepGoing
-      ? { habit, moves: [], freePieces: [], idea: null, lowestClockMs: null }
-      : takeawayOf(results[habit], played, habits.lowestClockMs),
+    keepGoing: goalMet === true && !slipped(habit),
+    takeaway: takeawayOf(results[habit], played, habits.lowestClockMs),
     goalMs: ruleGoalMs(db),
   };
 }
@@ -121,7 +121,8 @@ function goalOf(
   if (goalMet !== null && clockMs !== null && baseMs !== null)
     return { kind: "clock", met: goalMet, clockMs, goalMs: baseMs * CLOCK_GOAL_SHARE };
   if (applies && moves.length < CLOCK_GOAL_MOVE) return { kind: "too_short" };
-  return { kind: clockMs === null ? "no_clock" : "no_base" };
+  if (!applies) return { kind: "no_clock" };
+  return { kind: clockMs === null ? "no_goal_clock" : "no_base" };
 }
 
 function takeawayOf(
@@ -132,14 +133,17 @@ function takeawayOf(
   const slipped = game.moves.filter((m) => slips.some((slip) => slip.ply === m.ply.ply));
   // The slips of keep_time are about the clock, so they have no better move.
   const ideas = habit === "keep_time" ? [] : slipped.sort(costliestFirst).flatMap(ideaAt);
+  const moves = slips.map(({ ply }) => moveNumber(ply));
+  const lowLater =
+    habit === "keep_time" && goalMet === true && moves.some((move) => move > CLOCK_GOAL_MOVE);
   return {
     habit,
-    moves: slips.map(({ ply }) => moveNumber(ply)),
+    moves,
     freePieces: slips.flatMap(({ ply, freePiece }) =>
       freePiece ? [{ move: moveNumber(ply), what: freePiece }] : [],
     ),
     idea: ideas[0] ?? null,
-    lowestClockMs: habit === "keep_time" && goalMet ? lowestClockMs : null,
+    lowestClockMs: lowLater ? lowestClockMs : null,
   };
 }
 

@@ -77,6 +77,12 @@ describe("M2-06 AC1: focus first", () => {
       "The coach can't tell: this game's clock times are missing.",
     ],
     [
+      "only the clock at move 20 missing",
+      "keep_time",
+      { moves: shuffle(21), notes: { 20: { clock: null }, 21: { clock: 400_000 } } },
+      "The coach can't tell: your clock time at move 20 is missing.",
+    ],
+    [
       "clocks, but the starting time unknown",
       "keep_time",
       { moves: shuffle(20), base: null },
@@ -177,7 +183,17 @@ describe("M2-06 AC2: one thing to take away", () => {
     );
   });
 
-  it("nothing went wrong: keep doing this", () => {
+  it.each<[string, Habit, string | GameSpec]>([
+    ["never ahead", "careful_when_winning", "-"],
+    ["no clocks", "keep_time", { moves: shuffle(20), clocks: false }],
+    ["starting time unknown", "keep_time", { moves: shuffle(20), base: null }],
+    ["too short", "keep_time", { moves: shuffle(19) }],
+    ["no clock at move 20", "keep_time", { moves: shuffle(20), notes: { 20: { clock: null } } }],
+  ])("goal not judged (%s) and nothing went wrong: the plain rule", (_, habit, last) => {
+    expect(takeaway(reportAfter(habit, last))).toBe(next(habit));
+  });
+
+  it("goal met and nothing went wrong: keep doing this", () => {
     expect(takeaway(reportAfter("develop_first", "+"))).toBe(
       "In your next game, keep doing this: before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
     );
@@ -257,7 +273,7 @@ describe("M2-06 AC2b: low on time later", () => {
         30: { clock: 48_000 },
       },
     });
-    expect(output[1]).toBe("The coach can't tell: this game's clock times are missing.");
+    expect(output[1]).toBe("The coach can't tell: your clock time at move 20 is missing.");
     expect(takeaway(output)).toBe(`${USUAL} At move 28 you ran very low on time.`);
   });
 
@@ -267,6 +283,15 @@ describe("M2-06 AC2b: low on time later", () => {
     );
     play(db, ["TD-"]);
     expect(takeaway(lines())).toBe(`${USUAL} At move 8 you ran very low on time.`);
+  });
+
+  it("low before move 20 only, goal met: the usual rule, not this one", () => {
+    const output = reportAfter("keep_time", {
+      moves: shuffle(21),
+      notes: { 10: { clock: 20_000 }, 11: { clock: 400_000 }, 20: { clock: 330_000 } },
+    });
+    expect(output[1]).toBe("You kept to your focus: 5:30 left at move 20. The goal is 5:00.");
+    expect(takeaway(output)).toBe(`${USUAL} At move 10 you ran very low on time.`);
   });
 
   it("the goal missed: the usual rule, not this one", () => {
