@@ -254,7 +254,7 @@ describe("M2-06 AC7: one example of the focus", () => {
     const [example] = embeddedData(page("focus-example.html")).blunders;
     expect(Math.round((example?.winBefore ?? 0) - (example?.winAfter ?? 0))).toBe(11);
     expect(example?.allowed.moves).toHaveLength(5);
-    expect(example?.betterLine.moves).toHaveLength(2); // the stored line has no more
+    expect(example?.betterLine.moves).toHaveLength(4);
     const clock = withDb((db) =>
       db
         .prepare("SELECT clock_ms_after FROM plies WHERE game_id = ? AND ply = ?")

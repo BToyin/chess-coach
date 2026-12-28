@@ -268,11 +268,11 @@ export const WON: ReplyCase[] = [
     says: "At move 4 you left a rook they could win for a bishop.",
   },
   {
-    // 1.e4 e5 2.Bb5 c6 3.Nc3 cxb5 4.Nxb5: 3 - 1 = 2. Better was 3.Ba4.
+    // 1.d4 d5 2.Bg5 h6 3.Nf3 hxg5 4.Nxg5: 3 - 1 = 2. Better was 3.Bh4.
     name: "a bishop for a pawn, and the idea",
-    moves: "e2e4 e7e5 f1b5 c7c6 b1c3",
-    reply: "c6b5 c3b5",
-    best: "b5a4",
+    moves: "d2d4 d7d5 c1g5 h7h6 g1f3",
+    reply: "h6g5 f3g5",
+    best: "g5h4",
     want: capture("pawn", "bishop", "pawn"),
     freePiece: "bishop",
     says: "At move 3 you left a bishop they could win for a pawn. Your bishop was attacked. The better move took it out of danger.",
