@@ -2,8 +2,8 @@
 # is the replay engine over the recorded Stockfish output (M1-08), so runs are deterministic. The PR
 # lists the opening of each game, checked by hand.
 TZ=UTC coach analyze --no-sync
-# The opening notes come last. The Italian mistake is in 2 games, so its tip shows; the Pirc
-# mistake is in none (AC4).
+# The opening notes come last. Since M2-11 no game has the Italian mistake: the bishop was attacked
+# before it moved. None has the Pirc mistake either, so no tip shows (AC4).
 coach report --details
 # Without --details, and with --last, nothing about openings (AC5).
 coach report
