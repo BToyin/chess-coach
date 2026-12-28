@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.3.4, Milestone 1 done, Milestone 2 built around habits and audited (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.3.5, Milestone 1 done, Milestone 2 built around habits and audited (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -330,11 +330,19 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 | `keep_time` | The clock is known | The owner's clock reached `time_trouble` (6.4). At most one per game | At least `CLOCK_GOAL_SHARE` (50%) of the base time left after the owner's move `CLOCK_GOAL_MOVE` (20): 5 minutes in a 10-minute game. Not judged if the game ended sooner |
 | `look_at_reply` | Always | A blunder (6.2) whose best reply, the first move of the stored refutation, is a check or a capture | No slip |
 | `careful_when_winning` | Before one of their moves, the owner was **ahead**: a win chance of at least `WINNING_MIN` (80) and at least `AHEAD_MIN` (2) pawns' worth more pieces than the opponent (6.3 values, pawns included) | A blunder played while ahead, when the coach can name the idea behind the better move (below) | No slip |
-| `develop_first` | Always | One of the owner's first `DEVELOP_MAX_MOVE` (15) moves that cost at least `HABIT_COST_MIN` (5) win-percentage points while a knight or bishop was still on its own starting square, and either (a) the engine's best move developed a piece and the move played didn't, or (b) it moved a queen, rook, bishop or knight that had already moved, without capturing, and the engine's best move was with a different piece. **Developing** means castling, or moving a knight or bishop off its own starting square | No slip |
+| `develop_first` | Always | One of the owner's first `DEVELOP_MAX_MOVE` (15) moves that cost at least `HABIT_COST_MIN` (5) win-percentage points while a knight or bishop was still on its own starting square, the engine's best move developed a piece, and the move played didn't. **Developing** means castling, or moving a knight or bishop off its own starting square | No slip |
 
-- **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice is often right too, for example when it is attacked. So when the engine's best move uses the same piece, only the square was wrong, and it isn't a slip (M2-09).
+- **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice counts only when the better move was to develop: "bring a piece out" is wrong advice when the engine wanted something else (M2-11).
 - One move can be a slip in more than one habit.
-- **`free_piece`:** a `look_at_reply` slip is marked `free_piece` when the reply captures a piece and wins at least `WINS_MATERIAL_SEE` by SEE (6.3 notes). If the reply takes back a piece that had just captured something, the value it captured is taken off first: a bishop that took a rook and is then taken wasn't free (M2-09). The report then says "you left a knight that could be taken for free".
+- **`free_piece`:** a `look_at_reply` slip is marked `free_piece` when the reply captures a piece and wins at least `WINS_MATERIAL_SEE` by SEE (6.3 notes). If the reply takes back a piece that had just captured something, the value it captured is taken off first: a bishop that took a rook and is then taken wasn't free (M2-09). The report then says "you left a knight that could be taken for free", but only if the capture costs them nothing. If they give up one piece for it, it says "you left a rook they could win for a bishop", and otherwise "you left a rook they could win" (M2-11).
+- **The overlooked reply** (M2-11): the coach names the reply of a `look_at_reply` slip, with the first of these that fits: checkmate, a capture (unless it loses material by SEE and also gives check), a check. The piece named is the one that gives the check, also when another piece moved out of its way. When the reply only takes back a piece that had just taken something worth at least as much, the reply isn't named: that wasn't the mistake.
+
+| Reply | Said about one move |
+|---|---|
+| Checkmate | At move 11 you allowed checkmate by their knight. |
+| A capture | At move 9 you missed that their bishop could take your knight. |
+| A check | At move 17 you missed their knight check. |
+| A piece they win (`free_piece`) | The sentence above, instead of the capture |
 - Costs between 5 and 15 points come from pass 1, so they are less exact than a confirmed blunder.
 
 **The focus**
@@ -353,14 +361,14 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 | `keep_time` | Keep time for the end. | Have {goal} left at move 20. |
 | `look_at_reply` | Look at their checks and captures. | Before you move, look at every check and capture they would have, even from across the board. |
 | `careful_when_winning` | Stay careful when you're winning. | When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade. |
-| `develop_first` | Bring your pieces out first. | Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. |
+| `develop_first` | Bring your pieces out first. | Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle. |
 
 **Why sentences.** For `first` and `evidence`, the two counts over the last `WINDOW_GAMES` analysed games: "Why: {what happened} in {slip games} of your last {n} games, and you didn't win {not won} of them." The part after the comma is left out when {not won} is 0. When {slip games} is 0, which can only happen with `first`: "Why: you haven't run very low on time lately, but good moves at the end of a game need time." If none of those games has clock times, it is: "Why: running out of time is a common way to lose."
 
 | Habit | What happened |
 |---|---|
 | `keep_time` | you ran very low on time |
-| `look_at_reply` | you missed a check or a capture |
+| `look_at_reply` | you overlooked their check or capture |
 | `careful_when_winning` | you blundered when you were ahead in pieces |
 | `develop_first` | an early move cost you while a knight or bishop was still at home |
 
@@ -396,14 +404,14 @@ The other two reasons have fixed sentences:
 - **The idea missed most:** over the focus habit's slips in the last `WINDOW_GAMES` analysed games, the idea found most often, if it was found at least `IDEA_MIN_COUNT` (2) times (ties: table order).
 - Ideas are worked out from stored moves and never run the engine.
 
-**Better or worse.** The focus's slip games in the last `WINDOW_GAMES` analysed games are compared with the `WINDOW_GAMES` before them, and the report shows the older count. It says "better" or "worse" only when the two differ by at least `TREND_MIN_CHANGE` (5) games, else "about the same", because smaller changes are often luck. With fewer than 40 analysed games, or when the habit applied to no game in one of the two groups, `coach report` leaves the line out and `--details` says why.
+**Better or worse.** The focus's slip games in the last `WINDOW_GAMES` analysed games are compared with the `WINDOW_GAMES` before them, and the report shows the older count. It says "better" or "worse" only when the two differ by at least `TREND_MIN_CHANGE` (5) games, else "about the same", because smaller changes are often luck. With fewer than 40 analysed games, or when the habit applied to fewer than `TREND_MIN_CHECKED` (10) games in one of the two groups (M2-11), `coach report` leaves the line out and `--details` says why.
 
 **One example** (`coach report --board`). The slip of the focus habit that cost most in the last `WINDOW_GAMES` analysed games (ties: the newest), on the board page of S15, under the habit's name and rule. It uses the stored engine lines and never runs the engine. `keep_time` has no position, so the command says so and writes no page; the same when the focus has no slip.
 
 **What each report shows**
 
 - **`coach report`:** the focus, its rule, why, the idea missed most ("What you miss most: move an attacked piece out of danger (4 times)."), better or worse than before, how many of its 10 games are done and kept, one **also watch** (the next highest eligible habit, left out if none), and one **going well** (the habit with the fewest slip games among those that apply to at least `GOING_WELL_MIN_GAMES` (5) games, only if that is at most `GOING_WELL_MAX_SHARE` (10%) of them; never the focus; left out if none).
-- **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed or the game has a slip of the focus, else the rule of the first other habit in list order with a slip, else "keep doing this" with the focus's rule if the goal was met, or that rule alone if the goal couldn't be judged. With a rule comes the idea behind the better move at the costliest of that habit's slips in the game that has one ("At move 12 your bishop was attacked. The better move took it out of danger."). When `keep_time` is that rule but its goal was met and the owner first ran very low after move 20, the rule is instead: "After move 20, keep some time too. You were down to {lowest clock} in this game." Slips are placed by move number ("at moves 8 and 10"), never by move codes.
+- **`coach report --last`:** first, whether the goal was met, with the one number behind it. Then one thing to take into the next game: the focus's rule if the goal was missed or the game has a slip of the focus, else the rule of the first other habit in list order with a slip, else "keep doing this" with the focus's rule if the goal was met, or that rule alone if the goal couldn't be judged. With a rule comes the idea behind the better move at the costliest of that habit's slips in the game that has one ("At move 12 your bishop was attacked. The better move took it out of danger."). When `keep_time` is that rule but its goal was met and the owner first ran very low after move 20, the rule is instead: "Good until move 20, but then you ran down to {lowest clock}. In your next game: have {late goal} left at move 30." The late goal is `CLOCK_LATE_SHARE` (20%) of the base time at move `CLOCK_LATE_MOVE` (30): 2 minutes in a 10-minute game (M2-11). For `look_at_reply`, the overlooked reply is named at the costliest slip, and the idea comes from that same move if it has one, without repeating the move number. After a named check or checkmate, `stop_check` and `stop_mate` read: "They were already threatening it. The better move stopped it." Slips are placed by move number ("at moves 8 and 10"), never by move codes.
 - **`coach report --board`:** one example of the focus, as above, with the idea behind the better move.
 - **`coach report --last --board`:** the M1 report and board page.
 - **`coach report --details`:** games with a slip, how many of those weren't won, and games that apply, per habit; the clock measures of section 6.4; and the opening notes below.
@@ -412,7 +420,7 @@ The other two reasons have fixed sentences:
 
 | Opening | Recognised when | Mistake counted (first 15 moves, cost at least `HABIT_COST_MIN`) | Tip |
 |---|---|---|---|
-| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing, and the engine's best move wasn't with that bishop | "Your bishop is already well placed on c4. Leave it there and castle." |
+| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing, it wasn't attacked (as defined above), and the engine's best move wasn't with that bishop | "If nothing attacks your bishop on c4, leave it there and castle." |
 | Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before ...Bg7 and castling are both done | "Put your bishop on g7 and castle before you play Bg4." |
 
 Opening notes are never the focus: they are details of `develop_first`. They hold no opening theory (named lines or move orders to memorise).
@@ -814,6 +822,7 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 | M2-07 Opening notes | Implementer | medium | Italian and Pirc notes in `coach report --details` (section 6.5) |
 | M2-08 M1 leftovers | Implementer | medium | Uses the M2-00 constants and error texts of questions 10, 12 and 25 |
 | M2-AUDIT | Reviewer | low | Section 8.9 |
+| M2-11 Say what was missed | Planner, Implementer; **Tester: yes**; owner | high (spec, contracts, golden set) | Rows 1 to 8 of the M2 audit: names the overlooked check or capture. The owner judges new examples |
 | M2-12 Follow-ups | Planner, Implementer (help texts) | high (spec) | Help texts, defaults on record, the agent log, and the audit gap |
 
 **M2 exit = stop point B.**
@@ -1118,7 +1127,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - **Several free pieces** are all named. Between two slips that cost the same, the newest is used. A slip too small to be a blunder is shown with the engine's quick look.
     - **`--details` and `--board`** can't be used together.
     - **`coach report --board`** writes its own page, so it doesn't replace the page of the last game.
-    - **Open:** "better or worse" is said even when only a few of the 20 games had clock times. Should it need a minimum?
+    - "Better or worse" needs at least 10 games in each group that could be checked (M2-11, the owner's choice of 2026-12-28 to fix the audit's rows 1 to 8).
 
 33. **Opening notes (M2-07).** Not yet answered; shown in its PR, and built as listed unless the owner says otherwise:
     - The Italian mistake isn't counted when the engine also wanted to move that bishop.
@@ -1137,9 +1146,24 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - The advice then is still "Wait a few minutes", even if chess.com asked for an hour. Changing it needs `src/core/`.
     - Long waits are explained in the help of `coach init`, `coach sync` and `coach analyze`, and in the README.
 
+35. **Clearer sentences (M2-11).** The owner chose on 2026-12-28 to fix rows 1 to 8 of the M2 audit. These details are the Planner's, not yet answered; each is built as listed unless the owner says otherwise:
+    - The late clock goal is 2 minutes at move 30 in a 10-minute game (20% of the base time).
+    - "Better or worse" needs 10 games in each group that could be checked.
+    - Checkmate is named before a capture, and a capture before a check. With several slips in one game, the costliest is named.
+    - A reply that only takes back a piece isn't named, when that piece had just taken as much or more.
+    - `develop_first` counts a mistake only when the better move was to bring a piece out or castle, so it is found less often.
+    - Rows 9 to 15 of the audit stay as they are.
+
 ---
 
 ## 16. Changelog
+
+**v1.3.5** (M2-11)
+
+- **The coach names the check or capture the owner overlooked** (section 6.5), and says "for free" only when it is.
+- **Fairer rules** (section 6.5): `develop_first` needs a better move that develops; the Italian mistake doesn't count when the bishop was attacked; "better or worse" needs 10 checked games in each group.
+- **A clock goal after move 20** (section 6.5): 2 minutes at move 30.
+- **Question 35** lists the new defaults.
 
 **v1.3.4** (M2-07, M2-08, M2-12)
 

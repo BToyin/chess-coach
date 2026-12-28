@@ -12,11 +12,31 @@ export const HABITS = [
 
 export type Habit = (typeof HABITS)[number];
 
+/** The opponent's best reply to a `look_at_reply` slip (spec 6.5, M2-11). */
+export interface MissedReply {
+  /** `capture` also when it gives check, unless the capture itself loses material. */
+  kind: "checkmate" | "capture" | "check";
+  /** The piece that gives the check or checkmate, or that takes. */
+  piece: PieceRole;
+  /** What it takes; null unless `kind` is `capture`. */
+  takes: PieceRole | null;
+  /**
+   * What it costs them, for a slip with a `freePiece`: the piece they give up, or "nothing".
+   * Null when that can't be said in one piece, or `freePiece` is null.
+   */
+  gives: PieceRole | "nothing" | null;
+}
+
 /** One move of the owner's that broke a habit. */
 export interface HabitSlip {
   ply: number;
-  /** `look_at_reply` only: the piece the reply takes for free; null otherwise. */
+  /** `look_at_reply` only: the piece the reply wins; null otherwise. */
   freePiece: PieceRole | null;
+  /**
+   * `look_at_reply` only: the reply that was overlooked. Null for other habits, and when the reply
+   * only takes back a piece that had just taken something worth at least as much.
+   */
+  reply: MissedReply | null;
 }
 
 /** One habit checked against one game. */
