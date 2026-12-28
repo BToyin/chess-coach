@@ -1,0 +1,162 @@
+/**
+ * M2-11 AC3 and AC4: what `coach report --last` and `--board` print about the overlooked reply, and
+ * the clock goal after move 20. Line breaks are not checked.
+ */
+
+import type { Database } from "better-sqlite3";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Color } from "../../../src/core/index.ts";
+import { emptyDb, type GameSpec, type Note, shuffle } from "../M2-02/helpers.ts";
+import {
+  gameOf,
+  moveOf,
+  playLast,
+  printedBoard,
+  printedLast,
+  REPLIES,
+  RULE_CLOCK,
+  RULE_REPLY,
+  TAKE_BACKS,
+  THREATS,
+  takeaway,
+  WON,
+} from "./helpers.ts";
+
+let db: Database;
+beforeEach(() => {
+  db = emptyDb();
+});
+afterEach(() => {
+  db.close();
+});
+
+const CASES = [...REPLIES, ...TAKE_BACKS, ...WON, ...THREATS];
+
+describe.each<Color>(["white", "black"])("M2-11 AC3: the owner plays %s", (color) => {
+  it.each(CASES)("--last, one slip: $name", (c) => {
+    playLast(db, color, "look_at_reply", gameOf(c));
+    expect(printedLast(db)).toContain("Not this time: you overlooked their check or capture once.");
+    // The whole paragraph, so nothing is said twice.
+    const where = `It went wrong at move ${moveOf(c)}.`;
+    expect(takeaway(db)).toBe(`${RULE_REPLY} ${c.says ?? where}`);
+  });
+
+  it.each(CASES)("--board: $name", (c) => {
+    playLast(db, color, "look_at_reply", gameOf(c));
+    const example = `the one that cost you most: move ${moveOf(c)}. ${c.says ? `${c.says} ` : ""}The game: `;
+    expect(printedBoard(db)).toContain(example);
+  });
+
+  it.each(CASES)("--last, when the focus is another habit: $name", (c) => {
+    const spec = gameOf(c);
+    playLast(db, color, "careful_when_winning", spec);
+    const at = `At move ${moveOf(c)} you overlooked their check or capture.`;
+    expect(takeaway(db)).toBe(`${RULE_REPLY} ${c.says ?? at}`);
+  });
+});
+
+describe("M2-11 AC3: several slips", () => {
+  const last = (spec: GameSpec) => {
+    playLast(db, "white", "look_at_reply", spec);
+    return takeaway(db);
+  };
+  /** 1.e4 Nf6 2.h3 b6 3.a3 c6: ...Nxe4 was there twice. Better was 2.d3 or 3.e5. */
+  const twice = (second: number, third: number): GameSpec => ({
+    moves: "e2e4 g8f6 h2h3 b7b6 a2a3 c7c6",
+    notes: {
+      2: { drop: second, best: "d2d3", blunder: { reply: "f6e4" } },
+      3: { drop: third, best: "e4e5", blunder: { reply: "f6e4" } },
+    },
+  });
+
+  it("all the moves, then the reply and the idea of the costliest: the first one", () => {
+    expect(last(twice(30, 20))).toBe(
+      `${RULE_REPLY} It went wrong at moves 2 and 3. At move 2 you missed that their knight could take your pawn. Your pawn was attacked. The better move protected it.`,
+    );
+  });
+
+  it("the same when the second one cost more", () => {
+    expect(last(twice(20, 30))).toBe(
+      `${RULE_REPLY} It went wrong at moves 2 and 3. At move 3 you missed that their knight could take your pawn. Your pawn was attacked. The better move took it out of danger.`,
+    );
+  });
+
+  it("two pieces they could win: both in one sentence, each once", () => {
+    // 1.e4 e5 2.Qh5 Nc6 3.Qxe5+ Nxe5 4.Ba6 bxa6
+    const blunders: Record<number, Note> = {
+      3: { blunder: { reply: "c6e5" } },
+      4: { blunder: { reply: "b7a6" } },
+    };
+    expect(last({ moves: "e2e4 e7e5 d1h5 b8c6 h5e5 c6e5 f1a6 b7a6", notes: blunders })).toBe(
+      `${RULE_REPLY} It went wrong at moves 3 and 4. You left pieces they could win: a queen at move 3 and a bishop at move 4.`,
+    );
+  });
+
+  it("one that is won for a bishop and one for free: the sentence doesn't say for free", () => {
+    // 1.b3 g6 2.Nc3 Bg7 3.Ba3 d6 4.Nd5 (Bxa1) Nf6 5.Nf4 (Bh6) e5 6.h3 exf4: the knight is free.
+    const spec: GameSpec = {
+      moves: "b2b3 g7g6 b1c3 f8g7 c1a3 d7d6 c3d5 h7h6 d5f4 e7e5 h2h3 e5f4",
+      notes: { 4: { blunder: { reply: "g7a1" } }, 6: { blunder: { reply: "e5f4" } } },
+    };
+    expect(last(spec)).toBe(
+      `${RULE_REPLY} It went wrong at moves 4 and 6. You left pieces they could win: a rook at move 4 and a knight at move 6.`,
+    );
+  });
+});
+
+describe("M2-11 AC4: after move 20", () => {
+  /** 30 moves, with these clocks. Every other clock is far above the limit. */
+  const clocks = (base: number, at: Record<number, number>): GameSpec => ({
+    moves: shuffle(30),
+    base,
+    notes: Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [i + 1, { clock: at[i + 1] ?? base * 0.6 }]),
+    ),
+  });
+  const LATE = /Good until move 20|left at move 30/;
+
+  it.each([
+    // base, clock at move 20, at move 28, at move 29, the lowest, 20% of the base
+    [600_000, 302_900, 50_000, 41_900, "0:41", "2 minutes"],
+    [900_000, 460_000, 85_000, 80_000, "1:20", "3 minutes"],
+    [300_000, 160_000, 27_000, 25_000, "0:25", "1 minute"],
+  ])(
+    "a %d ms game, goal met, then very low: the late goal",
+    (base, at20, at28, at29, low, goal) => {
+      const spec = clocks(base, { 20: at20, 28: at28, 29: at29, 30: at28 });
+      const want = `Good until move 20, but then you ran down to ${low}. In your next game: have ${goal} left at move 30.`;
+      playLast(db, "white", "keep_time", spec);
+      expect(takeaway(db).startsWith(want)).toBe(true);
+      expect(printedLast(db)).toContain("You kept to your focus: ");
+      expect(printedLast(db)).not.toMatch(
+        /keep some time too|left at move 20\. .*left at move 20\./,
+      );
+      db.close();
+      db = emptyDb();
+      playLast(db, "black", "look_at_reply", spec); // the clock as the other habit
+      expect(takeaway(db).startsWith(want)).toBe(true);
+    },
+  );
+
+  it("first very low at move 21: after move 20", () => {
+    playLast(db, "white", "keep_time", clocks(600_000, { 20: 300_000, 21: 59_999 }));
+    expect(takeaway(db)).toContain("you ran down to 0:59. In your next game: have 2 minutes left");
+  });
+
+  it.each([
+    ["very low before move 20 only", { 10: 20_000, 20: 330_000 }],
+    ["very low before move 20 and again after it", { 10: 20_000, 20: 330_000, 28: 15_000 }],
+    ["the goal missed, then very low", { 20: 299_999, 28: 50_000 }],
+  ])("%s: the usual rule", (_, at) => {
+    playLast(db, "white", "keep_time", clocks(600_000, at));
+    expect(takeaway(db)).toContain(RULE_CLOCK);
+    expect(takeaway(db)).not.toMatch(LATE);
+  });
+
+  it("the goal met and never very low: keep doing this", () => {
+    playLast(db, "white", "keep_time", clocks(600_000, { 20: 330_000, 28: 60_000 }));
+    expect(takeaway(db)).toBe(
+      "In your next game, keep doing this: have 5 minutes left at move 20.",
+    );
+  });
+});
