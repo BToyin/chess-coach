@@ -1126,6 +1126,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - An opening that wasn't played isn't shown. The same mistake twice in one game counts as one game.
     - The tips name squares (c4, g7), although reports otherwise avoid move codes.
     - A capture by the Italian bishop doesn't count as the mistake. A bishop move after castling does.
+    - A bishop that takes on c4 or g4 doesn't count as Bc4 (Italian) or Bg4 (Pirc).
 
 34. **Limits and error texts (M2-08).** Not yet answered; each was listed in PR 49 and stays as built unless the owner says otherwise:
     - "Edit the field" is the fix for every named setting, also the username and the Stockfish path, which `coach init --force` could rewrite.
