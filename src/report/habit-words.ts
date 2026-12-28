@@ -6,19 +6,21 @@
 
 import {
   CLOCK_GOAL_MOVE,
+  CLOCK_LATE_MOVE,
   CLOCK_MEASURE_MOVE,
   FOCUS_GAMES,
   type Habit,
   type HabitSummary,
   type Idea,
   type MissedIdea,
+  type MissedReply,
   type PieceRole,
 } from "../core/index.ts";
 import type { Opening } from "../patterns/index.ts";
 import type { ClockMeasures, Rate } from "./clock.ts";
 import type { ExampleView } from "./example.ts";
 import type { FocusView } from "./focus.ts";
-import type { AtMove, Goal, LastFocusView } from "./last-focus.ts";
+import { type Goal, ideaAfterReply, type LastFocusView, type SlipNote } from "./last-focus.ts";
 import type { OpeningNote } from "./openings.ts";
 import { clockText } from "./words.ts";
 
@@ -38,7 +40,7 @@ const HABIT_WORDS: Readonly<Record<Habit, HabitWords>> = {
   },
   look_at_reply: {
     name: "Look at their checks and captures.",
-    slipped: "you missed a check or a capture",
+    slipped: "you overlooked their check or capture",
     goingWell: "you look at their checks and captures.",
   },
   careful_when_winning: {
@@ -73,7 +75,7 @@ export function habitRule(habit: Habit, goalMs: number | null): string {
     case "careful_when_winning":
       return "When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade.";
     case "develop_first":
-      return "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.";
+      return "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle.";
   }
 }
 
@@ -122,12 +124,63 @@ const IDEA_WORDS: Readonly<Record<Idea, IdeaWords>> = {
 
 const lowerFirst = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
-/** The idea behind one better move: "At move 12 your bishop was attacked. ..." */
-export function ideaSentence({ idea, piece }: MissedIdea, move: number): string {
+function ideaText({ idea, piece }: MissedIdea): string {
   const text =
     idea === "develop" && piece === null ? "The better move was to castle." : IDEA_WORDS[idea].move;
   if (text.includes("{piece}") && piece === null) throw new Error(`${idea} needs a piece`);
-  return `At move ${move} ${lowerFirst(text.replace("{piece}", piece ?? ""))}`;
+  return text.replace("{piece}", piece ?? "");
+}
+
+/** The idea behind one better move: "At move 12 your bishop was attacked. ..." */
+export const ideaSentence = (idea: MissedIdea, move: number): string =>
+  `At move ${move} ${lowerFirst(ideaText(idea))}`;
+
+/** A piece they could win. `gives` is what it costs them. */
+export function freePieceSentence(
+  piece: PieceRole,
+  move: number,
+  gives: MissedReply["gives"] = "nothing",
+): string {
+  const left = `At move ${move} you left a ${piece}`;
+  if (gives === "nothing") return `${left} that could be taken for free.`;
+  return `${left} they could win${gives ? ` for a ${gives}` : ""}.`;
+}
+
+/** The overlooked reply of one slip; null when it can't be named. */
+function replySentence({ move, freePiece, reply }: SlipNote): string | null {
+  if (!reply) return null;
+  const { kind, piece, takes, gives } = reply;
+  if (kind === "checkmate") return `At move ${move} you allowed checkmate by their ${piece}.`;
+  if (freePiece) return freePieceSentence(freePiece, move, gives);
+  if (kind === "check") return `At move ${move} you missed their ${piece} check.`;
+  return `At move ${move} you missed that their ${piece} could take your ${takes}.`;
+}
+
+/** The idea that a named reply was already threatened. */
+const THREATENED = { checkmate: "stop_mate", check: "stop_check", capture: null } as const;
+
+/** The idea of a slip, right after a sentence about that move alone. Null: nothing to say. */
+function ideaFollowing(slip: SlipNote): string | null {
+  const idea = ideaAfterReply(slip);
+  if (idea && slip.reply && idea.idea === THREATENED[slip.reply.kind])
+    return "They were already threatening it. The better move stopped it.";
+  return idea && ideaText(idea);
+}
+
+/** The idea of a slip with its move number: "At move 12 your bishop was attacked. ..." */
+const ownIdea = ({ idea, move }: SlipNote): string | null => idea && ideaSentence(idea, move);
+
+const sentences = (...parts: (string | null)[]): string | null =>
+  parts.filter((part) => part !== null).join(" ") || null;
+
+/**
+ * All that is said about one slip: the reply or the piece they could win, then the idea. Null when
+ * there is nothing. `coach report --board` prints this, and `--last` when the game has one slip.
+ */
+export function slipSentence(slip: SlipNote): string | null {
+  const reply = replySentence(slip);
+  if (reply) return sentences(reply, ideaFollowing(slip));
+  return ownIdea(slip);
 }
 
 // ── `coach report` ──────────────────────────────────────────────────────────
@@ -237,8 +290,16 @@ export function noTrendLine({ trend, windowGames }: FocusView): string | null {
       return null;
     case "too_few_games":
       return `Better or worse: the coach can tell after ${trend.missing} more analysed game${trend.missing === 1 ? "" : "s"}.`;
-    case "never_applied":
-      return `Better or worse: the coach can't tell, because this habit couldn't be checked in any of ${trend.group === "last" ? `your last ${windowGames} games` : `the ${windowGames} games before your last ${windowGames}`}.`;
+    case "too_few_checked": {
+      const { games } = trend;
+      const checked =
+        games === 0 ? "couldn't be checked in any" : `could be checked in only ${games}`;
+      const group =
+        trend.group === "last"
+          ? `your last ${windowGames} games`
+          : `the ${windowGames} games before your last ${windowGames}`;
+      return `Better or worse: the coach can't tell, because this habit ${checked} of ${group}.`;
+    }
   }
 }
 
@@ -309,7 +370,7 @@ const OPENING_WORDS: Readonly<Record<Opening, OpeningWords>> = {
   italian: {
     name: "Italian",
     side: "White",
-    tip: "Your bishop is already well placed on c4. Leave it there and castle.",
+    tip: "If nothing attacks your bishop on c4, leave it there and castle.",
   },
   pirc: {
     name: "Pirc",
@@ -346,7 +407,7 @@ function slipsText(habit: Habit, n: number): string {
     case "keep_time":
       throw new Error("keep_time is judged by the clock");
     case "look_at_reply":
-      return `you missed a check or a capture ${times}.`;
+      return `you overlooked their check or capture ${times}.`;
     case "careful_when_winning":
       return `you blundered ${times} when you were ahead in pieces.`;
     case "develop_first":
@@ -356,7 +417,7 @@ function slipsText(habit: Habit, n: number): string {
 
 /** Said after "You kept to your focus: ". "Found", because the coach doesn't count every mistake. */
 const NO_SLIP: Readonly<Record<Exclude<Habit, "keep_time">, string>> = {
-  look_at_reply: "no missed check or capture found.",
+  look_at_reply: "no overlooked check or capture found.",
   careful_when_winning: "no careless move found when you were ahead in pieces.",
   develop_first: "no wasted early move found.",
 };
@@ -390,41 +451,54 @@ export const beforeFocusLine = ({ beforeFocus }: LastFocusView): string | null =
 const list = (items: readonly (string | number)[]): string =>
   items.length < 2 ? items.join() : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
-/** The free piece of one slip. `pnpm eval:habits` checks this sentence too. */
-export const freePieceSentence = (piece: PieceRole, move: number): string =>
-  `At move ${move} you left a ${piece} that could be taken for free.`;
-
-/** Every free piece of a game; null when there is none. */
-function freeSentence(pieces: readonly AtMove<PieceRole>[]): string | null {
-  const [only, ...more] = pieces;
-  if (!only) return null;
-  if (more.length === 0) return freePieceSentence(only.what, only.move);
-  return `You left pieces that could be taken for free: ${list(pieces.map(({ move, what }) => `a ${what} at move ${move}`))}.`;
-}
-
 /** The rule to take into the next game. */
 export function takeawayLine({ keepGoing, takeaway, goalMs }: LastFocusView): string {
-  const { habit, lowestClockMs } = takeaway;
+  const { habit, late } = takeaway;
   if (keepGoing)
     return `In your next game, keep doing this: ${lowerFirst(habitRule(habit, goalMs))}`;
-  if (lowestClockMs !== null)
-    return `In your next game: after move ${CLOCK_GOAL_MOVE}, keep some time too. You were down to ${clockText(lowestClockMs)} in this game.`;
+  if (late)
+    return `Good until move ${CLOCK_GOAL_MOVE}, but then you ran down to ${clockText(late.lowestClockMs)}. In your next game: have ${goalText(late.goalMs)} left at move ${CLOCK_LATE_MOVE}.`;
   return ruleLine(habit, goalMs);
 }
 
-/** Where it went wrong, and which pieces were free. Null when there is nothing to point at. */
-export function whereLine({ focus, takeaway }: LastFocusView): string | null {
-  const { habit, moves, freePieces } = takeaway;
-  if (moves.length === 0) return null;
-  const at = `at move${moves.length === 1 ? "" : "s"} ${list(moves)}`;
+/** Where the habit went wrong: "It went wrong at moves 4 and 5." */
+function whereSentence({ focus, takeaway: { habit, slips } }: LastFocusView): string {
+  const at = `at move${slips.length === 1 ? "" : "s"} ${list(slips.map(({ move }) => move))}`;
   // For the focus, the line about the goal has said what went wrong.
   const said = habit === focus.habit && habit !== "keep_time";
-  const where = said ? `It went wrong ${at}.` : `A${at.slice(1)} ${HABIT_WORDS[habit].slipped}.`;
-  return [where, freeSentence(freePieces)].filter((text) => text !== null).join(" ");
+  return said ? `It went wrong ${at}.` : `A${at.slice(1)} ${HABIT_WORDS[habit].slipped}.`;
 }
 
-export const ideaLine = (idea: AtMove<MissedIdea> | null): string | null =>
-  idea && ideaSentence(idea.what, idea.move);
+/** What went wrong in the game, and the idea behind a better move; empty when nothing did. */
+export function slipLines(view: LastFocusView): (string | null)[] {
+  const { habit, slips, ideaFrom } = view.takeaway;
+  if (slips.length === 0) return [];
+  if (habit === "look_at_reply") return replyLines(view);
+  return [whereSentence(view), ideaFrom && ownIdea(ideaFrom)];
+}
+
+/**
+ * The same for `look_at_reply`: the moves, the named reply, the pieces they could win and the idea.
+ * The moves are left out when the only one is named, and the reply when it is among the pieces.
+ */
+function replyLines(view: LastFocusView): (string | null)[] {
+  const { slips, named, won, ideaFrom } = view.takeaway;
+  const several = won.length > 1;
+  const reply = named && several && won.includes(named) ? null : named;
+  const piece = several ? null : (won.find((slip) => slip !== named) ?? null);
+  const what = [
+    reply && replySentence(reply),
+    several ? wonSentence(won) : piece && replySentence(piece),
+  ];
+  // The slip that the sentence before the idea is about, when it is about one alone.
+  const last = several ? null : (piece ?? reply ?? (slips.length === 1 ? ideaFrom : null));
+  const idea = ideaFrom && (ideaFrom === last ? ideaFollowing(ideaFrom) : ownIdea(ideaFrom));
+  if (slips.length > 1) return [whereSentence(view), sentences(...what, idea)];
+  return [sentences(named ? null : whereSentence(view), ...what, idea)];
+}
+
+const wonSentence = (slips: readonly SlipNote[]): string =>
+  `You left pieces they could win: ${list(slips.map(({ move, freePiece }) => `a ${freePiece} at move ${move}`))}.`;
 
 export const LAST_BOARD_HINT =
   'To see your worst moves on a board, run "coach report --last --board".';
@@ -433,11 +507,8 @@ export const LAST_BOARD_HINT =
 
 const lastGames = (n: number) => (n === 1 ? "your last game" : `your last ${n} games`);
 
-export const exampleLine = ({ windowGames, move }: ExampleView): string =>
-  `One example from ${lastGames(windowGames)}, the one that cost you most: move ${move}.`;
-
-export const exampleFreeLine = ({ move, freePiece }: ExampleView): string | null =>
-  freePiece && freePieceSentence(freePiece, move);
+export const exampleLine = ({ windowGames, slip }: ExampleView): string =>
+  `One example from ${lastGames(windowGames)}, the one that cost you most: move ${slip.move}.`;
 
 export const noExampleLine = (habit: Habit, windowGames: number): string =>
   habit === "keep_time"

@@ -117,25 +117,26 @@ even from across the board.
 Going well: you bring your pieces out early.
 ```
 
-The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15. It also shows your results in the two openings the coach knows, the Italian as White and the Pirc as Black, with one tip for each once the same early mistake has cost you in at least 2 of those games. The Italian is 1.e4 e5 with Nf3 and Bc4 in your first 5 moves; the Pirc is 1.e4 d6. The mistakes are moving the bishop off c4 again when it could have stayed there, and playing Bg4 before Bg7 and castling are both done.
+The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games, and the habit must have been checked in at least 10 of each 20. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15. It also shows your results in the two openings the coach knows, the Italian as White and the Pirc as Black, with one tip for each once the same early mistake has cost you in at least 2 of those games. The Italian is 1.e4 e5 with Nf3 and Bc4 in your first 5 moves; the Pirc is 1.e4 d6. The mistakes are moving the bishop off c4 again when nothing attacked it and it could have stayed there, and playing Bg4 before Bg7 and castling are both done.
 
 `coach report --last` answers "did I keep to my focus?":
 
 ```
 Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
-Not this time: you missed a check or a capture 3 times.
+Not this time: you overlooked their check or capture 3 times.
 
 In your next game: before you move, look at every check and capture they would
 have, even from across the board.
 It went wrong at moves 4, 5 and 28.
-At move 28 they had a dangerous check coming. The better move stopped it.
+At move 28 you missed their bishop check. They were already threatening it. The
+better move stopped it.
 
 To see your worst moves on a board, run "coach report --last --board".
 ```
 
-It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. If you had enough time at move 20 but ran very low later, the rule is to keep some time after move 20 too. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
+It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. If you had enough time at move 20 but ran very low later, the rule is to have 20% of your starting time left at move 30. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
 
-`coach report --board` writes one example of your focus to `~/.chess-coach/reports/focus-example.html` and opens it: of your last 20 analysed games, the move that cost you most, with the rule and the idea behind the better move. A focus on your clock has no example, and the command says so.
+`coach report --board` writes one example of your focus to `~/.chess-coach/reports/focus-example.html` and opens it: of your last 20 analysed games, the move that cost you most, with the rule, the check or capture you overlooked if that was it, and the idea behind the better move. A focus on your clock has no example, and the command says so.
 
 `coach report --last --board` shows your three worst blunders. For each blunder it shows the board before your move, from your side, then the move you played, the better move, your winning chances before and after (in %), how the opponent punishes it (the first 4 moves of the engine's line, theirs and yours), and your clock after the move with its time bucket (time trouble, low or comfortable), or "clock unknown".
 

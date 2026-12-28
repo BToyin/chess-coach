@@ -22,31 +22,15 @@ const HOME: Record<Color, Record<Minor, readonly Square[]>> = {
 
 /** The slips among the owner's first `DEVELOP_MAX_MOVE` moves, in the order played. */
 export function developSlips(moves: readonly OwnerMove[]): OwnerMove[] {
-  const landedOn = new Set<Square>(); // every square an owner piece has moved to so far
   return moves.slice(0, DEVELOP_MAX_MOVE).filter((move) => {
     const { uci, san, side } = move.ply;
-    const { bestUci, bestSan } = move.numbers;
-    // The piece now on a square has moved before if any earlier move ended there.
-    const movedAgain = /^[QRBN]/.test(san) && landedOn.has(uci.slice(0, 2));
-    for (const square of destinations(uci, san)) landedOn.add(square);
-
-    if (move.numbers.drop < HABIT_COST_MIN || !hasPieceAtHome(move)) return false;
+    const { bestUci, bestSan, drop } = move.numbers;
     const missedDeveloping = develops(bestUci, bestSan, side) && !develops(uci, san, side);
-    // When the engine wanted the same piece, only the square was wrong.
-    const samePiece = bestUci.slice(0, 2) === uci.slice(0, 2);
-    return missedDeveloping || (movedAgain && !san.includes("x") && !samePiece);
+    return drop >= HABIT_COST_MIN && missedDeveloping && hasPieceAtHome(move);
   });
 }
 
 export const isCastling = (san: San) => san.startsWith("O-O");
-
-/** The square a move ends on; for castling, the rook's square as well. */
-function destinations(uci: Uci, san: San): Square[] {
-  const to = uci.slice(2, 4);
-  if (!isCastling(san)) return [to];
-  const rookFile = san.startsWith("O-O-O") ? "d" : "f";
-  return [to, `${rookFile}${to[1]}`];
-}
 
 /** Developing is castling, or moving a knight or bishop off its own starting square. */
 export function develops(uci: Uci, san: San, side: Color): boolean {

@@ -4,31 +4,22 @@
  */
 
 import type { Database } from "better-sqlite3";
-import { parseFen } from "chessops/fen";
-import { parseSquare } from "chessops/util";
 import { contextSettings, timeBucketOf } from "../analysis/context.ts";
-import { see } from "../analysis/see.ts";
 import {
   CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
-  type Fen,
   type GameHabits,
   type Habit,
   type HabitResult,
   type HabitSlip,
-  PIECE_VALUES,
-  type PieceRole,
-  type Ply,
-  type San,
-  type Square,
   type Thresholds,
   WINNING_MIN,
-  WINS_MATERIAL_SEE,
 } from "../core/index.ts";
 import { developSlips } from "./develop.ts";
 import { ideaBehind } from "./ideas.ts";
 import { type AnalysedGame, loadAnalysedGame, type OwnerMove } from "./load.ts";
-import { isAhead, replyUci } from "./position.ts";
+import { isAhead } from "./position.ts";
+import { overlookedReply } from "./reply.ts";
 
 /**
  * One game checked against the four habits, from stored rows only. Null when the game is unknown,
@@ -58,7 +49,11 @@ export function gameHabits(
   };
 }
 
-const slip = (move: OwnerMove): HabitSlip => ({ ply: move.ply.ply, freePiece: null });
+const slip = (move: OwnerMove): HabitSlip => ({
+  ply: move.ply.ply,
+  freePiece: null,
+  reply: null,
+});
 
 /** A habit whose goal is a game without a slip: every habit but `keep_time`. */
 function noSlipGoal(habit: Habit, applies: boolean, slips: HabitSlip[]): HabitResult {
@@ -91,35 +86,9 @@ function lookAtReply(moves: readonly OwnerMove[]): HabitResult {
   for (const { ply, blunder } of moves) {
     const reply = blunder?.facts.refutationSan[0];
     if (reply === undefined || !/[x+#]/.test(reply)) continue;
-    slips.push({ ply: ply.ply, freePiece: freePiece(ply, reply) });
+    slips.push({ ply: ply.ply, ...overlookedReply(ply, reply) });
   }
   return noSlipGoal("look_at_reply", true, slips);
-}
-
-/**
- * The piece the reply takes, if that capture wins at least `WINS_MATERIAL_SEE`; else null. When it
- * takes back the piece that just moved, what that piece had captured is taken off first.
- */
-function freePiece(blunder: Ply, reply: San): PieceRole | null {
-  if (!reply.includes("x")) return null;
-  const fen = blunder.fenAfter;
-  const uci = replyUci(fen, reply);
-  const target = uci.slice(2, 4);
-  const takesBack = target === blunder.uci.slice(2, 4);
-  const won = see(fen, uci) - (takesBack ? capturedValue(blunder) : 0);
-  return won < WINS_MATERIAL_SEE ? null : (roleOn(fen, target) ?? null);
-}
-
-/** The value of the piece a move captured, or 0. A promotion's gain isn't counted. */
-function capturedValue({ uci, san, fenBefore }: Ply): number {
-  if (!san.includes("x")) return 0;
-  // En passant lands on an empty square: the captured piece is a pawn.
-  return PIECE_VALUES[roleOn(fenBefore, uci.slice(2, 4)) ?? "pawn"];
-}
-
-function roleOn(fen: Fen, name: Square): PieceRole | undefined {
-  const square = parseSquare(name);
-  return square === undefined ? undefined : parseFen(fen).unwrap().board.getRole(square);
 }
 
 /**

@@ -5,20 +5,14 @@
 
 import type { Database } from "better-sqlite3";
 import { fenKey } from "../chess/notation.ts";
-import {
-  type Focus,
-  type MissedIdea,
-  type PieceRole,
-  REFUTATION_MAX_PLIES,
-  type Thresholds,
-} from "../core/index.ts";
+import { type Focus, REFUTATION_MAX_PLIES, type Thresholds } from "../core/index.ts";
 import { gameHabits } from "../patterns/index.ts";
 import { analysedGames, loadAnalysedGame, type OwnerMove } from "../patterns/load.ts";
 import { type BoardPageData, examplePageData, sanLine, storedLines } from "./board.ts";
 import type { BucketOf } from "./clock.ts";
 import { type FocusReport, focusReport, windowSize } from "./focus.ts";
 import { type ReportBlunder, type ReportGame, reportGameById } from "./last.ts";
-import { type AtMove, costliestFirst, ideaAt, moveNumber } from "./last-focus.ts";
+import { costliestFirst, type SlipNote, slipNote } from "./last-focus.ts";
 
 interface FocusRule {
   focus: Focus;
@@ -31,9 +25,7 @@ interface FocusRule {
 export interface ExampleView extends FocusRule {
   kind: "example";
   game: ReportGame;
-  move: number;
-  freePiece: PieceRole | null;
-  idea: AtMove<MissedIdea> | null;
+  slip: SlipNote;
   data: BoardPageData;
 }
 
@@ -56,15 +48,13 @@ export function exampleReport(
   const worst = focus.habit === "keep_time" ? undefined : costliestSlip(db, focus, overrides);
   if (!worst) return { kind: "no_example", ...rule };
 
-  const { game, baseMs, move, freePiece } = worst;
+  const { game, baseMs, move, slip } = worst;
   const blunder = asBlunder(db, move, bucketOf, baseMs);
   return {
     kind: "example",
     ...rule,
     game,
-    move: moveNumber(move.ply.ply),
-    freePiece,
-    idea: ideaAt(move)[0] ?? null,
+    slip: slipNote(move, slip),
     data: examplePageData(db, game, blunder),
   };
 }
@@ -79,8 +69,8 @@ function costliestSlip(db: Database, { habit }: Focus, overrides: Partial<Thresh
       const game = reportGameById(db, id);
       const slipOf = (move: OwnerMove) => slips.find((slip) => slip.ply === move.ply.ply);
       const move = played?.moves.filter(slipOf).sort(costliestFirst)[0];
-      if (!played || !game || !move) return [];
-      return [{ game, baseMs: played.baseMs, move, freePiece: slipOf(move)?.freePiece ?? null }];
+      const slip = move && slipOf(move);
+      return played && game && slip ? [{ game, baseMs: played.baseMs, move, slip }] : [];
     });
   // The games are newest first, and sorting keeps that order for ties.
   return perGame.sort((a, b) => b.move.numbers.drop - a.move.numbers.drop)[0];

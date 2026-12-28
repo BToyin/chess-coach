@@ -7,12 +7,13 @@ import type { Database } from "better-sqlite3";
 import {
   CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
+  CLOCK_LATE_SHARE,
   type Focus,
   HABITS,
   type Habit,
   type HabitResult,
+  type HabitSlip,
   type MissedIdea,
-  type PieceRole,
   type Thresholds,
 } from "../core/index.ts";
 import { storedFocus } from "../patterns/focus.ts";
@@ -38,25 +39,34 @@ export type Goal =
   /** `careful_when_winning` only: the owner was never ahead. */
   | { kind: "never_ahead" };
 
-/** Something that went wrong at one of the owner's moves. */
-export interface AtMove<T> {
+/** One slip, as the reports speak about it. */
+export interface SlipNote extends Pick<HabitSlip, "freePiece" | "reply"> {
   move: number;
-  what: T;
+  /** The idea behind the better move; null when there is none to say. */
+  idea: MissedIdea | null;
 }
 
 /** The one rule to take into the next game. */
 export interface Takeaway {
   habit: Habit;
-  /** The owner's moves where that habit slipped; empty when there is nothing to change. */
-  moves: number[];
-  freePieces: AtMove<PieceRole>[];
-  /** The idea behind the better move, at the costliest of these slips that has one. */
-  idea: AtMove<MissedIdea> | null;
-  /**
-   * The lowest clock of the game, when the goal of `keep_time` was met and the clock first ran very
-   * low after move `CLOCK_GOAL_MOVE`. The rule is then to keep time after that move too. Else null.
-   */
-  lowestClockMs: number | null;
+  /** Where that habit slipped, in the order played; empty when there is nothing to change. */
+  slips: SlipNote[];
+  /** `look_at_reply`: the costliest slip whose reply can be named. */
+  named: SlipNote | null;
+  /** The slips that lost a piece. Not those that allowed checkmate: that comes first. */
+  won: SlipNote[];
+  /** The slip whose idea is said: `named`, or else the costliest other one that has an idea. */
+  ideaFrom: SlipNote | null;
+  /** Said instead of the usual rule of `keep_time`. */
+  late: LateClock | null;
+}
+
+/** The goal of `keep_time` was met, but the clock first ran very low after `CLOCK_GOAL_MOVE`. */
+export interface LateClock {
+  /** The lowest clock of the game. */
+  lowestClockMs: number;
+  /** The clock to have left at move `CLOCK_LATE_MOVE`. */
+  goalMs: number;
 }
 
 export interface LastFocusView {
@@ -106,7 +116,10 @@ export function lastFocusReport(
     goal: goalOf(results[focus.habit], played, habits.goalClockMs),
     beforeFocus: game.endTime <= focus.afterEndTime,
     keepGoing: goalMet === true && !slipped(habit),
-    takeaway: takeawayOf(results[habit], played, habits.lowestClockMs),
+    takeaway: {
+      ...takeawayOf(results[habit], played),
+      late: lateClock(db, results[habit], habits.lowestClockMs),
+    },
     goalMs: ruleGoalMs(db),
   };
 }
@@ -125,37 +138,55 @@ function goalOf(
   return { kind: clockMs === null ? "no_goal_clock" : "no_base" };
 }
 
-function takeawayOf(
-  { habit, slips, goalMet }: HabitResult,
-  game: AnalysedGame,
-  lowestClockMs: number | null,
-): Takeaway {
-  const slipped = game.moves.filter((m) => slips.some((slip) => slip.ply === m.ply.ply));
-  // The slips of keep_time are about the clock, so they have no better move.
-  const ideas = habit === "keep_time" ? [] : slipped.sort(costliestFirst).flatMap(ideaAt);
-  const moves = slips.map(({ ply }) => moveNumber(ply));
-  const lowLater =
-    habit === "keep_time" && goalMet === true && moves.some((move) => move > CLOCK_GOAL_MOVE);
+function takeawayOf({ habit, slips }: HabitResult, game: AnalysedGame): Omit<Takeaway, "late"> {
+  const slipped = game.moves.flatMap((move) => {
+    const slip = slips.find(({ ply }) => ply === move.ply.ply);
+    if (!slip) return [];
+    const note = slipNote(move, slip);
+    // The slips of keep_time are about the clock, so they have no better move.
+    return [{ move, note: habit === "keep_time" ? { ...note, idea: null } : note }];
+  });
+  const notes = slipped.map(({ note }) => note);
+  const costliest = slipped.sort((a, b) => costliestFirst(a.move, b.move)).map(({ note }) => note);
+  const named = costliest.find(({ reply }) => reply) ?? null;
+  const other = costliest.find((note) => note !== named && note.idea) ?? null;
   return {
     habit,
-    moves,
-    freePieces: slips.flatMap(({ ply, freePiece }) =>
-      freePiece ? [{ move: moveNumber(ply), what: freePiece }] : [],
-    ),
-    idea: ideas[0] ?? null,
-    lowestClockMs: lowLater ? lowestClockMs : null,
+    slips: notes,
+    named,
+    won: notes.filter(({ freePiece, reply }) => freePiece && reply?.kind !== "checkmate"),
+    ideaFrom: named && ideaAfterReply(named) ? named : other,
   };
+}
+
+function lateClock(
+  db: Database,
+  { habit, slips, goalMet }: HabitResult,
+  lowestClockMs: number | null,
+): LateClock | null {
+  const lowLater = slips.some(({ ply }) => moveNumber(ply) > CLOCK_GOAL_MOVE);
+  if (habit !== "keep_time" || goalMet !== true || !lowLater) return null;
+  const goalMs = ruleGoalMs(db, CLOCK_LATE_SHARE);
+  return lowestClockMs === null || goalMs === null ? null : { lowestClockMs, goalMs };
 }
 
 /** Of two moves of one game, the one that cost more first; ties: the later one. */
 export const costliestFirst = (a: OwnerMove, b: OwnerMove): number =>
   b.numbers.drop - a.numbers.drop || b.ply.ply - a.ply.ply;
 
-/** The idea behind the better move at a move, with its number; empty if there is none. */
-export function ideaAt(move: OwnerMove): AtMove<MissedIdea>[] {
-  const idea = ideaBehind(move);
-  return idea ? [{ move: moveNumber(move.ply.ply), what: idea }] : [];
-}
+export const slipNote = (move: OwnerMove, { freePiece, reply }: HabitSlip): SlipNote => ({
+  move: moveNumber(move.ply.ply),
+  freePiece,
+  reply,
+  idea: ideaBehind(move),
+});
+
+/**
+ * The idea to say after a slip's own reply. Not that a check was coming when the reply was
+ * checkmate: they hadn't threatened that.
+ */
+export const ideaAfterReply = ({ reply, idea }: Omit<SlipNote, "move">): MissedIdea | null =>
+  idea?.idea === "stop_check" && reply?.kind === "checkmate" ? null : idea;
 
 /** The move number in the game score: plies 55 and 56 are move 28. */
 export const moveNumber = (ply: number): number => Math.ceil(ply / 2);
