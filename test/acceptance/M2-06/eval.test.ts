@@ -25,13 +25,14 @@ const shown = readShown();
 const saved = readSaved();
 const madeUp = madeUpSlips(answers, shown);
 
-/** By hand. In N12 the knight takes a protected pawn, so nothing was free. */
+/** By hand (M2-11). In N04 a pawn takes back on c5. In N12 the knight takes only a pawn. */
 const SAID = {
   "made-up N04":
-    "At move 6 you left a bishop that could be taken for free. At move 6 your bishop was attacked. The better move took it out of danger.",
+    "At move 6 you left a bishop they could win for a pawn. Your bishop was attacked. The better move took it out of danger.",
   "made-up N10":
-    "At move 5 you left a knight that could be taken for free. At move 5 your knight was attacked. The better move protected it.",
-  "made-up N12": "At move 4 you could win a knight.",
+    "At move 5 you left a knight that could be taken for free. Your knight was attacked. The better move protected it.",
+  "made-up N12":
+    "At move 4 you missed that their knight could take your pawn. You could win a knight.",
 };
 
 /** The saved slips as if they were the ones found in the games, except the made-up ones. */
@@ -59,9 +60,9 @@ describe("M2-06 AC3: the free piece in pnpm eval:habits", () => {
     expect(evalSentence).toBe(freePieceSentence);
   });
 
-  it("the owner didn't read that sentence, so N04 and N10 don't count", () => {
+  it("the owner didn't read those sentences, so N04, N10 and N12 don't count", () => {
     const why = judge(answers, shown, madeUp, RULES);
-    expect(["N04", "N10", "N12"].map((id) => why.get(id))).toEqual(["said", "said", "counts"]);
+    expect(["N04", "N10", "N12"].map((id) => why.get(id))).toEqual(["said", "said", "said"]);
   });
 
   it("says it for a slip in a game too", () => {
@@ -85,7 +86,7 @@ describe("M2-06 AC3: the free piece in pnpm eval:habits", () => {
     expect(gained.ok).toBe(false);
     expect(gained.text).toContain(`made-up N04 now says "${SAID["made-up N04"]}"`);
 
-    const both = `${freePieceSentence("pawn", 4)} ${SAID["made-up N12"]}`;
+    const both = `At move 4 you left a pawn they could win. ${SAID["made-up N12"]}`;
     const lost = run({ saved: savedAs("made-up N12", both) });
     expect(lost.ok).toBe(false);
     expect(lost.text).toContain(`made-up N12 now says "${SAID["made-up N12"]}"`);

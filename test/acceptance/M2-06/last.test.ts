@@ -98,7 +98,7 @@ describe("M2-06 AC1: focus first", () => {
       "checks and captures, one slip",
       "look_at_reply",
       "R-",
-      "Not this time: you missed a check or a capture once.",
+      "Not this time: you overlooked their check or capture once.",
     ],
     [
       "ahead, kept",
@@ -145,7 +145,12 @@ describe("M2-06 AC1: focus first", () => {
   });
 });
 
-const LATER = "After move 20, keep some time too.";
+/** The other clock rule, after move 20 (M2-11). */
+const LATER = "left at move 30.";
+
+/** The idea at move 7, with or without the move number: spec 6.5 leaves that open for this habit. */
+const KNIGHT_OUT = "(At move 7 the|The) better move brought out a knight\\.";
+const escaped = (sentence: string) => sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 describe("M2-06 AC2: one thing to take away", () => {
   const next = (habit: Habit) => {
@@ -154,19 +159,20 @@ describe("M2-06 AC2: one thing to take away", () => {
   };
 
   it("the focus's rule when the goal was missed, whatever else went wrong", () => {
-    expect(takeaway(reportAfter("develop_first", "TRD-"))).toBe(
-      `${next("develop_first")} It went wrong at move 7.`,
+    expect(takeaway(reportAfter("develop_first", "TRD-"))).toMatch(
+      new RegExp(`^${escaped(`${next("develop_first")} It went wrong at move 7.`)} ${KNIGHT_OUT}$`),
     );
   });
 
   it("goal kept: the first other habit in list order, and what went wrong", () => {
     expect(takeaway(reportAfter("careful_when_winning", "wRD-"))).toBe(
-      `${next("look_at_reply")} At move 4 you missed a check or a capture.`,
+      `${next("look_at_reply")} At move 4 you missed that their pawn could take your pawn.`,
     );
     pick(db, "look_at_reply", "evidence");
     play(db, ["D-"]);
-    expect(takeaway(lines())).toBe(
-      `${next("develop_first")} At move 7 an early move cost you while a knight or bishop was still at home.`,
+    const cost = "At move 7 an early move cost you while a knight or bishop was still at home.";
+    expect(takeaway(lines())).toMatch(
+      new RegExp(`^${escaped(`${next("develop_first")} ${cost}`)} ${KNIGHT_OUT}$`),
     );
   });
 
@@ -179,7 +185,7 @@ describe("M2-06 AC2: one thing to take away", () => {
 
   it("goal not judged: the first other habit too", () => {
     expect(takeaway(reportAfter("keep_time", "R-"))).toBe(
-      `${next("look_at_reply")} At move 4 you missed a check or a capture.`,
+      `${next("look_at_reply")} At move 4 you missed that their pawn could take your pawn.`,
     );
   });
 
@@ -195,7 +201,7 @@ describe("M2-06 AC2: one thing to take away", () => {
 
   it("goal met and nothing went wrong: keep doing this", () => {
     expect(takeaway(reportAfter("develop_first", "+"))).toBe(
-      "In your next game, keep doing this: before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
+      "In your next game, keep doing this: before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle.",
     );
   });
 
@@ -238,7 +244,7 @@ describe("M2-06 AC2: one thing to take away", () => {
 describe("M2-06 AC2b: low on time later", () => {
   const USUAL = "In your next game: have 5 minutes left at move 20.";
   const later = (lowest: string) =>
-    `In your next game: after move 20, keep some time too. You were down to ${lowest} in this game.`;
+    `Good until move 20, but then you ran down to ${lowest}. In your next game: have 2 minutes left at move 30.`;
   /** 5:30 left at move 20, then 0:50 at move 28 and 0:41.9 at move 29, with the lowest clock. */
   const lowLater: GameSpec = {
     moves: shuffle(30),
@@ -250,7 +256,7 @@ describe("M2-06 AC2b: low on time later", () => {
     },
   };
 
-  it("goal met, then low: keep time after move 20 too, with the lowest clock", () => {
+  it("goal met, then low: the later goal, with the lowest clock", () => {
     const output = reportAfter("keep_time", lowLater);
     expect(output[1]).toBe("You kept to your focus: 5:30 left at move 20. The goal is 5:00.");
     expect(takeaway(output)).toBe(`${later("0:41")} At move 28 you ran very low on time.`);
@@ -298,7 +304,7 @@ describe("M2-06 AC2b: low on time later", () => {
     const missed = { moves: shuffle(30), notes: { 20: { clock: 200_000 }, 28: { clock: 50_000 } } };
     const output = text(reportAfter("keep_time", missed));
     expect(output).toContain("In your next game: have 5 minutes left at move 20.");
-    expect(output).not.toMatch(/after move 20|down to/);
+    expect(output).not.toMatch(/Good until move 20|down to|left at move 30/);
   });
 
   it("the goal met and never low: keep doing this", () => {
@@ -309,7 +315,7 @@ describe("M2-06 AC2b: low on time later", () => {
   });
 });
 
-describe("M2-06 AC3: free piece", () => {
+describe("M2-06 AC3, M2-11 AC3: a piece they win", () => {
   /** 3. Qxe5+ leaves the queen to the knight, 4. Ba6 the bishop to a pawn. */
   const game = (...slips: number[]): GameSpec => ({
     moves: "e2e4 e7e5 d1h5 b8c6 h5e5 c6e5 f1a6 b7a6",
@@ -320,20 +326,20 @@ describe("M2-06 AC3: free piece", () => {
 
   it("names the piece and the move", () => {
     expect(takeaway(reportAfter("look_at_reply", game(3)))).toMatch(
-      / It went wrong at move 3\. At move 3 you left a queen that could be taken for free\.$/,
+      /across the board\. At move 3 you left a queen that could be taken for free\.$/,
     );
   });
 
-  it("names every free piece when there are more", () => {
+  it("names every such piece when there are more", () => {
     const output = reportAfter("look_at_reply", game(3, 4));
-    expect(output[1]).toBe("Not this time: you missed a check or a capture 2 times.");
+    expect(output[1]).toBe("Not this time: you overlooked their check or capture 2 times.");
     expect(takeaway(output)).toMatch(
-      / It went wrong at moves 3 and 4\. You left pieces that could be taken for free: a queen at move 3 and a bishop at move 4\.$/,
+      / It went wrong at moves 3 and 4\. You left pieces they could win: a queen at move 3 and a bishop at move 4\.$/,
     );
   });
 
   it("says nothing about free pieces when none was", () => {
-    expect(text(reportAfter("look_at_reply", "R-"))).not.toContain("free");
+    expect(text(reportAfter("look_at_reply", "R-"))).not.toMatch(/free|could win/);
   });
 });
 

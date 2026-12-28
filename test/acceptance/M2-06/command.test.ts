@@ -177,20 +177,24 @@ describe("M2-06 AC9: the idea, on the fixture games", () => {
     await analyze();
     focusOn("look_at_reply");
     // Slips at moves 4, 5 and 28; move 28 cost most.
-    expect((await report({ last: true })).out.slice(-5, -2)).toEqual([
-      "have, even from across the board.",
-      "It went wrong at moves 4, 5 and 28.",
-      "At move 28 they had a dangerous check coming. The better move stopped it.",
-    ]);
+    expect(text((await report({ last: true })).out)).toContain(
+      "have, even from across the board. It went wrong at moves 4, 5 and 28. " +
+        "At move 28 you missed their bishop check. They were already threatening it. The better move stopped it. ",
+    );
     // Slips at moves 17, 18 and 19; move 17 cost most, but only move 18 has an idea.
     focusOn("look_at_reply", "rapid-09");
-    expect((await report({ last: true })).out.slice(-4, -2)).toEqual([
-      "It went wrong at moves 17, 18 and 19.",
-      "At move 18 the better move brought out a knight.",
-    ]);
-    // One slip, at move 56, without an idea.
+    const { out } = await report({ last: true });
+    expect(text(out)).toContain("It went wrong at moves 17, 18 and 19. ");
+    // The reply at move 17 only took back, so it has no sentence. Whether the one at move 18 is named
+    // before its idea is open (M2-11).
+    expect(text(out)).toMatch(
+      /At move 18 (the|you missed their knight check\. The) better move brought out a knight\. /,
+    );
+    // One slip, at move 56, without an idea: only the reply (M2-11).
     focusOn("look_at_reply", "rapid-07");
-    expect((await report({ last: true })).out.at(-3)).toBe("It went wrong at move 56.");
+    expect((await report({ last: true })).out.at(-3)).toBe(
+      "At move 56 you missed their rook check.",
+    );
   });
 });
 
@@ -244,20 +248,20 @@ describe("M2-06 AC7: one example of the focus", () => {
     await analyze();
     focusOn("develop_first");
     withDb((db) => {
-      // Only rapid-09 is left: its slip at move 10 cost 9 points.
-      db.prepare("DELETE FROM move_evals WHERE game_id <> ?").run(gameId("rapid-09"));
+      // Only rapid-01 is left: its slip at move 8, where castling was better, cost 11 points.
+      db.prepare("DELETE FROM move_evals WHERE game_id <> ?").run(gameId("rapid-01"));
     });
     const { out } = await report({ board: true });
-    expect(out).toContain("One example from your last game, the one that cost you most: move 10.");
+    expect(out).toContain("One example from your last game, the one that cost you most: move 8.");
     const [example] = embeddedData(page("focus-example.html")).blunders;
-    expect(Math.round((example?.winBefore ?? 0) - (example?.winAfter ?? 0))).toBe(9);
+    expect(Math.round((example?.winBefore ?? 0) - (example?.winAfter ?? 0))).toBe(11);
     expect(example?.allowed.moves).toHaveLength(5);
-    expect(example?.betterLine.moves).toHaveLength(4);
+    expect(example?.betterLine.moves).toHaveLength(2); // the stored line has no more
     const clock = withDb((db) =>
       db
         .prepare("SELECT clock_ms_after FROM plies WHERE game_id = ? AND ply = ?")
         .pluck()
-        .get(gameId("rapid-09"), example?.ply),
+        .get(gameId("rapid-01"), example?.ply),
     );
     expect(example?.clockMs).toBe(clock);
   });
@@ -321,9 +325,12 @@ describe("M2-06 AC7: which slip", () => {
     );
   });
 
-  it("names a piece that could be taken for free, and says nothing without one or an idea", () => {
+  it("names the reply, or a piece that could be taken for free, and no idea without one", () => {
     play(db, ["R-"]);
     pick(db, "look_at_reply", "too_few_games");
+    expect(exampleLines(example())).toContain(
+      "At move 4 you missed that their pawn could take your pawn.",
+    );
     expect(text(exampleLines(example()))).not.toMatch(/free|better move/);
     // 3. Qxe5+ leaves the queen to the knight.
     playGame(db, {

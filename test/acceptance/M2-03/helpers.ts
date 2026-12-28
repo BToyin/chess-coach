@@ -32,7 +32,7 @@ const MOVES = [
   "h2h3 g7g6", // R: ...bxc6 takes a pawn
   "a2a3 h6h5", // W: a blunder from 85 with a quiet reply; cxb7 was better, it attacks the rook
   "g1f3 b7b6",
-  "f3g1 e7e6", // D: the knight moves again, and it cost 6 points; d3 was better
+  "f3g1 e7e6", // D: the knight moves again, and it cost 6 points; Nc3 was better
   "b2b3 f7f6", // T: 50 s left of 10 minutes
 ];
 
@@ -49,7 +49,7 @@ function notesOf(code: string): Record<number, Note> {
         ? { win: 85 }
         : {},
     6: {},
-    7: has("D") ? { drop: 6, best: "d2d3" } : {},
+    7: has("D") ? { drop: 6, best: "b1c3" } : {},
     8: has("T") ? { clock: 50_000 } : {},
   };
   for (const [move, note] of Object.entries(notes)) {

@@ -86,59 +86,64 @@ describe("M2-04 AC3: the owner's answers", () => {
   };
 
   it("a first-set answer counts only while its slip and its sentence are unchanged", () => {
-    // By hand: three clocks, four replies and one early move whose better move has no idea.
+    // By hand: three clocks and one reply that only took back, so nothing is said about it. M2-11
+    // names every other reply and changed the rule of develop_first.
     const counted = [...reasons()].filter(([, why]) => why === "counts").map(([id]) => id);
     const first = counted.filter((id) => id.startsWith("E")).sort();
-    expect(first).toEqual(["E03", "E04", "E06", "E09", "E10", "E19", "E23", "E27"]);
-    // All of the second set but the two whose lost piece could be taken for free (next test).
+    expect(first).toEqual(["E04", "E09", "E10", "E23"]);
+    // Only careful_when_winning: its rule and sentences didn't change (M2-11 AC9).
     const second = counted.filter((id) => id.startsWith("N")).sort();
-    const others = ["N01", "N02", "N03", "N05", "N06", "N07", "N08", "N09", "N11", "N12", "N13"];
-    expect(second).toEqual(others);
+    expect(second).toEqual(["N02", "N05", "N07", "N09", "N11", "N13"]);
   });
 
-  it("N04 and N10 don't count: the owner didn't read that the piece could be taken for free", () => {
+  it("N04, N10 and N12 don't count: the owner didn't read which piece they could take", () => {
     // By hand (spec 6.5, free_piece: the reply wins 2 or more), neither move being a capture:
-    // N04: bxc5 takes a bishop, dxc5 takes the pawn back and nothing more can take: 3 - 1 = 2.
+    // N04: bxc5 takes a bishop, dxc5 takes the pawn back and nothing more can take: 3 - 1 = 2. So
+    // they give a pawn for it (M2-11).
     // N10: Bxd4 takes a knight. Qxd4 would lose the queen to Nxd4, so nobody takes back: 3.
     const made = madeUpSlips(answers, shown).look_at_reply;
     const says = (id: string) => made.find((s) => s.name === `made-up ${id}`)?.says;
     expect(says("N04")).toBe(
-      "At move 6 you left a bishop that could be taken for free. " +
-        "At move 6 your bishop was attacked. The better move took it out of danger.",
+      "At move 6 you left a bishop they could win for a pawn. " +
+        "Your bishop was attacked. The better move took it out of danger.",
     );
     expect(says("N10")).toBe(
       "At move 5 you left a knight that could be taken for free. " +
-        "At move 5 your knight was attacked. The better move protected it.",
+        "Your knight was attacked. The better move protected it.",
     );
-    // N12's reply takes only a pawn, so it has no such sentence.
-    expect(says("N12")).toBe("At move 4 you could win a knight.");
-    expect(["N04", "N10"].map((id) => reasons().get(id))).toEqual(["said", "said"]);
-    expect(about(run().text, "look_at_reply")).toContain("Answers that count: 7 (1 on made-up");
+    // N12's reply, Nxf7, takes only a pawn: no piece they win, but it is named (M2-11).
+    expect(says("N12")).toBe(
+      "At move 4 you missed that their knight could take your pawn. You could win a knight.",
+    );
+    const why = ["N04", "N10", "N12"].map((id) => reasons().get(id));
+    expect(why).toEqual(["said", "said", "said"]);
+    expect(about(run().text, "look_at_reply")).toContain("Answers that count: 1\n");
   });
 
   it("a changed sentence, a changed rule or a lost slip stops an answer from counting", () => {
-    const [e06, n01] = ["E06", "N01"].map((id) => answers.find((a) => a.id === id));
+    const [e10, n05] = ["E10", "N05"].map((id) => answers.find((a) => a.id === id));
     const other: Slips = {
       ...games,
-      look_at_reply: games.look_at_reply
-        .filter((s) => s.fen !== e06?.fen)
-        .map((s) => (s.fen === n01?.fen ? { ...s, says: "Something else." } : s)),
+      look_at_reply: games.look_at_reply.filter((s) => s.fen !== e10?.fen),
+      careful_when_winning: games.careful_when_winning.map((s) =>
+        s.fen === n05?.fen ? { ...s, says: "Something else." } : s,
+      ),
     };
-    expect(reasons(other).get("E06")).toBe("gone");
-    expect(reasons(other).get("N01")).toBe("said");
+    expect(reasons(other).get("E10")).toBe("gone");
+    expect(reasons(other).get("N05")).toBe("said");
     const reworded = reasons(games, { ...RULES, keep_time: "Play faster." });
     expect(["E04", "E09", "E23"].map((id) => reworded.get(id))).toEqual(["said", "said", "said"]);
-    expect(reworded.get("E06")).toBe("counts");
+    expect(reworded.get("E10")).toBe("counts");
   });
 
   it("of two answers about the same advice only the newer one counts", () => {
-    const n01 = answers.find((a) => a.id === "N01") as Answer;
-    const twice: Answer[] = [{ ...n01, id: "OLD", answer: "no" }, ...answers];
-    const read = new Map(shown).set("OLD", shown.get("N01") as never);
+    const n05 = answers.find((a) => a.id === "N05") as Answer;
+    const twice: Answer[] = [{ ...n05, id: "OLD", answer: "no" }, ...answers];
+    const read = new Map(shown).set("OLD", shown.get("N05") as never);
     const why = judge(twice, read, games, RULES);
-    expect([why.get("OLD"), why.get("N01")]).toEqual(["newer", "counts"]);
+    expect([why.get("OLD"), why.get("N05")]).toEqual(["newer", "counts"]);
     const { text } = run({ answers: twice, shown: read });
-    expect(about(text, "look_at_reply")).toContain("Called fair: 7 of 7 (100%)");
+    expect(about(text, "careful_when_winning")).toContain("Called fair: 6 of 6 (100%)");
   });
 });
 
@@ -146,13 +151,13 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
   it("prints per habit the slips found, the answers that count and the share called fair", () => {
     const { text, ok } = run();
     expect(ok).toBe(true);
-    // By hand from the answers: E04 E09 E23; E06 E10 E19 E27 N01 N06 N12;
-    // N02 N05 N07 N09 N11 N13; E03 N03 N08.
+    // By hand from the answers: E04 E09 E23; E10; N02 N05 N07 N09 N11 N13; none, because the rule
+    // of develop_first changed (M2-11).
     const expected: Record<Habit, [string, string]> = {
       keep_time: ["too few to judge", "3 of 3 (100%)"],
-      look_at_reply: ["target met", "7 of 7 (100%)"],
+      look_at_reply: ["too few to judge", "1 of 1 (100%)"],
       careful_when_winning: ["target met", "6 of 6 (100%)"],
-      develop_first: ["too few to judge", "2 of 3 (66%)"],
+      develop_first: ["too few to judge", "0 of 0"],
     };
     for (const h of HABITS) {
       expect(about(text, h)).toContain(`${h}: ${expected[h][0]}\n`);

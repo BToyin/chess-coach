@@ -1,6 +1,7 @@
 /**
  * M2-02 on the 12 fixture games, analysed once with the recorded engine output (AC1 to AC5, AC9),
- * with the two rule changes of M2-09 (its AC3) and those of M2-10 (its AC6 and AC7).
+ * with the two rule changes of M2-09 (its AC3), those of M2-10 (its AC6 and AC7) and those of M2-11
+ * (its AC1 and AC5).
  *
  * The expected values were worked out by hand from the stored rows. All games have 10 minutes
  * and no increment: the goal is 300 000 ms after move 20, time trouble is below 60 000 ms.
@@ -8,7 +9,13 @@
 
 import type { Database } from "better-sqlite3";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { GameHabits, Habit, HabitSlip, PieceRole } from "../../../src/core/index.ts";
+import type {
+  GameHabits,
+  Habit,
+  HabitSlip,
+  MissedReply,
+  PieceRole,
+} from "../../../src/core/index.ts";
 import { gameHabits } from "../../../src/patterns/index.ts";
 import { analyzedHome, cleanHomes, gameId, openHomeDb } from "../M1-06/helpers.ts";
 
@@ -19,12 +26,27 @@ interface Expected {
   lowest: number | null;
   /** keep_time: the goal, and the ply of the slip if there is one. Null: doesn't apply. */
   time: { goalMet: boolean | null; slip?: number } | null;
-  /** look_at_reply: plies, with the free piece if there is one. */
-  reply: (number | [number, PieceRole])[];
+  /** look_at_reply: plies, with the overlooked reply. None of them wins a piece. */
+  reply: [number, MissedReply | null][];
   /** careful_when_winning: null when no move had both a win chance of 80 and a lead of 2. */
   winning: number[] | null;
   develop: number[];
 }
+
+const takes = (piece: PieceRole, taken: PieceRole): MissedReply => ({
+  kind: "capture",
+  piece,
+  takes: taken,
+  gives: null,
+});
+const gives = (kind: "check" | "checkmate", piece: PieceRole): MissedReply => ({
+  kind,
+  piece,
+  takes: null,
+  gives: null,
+});
+/** A double check, by the knight and by the queen behind it: either may be named. */
+const KNIGHT_OR_QUEEN = expect.stringMatching(/^(knight|queen)$/);
 
 const GAMES: Record<string, Expected> = {
   "missed-rook-skewer": {
@@ -34,10 +56,15 @@ const GAMES: Record<string, Expected> = {
     time: { goalMet: true, slip: 69 }, // 71 800 after ply 67, 50 300 after ply 69
     // 4.Bc4 Nxe4 takes a pawn (SEE 1); 5.Ne5 Nxe5 dxe5 is an even trade; 28.Red1 Ba4+ is a check.
     // 34.h4 Ke6 is quiet.
-    reply: [7, 9, 55],
+    reply: [
+      [7, takes("knight", "pawn")],
+      [9, takes("knight", "knight")],
+      [55, gives("check", "bishop")],
+    ],
     winning: [55], // from 93.1, 3 ahead, and a4 stops the check; ply 7 from 81.0 but level, ply 9 from 59.6, 67 from 50.7
-    // 5.Ne5: the knight moves again (17.0; Nb1 and Bc1 at home). 4.Bc4 (21.5) develops.
-    develop: [9],
+    // 5.Ne5 (17.0) moves the knight again, but the best move, d5, develops nothing (M2-11).
+    // 4.Bc4 (21.5) develops.
+    develop: [],
   },
   "rapid-01": {
     won: true,
@@ -46,9 +73,9 @@ const GAMES: Record<string, Expected> = {
     time: { goalMet: true },
     reply: [], // 9.Bb5+ c6 is quiet
     winning: [], // ahead from ply 27; the blunder at ply 17 was from 90.6 but level
-    // Bc1 at home until move 15. 8.d5 (10.8) when castling was best; 9.Bb5+ (38.9) moves
-    // the c4 bishop again when Qa4+ was best. 11.Ba4 (8.8): best was Be2, the same bishop.
-    develop: [15, 17],
+    // Bc1 at home until move 15. 8.d5 (10.8) when castling was best. 9.Bb5+ (38.9): best was Qa4+,
+    // which develops nothing (M2-11). 11.Ba4 (8.8): best was Be2, the same bishop.
+    develop: [15],
   },
   "rapid-01-no-clocks": {
     won: true,
@@ -57,7 +84,7 @@ const GAMES: Record<string, Expected> = {
     time: null,
     reply: [],
     winning: [],
-    develop: [15, 17],
+    develop: [15],
   },
   "rapid-02": {
     won: true,
@@ -83,7 +110,7 @@ const GAMES: Record<string, Expected> = {
     goalClock: null, // 17 owner moves
     lowest: 410_200,
     time: { goalMet: null },
-    reply: [21], // 11.Bf4 Nf3#
+    reply: [[21, gives("checkmate", "knight")]], // 11.Bf4 Nf3#
     winning: null, // 97.4 at move 16, but never 2 ahead; the blunder at ply 21 was from 61.2
     // 6.cxd4 (7.5) and 11.Bf4 (61.2) miss no developing move. 15.Qb4+ (6.4) moves the queen
     // again, but no knight or bishop is at home any more.
@@ -95,7 +122,7 @@ const GAMES: Record<string, Expected> = {
     lowest: 247_600,
     time: { goalMet: false },
     // 22.fxe5 Qxg2# takes a pawn. 10.Bd2 g4 and 15.Ba5 Qg5 are quiet.
-    reply: [43],
+    reply: [[43, gives("checkmate", "queen")]],
     winning: null, // at most 77.7
     // 5.Nc3 (7.8) and 10.Bd2 (38.5) develop. 13.Nf4 (13.1) and 15.Ba5 (25.2) move a piece again,
     // but after 10.Bd2 none is at home.
@@ -106,7 +133,7 @@ const GAMES: Record<string, Expected> = {
     goalClock: null, // 13 owner moves
     lowest: 451_300,
     time: { goalMet: null },
-    reply: [17], // 9.a3 Bxc3 bxc3 trades bishop for knight (SEE 0); 3.Bc4 Nc6 is quiet
+    reply: [[17, takes("bishop", "knight")]], // 9.a3 Bxc3 bxc3 trades bishop for knight (SEE 0); 3.Bc4 Nc6 is quiet
     winning: null, // never 2 ahead; the blunder at ply 17 was from 92.0 but level
     // 3.Bc4 (15.3) develops. 9.a3 (28.5): the best move, Nd5, was with a knight already out.
     develop: [],
@@ -116,7 +143,7 @@ const GAMES: Record<string, Expected> = {
     goalClock: 412_900,
     lowest: 21_900,
     time: { goalMet: true, slip: 100 }, // 68 600 after ply 98, 58 200 after ply 100
-    reply: [112], // 56...f4 Re8+; the replies e5 (twice) and Rh8 are quiet
+    reply: [[112, gives("check", "rook")]], // 56...f4 Re8+; the replies e5 (twice) and Rh8 are quiet
     winning: [], // ahead from ply 36; the blunder at ply 100 was from 82.0 but only a pawn ahead
     develop: [24, 26], // 12...c5 (43.2) and 13...a5 (45.8) when Nd7 and Nc6 were best
   },
@@ -125,7 +152,11 @@ const GAMES: Record<string, Expected> = {
     goalClock: 230_000,
     lowest: 300,
     time: { goalMet: false, slip: 55 }, // 67 400 after ply 53, 37 800 after ply 55
-    reply: [33, 35, 37], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
+    reply: [
+      [33, gives("check", "knight")],
+      [35, gives("check", "knight")],
+      [37, takes("pawn", "pawn")],
+    ], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
     // From 86.7, 86.8 and 90.0, exactly 2 ahead. Only Ne2 at ply 35 has an idea: it attacks a
     // bishop. Kh1 and Be2 have none.
     winning: [35],
@@ -138,13 +169,17 @@ const GAMES: Record<string, Expected> = {
     goalClock: 204_500,
     lowest: 8_700,
     time: { goalMet: false, slip: 54 }, // 63 400 after ply 52, 48 600 after ply 54
-    // 17...Bxa1 Qxa1: the bishop is lost (SEE 3) but it had just taken a rook, so it wasn't free.
-    // Then Nf6+ and Ne8+. 11...e6 Ne4 is quiet.
-    reply: [34, 36, 38],
+    // 17...Bxa1 Qxa1: the bishop is lost (SEE 3) but it had just taken a rook, so it wasn't free and
+    // the reply isn't named. Then Nf6+ and Ne8+. 11...e6 Ne4 is quiet.
+    reply: [
+      [34, null],
+      [36, gives("check", "knight")],
+      [38, gives("check", KNIGHT_OR_QUEEN)],
+    ],
     winning: null, // the blunder at ply 34 was from 89.5 but level; at ply 36, 2 ahead, from 33.4
-    // 10...Ng4 (9.2) moves the knight again when b5 was best; Nb8 and Bc8 at home. 12...Qb4 (6.1):
+    // 10...Ng4 (9.2) moves the knight again, but the best move, b5, develops nothing. 12...Qb4 (6.1):
     // best was Qc7, the same queen. 8...Qd4 (13.6) is the queen's first move; for 8...Qd4 and 11...e6 (19.2) best was a knight already out.
-    develop: [20],
+    develop: [],
   },
   "rapid-10": {
     won: true,
@@ -166,7 +201,7 @@ function toGameHabits(name: string, endTime: number, want: Expected): GameHabits
     goalMet: slips.length === 0,
   });
   const off = (habit: Habit) => ({ habit, applies: false, slips: [], goalMet: null });
-  const plain = (ply: number): HabitSlip => ({ ply, freePiece: null });
+  const plain = (ply: number): HabitSlip => ({ ply, freePiece: null, reply: null });
   const { time, winning } = want;
   return {
     gameId: gameId(name),
@@ -186,7 +221,7 @@ function toGameHabits(name: string, endTime: number, want: Expected): GameHabits
             },
       look_at_reply: result(
         "look_at_reply",
-        want.reply.map((r) => (typeof r === "number" ? plain(r) : { ply: r[0], freePiece: r[1] })),
+        want.reply.map(([ply, reply]) => ({ ply, freePiece: null, reply })),
       ),
       careful_when_winning:
         winning === null
