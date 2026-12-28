@@ -1,5 +1,5 @@
 $ coach sync --help
-# commit: d2735ff8d0fd8744aa3fcbe098c29a4f898dd2f9
+# commit: 3bb6c64274504d61a443a780253bf4dccf926f0f
 # exit code: 0
 
 Usage: coach sync [options]
@@ -15,9 +15,10 @@ the time classes listed in ~/.chess-coach/config.json are stored (rapid by defau
 
 Each run asks only for months that are not complete, with conditional requests, so
 unchanged months cost one small request and complete months none. Requests go one at a
-time, and a "too many requests" answer is retried after a pause. Prints how many new games
-were stored per month and in total. If chess.com can't be reached, games already stored
-are kept; run the command again later.
+time, and a "too many requests" answer is retried after a pause. If chess.com asks for a
+wait of more than 10 minutes, the command stops instead of waiting. Prints how many
+new games were stored per month and in total. If chess.com can't be reached, games already
+stored are kept; run the command again later.
 
 Each stored game's moves are then saved with their positions and clock times (and the
 time you spent on each of your moves), ready for "coach analyze". This also covers games

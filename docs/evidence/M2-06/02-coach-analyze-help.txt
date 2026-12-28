@@ -1,5 +1,5 @@
 $ coach analyze --help
-# commit: f92cde6f11f9a2926a49a18fd609dc0d3a9819b5-dirty
+# commit: 3bb6c64274504d61a443a780253bf4dccf926f0f
 # exit code: 0
 
 Usage: coach analyze [options]
@@ -14,10 +14,11 @@ Options:
   -h, --help    display help for command
 
 First downloads your new games from chess.com, exactly as "coach sync" does, and prints one
-line: "Checked chess.com: 2 new games." If chess.com can't be reached, or keeps answering
-"too many requests", it prints a warning and analyses the games already saved. If chess.com
-doesn't know your username, it stops with the error and its fix. --no-sync skips the
-download and analyses only the games already saved.
+line: "Checked chess.com: 2 new games." A "too many requests" answer is retried after a
+pause. If chess.com can't be reached, still answers "too many requests" after the retries,
+or asks for a wait of more than 10 minutes, the command prints a warning and analyses
+the games already saved. If chess.com doesn't know your username, it stops with the error
+and its fix. --no-sync skips the download and analyses only the games already saved.
 
 Then evaluates your 20 most recent games that are not analysed yet, newest first, with
 Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
