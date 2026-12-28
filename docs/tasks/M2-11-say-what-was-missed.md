@@ -37,7 +37,8 @@ The rules and sentences are in spec 6.5. The contracts are `MissedReply`, `Habit
 - With several `freePiece` slips, their one sentence names them all. The named reply comes before it only if its move isn't in that sentence. With one `freePiece` slip that isn't the named one, its own sentence follows.
 - The idea is that of the named move, if it has one, else of the costliest other slip with an idea, then with "At move N". "At move N" is dropped only when the sentence just before is about that one move.
 - With one slip that is named, the line with its move number is left out, also when `look_at_reply` isn't the focus. With several, "At moves 2 and 3 you overlooked their check or capture." comes first.
-- After a named checkmate, `stop_check` says nothing: they had threatened only a check.
+- After a named checkmate, `stop_check` says nothing: they had threatened only a check. The named move then counts as having no idea, so another slip's idea may follow.
+- `coach report --board` without a named reply keeps the idea's "At move N", as today.
 - Goal kept: "no overlooked check or capture found."
 - Other habits keep their sentences as they are, with the move number, so that the owner's answers still count.
 
