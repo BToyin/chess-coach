@@ -5,6 +5,7 @@
  * - requests are serial, with `CHESSCOM_REQUEST_DELAY_MS` between them;
  * - a 429 waits (Retry-After, or `CHESSCOM_BACKOFF_FIRST_MS` doubled on each retry) and
  *   retries up to `CHESSCOM_MAX_RETRIES` times, then throws `ChessComRateLimitedError`;
+ *   a Retry-After longer than `CHESSCOM_RETRY_AFTER_MAX_MS` throws it at once;
  * - a network error, a timeout or a 5xx throws `ChessComUnavailableError`;
  * - every other status (200, 304, 404, …) is returned to the caller, so conditional requests
  *   (ETag / Last-Modified, M1-02) work through it unchanged.
@@ -14,6 +15,7 @@ import {
   CHESSCOM_BACKOFF_FIRST_MS,
   CHESSCOM_MAX_RETRIES,
   CHESSCOM_REQUEST_DELAY_MS,
+  CHESSCOM_RETRY_AFTER_MAX_MS,
   CHESSCOM_TIMEOUT_MS,
   ChessComRateLimitedError,
   ChessComUnavailableError,
@@ -38,6 +40,8 @@ export interface ChessComClientOptions {
   fetch?: typeof fetch;
   /** Injected in tests so waits take no time. */
   sleep?: (ms: number) => Promise<void>;
+  /** Injected in tests; the time a Retry-After date is measured from. Default `Date.now`. */
+  now?: () => number;
   /** From config; added to the User-Agent only when set. */
   userAgentContact?: string | undefined;
 }
@@ -56,6 +60,7 @@ export function parseRetryAfter(value: string | null, now: number = Date.now()):
 export class ChessComClient {
   readonly #fetch: typeof fetch;
   readonly #sleep: (ms: number) => Promise<void>;
+  readonly #now: () => number;
   readonly #userAgent: string;
   /** Tail of the request queue: each request starts after the previous one settles. */
   #queue: Promise<unknown> = Promise.resolve();
@@ -64,6 +69,7 @@ export class ChessComClient {
   constructor(options: ChessComClientOptions = {}) {
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#sleep = options.sleep ?? realSleep;
+    this.#now = options.now ?? Date.now;
     this.#userAgent = userAgent(options.userAgentContact);
   }
 
@@ -78,8 +84,12 @@ export class ChessComClient {
     for (let retry = 0; ; retry++) {
       const response = await this.#send(url, headers);
       if (response.status !== 429) return response;
-      const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
-      if (retry >= CHESSCOM_MAX_RETRIES) throw new ChessComRateLimitedError(retryAfterMs);
+      const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"), this.#now());
+      // Too long to wait for, and retrying sooner would ignore what chess.com asked.
+      const tooLong = retryAfterMs !== null && retryAfterMs > CHESSCOM_RETRY_AFTER_MAX_MS;
+      if (tooLong || retry >= CHESSCOM_MAX_RETRIES) {
+        throw new ChessComRateLimitedError(retryAfterMs);
+      }
       await this.#sleep(retryAfterMs ?? CHESSCOM_BACKOFF_FIRST_MS * 2 ** retry);
     }
   }

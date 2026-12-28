@@ -163,13 +163,12 @@ describe("M1-17 AC8: install hint on macOS", () => {
     }
   };
 
-  it("adds the brew line after Error: and Fix: on macOS", async () => {
+  it("says to brew install inside the Fix: line on macOS (M2-08 AC5)", async () => {
     const { code, err } = await run("darwin");
     expect(code).toBe(1);
     expect(err).toEqual([
       "Error: Stockfish not found at /usr/bin/stockfish",
-      "Fix: Install Stockfish and set engine.path in ~/.chess-coach/config.json.",
-      'On macOS: run "brew install stockfish", then "coach init --force".',
+      'Fix: Install Stockfish and set engine.path in ~/.chess-coach/config.json. On macOS: run "brew install stockfish", then "coach init --force".',
     ]);
   });
 

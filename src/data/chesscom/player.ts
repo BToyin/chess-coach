@@ -28,16 +28,21 @@ const playerSchema = z.object({
 export type ChessComPlayer = z.infer<typeof playerSchema>;
 
 /**
+ * `duringInit` makes the not-found fix say to check the username, not the config file, which
+ * `coach init` hasn't written yet (spec 15, question 12).
+ *
  * @throws ChessComNotFoundError if chess.com has no such player (404 or 410).
  * @throws ChessComUnavailableError on any other non-200 answer or an unreadable body.
  */
 export async function fetchPlayer(
   client: ChessComClient,
   username: string,
+  { duringInit = false }: { duringInit?: boolean } = {},
 ): Promise<ChessComPlayer> {
   const response = await client.get(playerUrl(username));
   if (response.status === 404 || response.status === 410) {
-    throw new ChessComNotFoundError("player", `no player named "${username.trim()}"`);
+    const detail = `no player named "${username.trim()}"`;
+    throw new ChessComNotFoundError("player", detail, { duringInit });
   }
   if (response.status !== 200) throw new ChessComUnavailableError(response.status);
   try {

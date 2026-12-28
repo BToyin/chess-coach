@@ -123,7 +123,7 @@ describe("AC3 unknown user", () => {
     expect(await initCommand({ username: "NoSuchUser" }, d)).toBe(1);
     expect(errors).toEqual([
       'Error: chess.com has no player: no player named "NoSuchUser"',
-      "Fix: Check the username in ~/.chess-coach/config.json, or run coach init.",
+      "Fix: Check the username and run coach init again.",
     ]);
     expect(existsSync(configPath(home))).toBe(false);
   });

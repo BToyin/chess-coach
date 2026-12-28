@@ -38,7 +38,7 @@ import { updateFocus } from "../../patterns/index.ts";
 import { focusReport } from "../../report/focus.ts";
 import { reportGameById } from "../../report/last.ts";
 import { gameLine } from "../../report/words.ts";
-import { installHint } from "../install-hint.ts";
+import { fixFor } from "../install-hint.ts";
 import { focusRuleLines } from "./report.ts";
 import { type DownloadSummary, downloadNewGames } from "./sync.ts";
 
@@ -57,7 +57,7 @@ export interface AnalyzeDeps {
   openEngine?: (path: string, size: number) => Promise<ClosableEvaluator>;
   /** IANA time zone for the games' dates; default the system's. */
   timeZone?: string;
-  /** The operating system, for the install hint; default `process.platform`. */
+  /** The operating system, for the missing-engine fix; default `process.platform`. */
   platform?: NodeJS.Platform;
   /**
    * Downloads new games first, as `coach sync` does (M1-19). Left out, nothing is downloaded
@@ -248,9 +248,7 @@ export async function analyzeCommand(deps: AnalyzeDeps, options: RunOptions = {}
   } catch (error) {
     if (!(error instanceof CoachError)) throw error;
     deps.err(`Error: ${error.message}`);
-    deps.err(`Fix: ${error.fix}`);
-    const hint = installHint(error, deps.platform);
-    if (hint) deps.err(hint);
+    deps.err(`Fix: ${fixFor(error, deps.platform)}`);
     if (error instanceof ChessComNotFoundError) deps.err(NO_SYNC_HINT);
     return 1;
   }

@@ -10,6 +10,7 @@ import {
   ChessComUnavailableError,
   type Config,
   type Game,
+  MONTH_END_MARGIN_MS,
 } from "../../core/index.ts";
 import { getArchive, saveArchive } from "../../db/repos/archives.ts";
 import { insertNewGames } from "../../db/repos/games.ts";
@@ -24,12 +25,11 @@ export function archiveListUrl(username: string): string {
 }
 
 /**
- * How long after midnight UTC a month counts as ended. chess.com files games by a US time
- * zone, not UTC (a game that ended at 05:14 UTC on 1 January is in December's archive), so
- * a month is treated as ended once it has ended everywhere: in UTC−12, 12 hours after
- * midnight UTC. Fetching earlier could mark a month complete that still gains games.
+ * chess.com files games by a US time zone, not UTC (a game that ended at 05:14 UTC on 1 January
+ * is in December's archive), so a month is treated as ended once it has ended everywhere: in
+ * UTC−12. Fetching earlier could mark a month complete that still gains games.
  */
-export const MONTH_END_MARGIN_MS = 12 * 60 * 60 * 1000;
+export { MONTH_END_MARGIN_MS };
 
 /** `YYYY-MM` from an archive URL ending in `/YYYY/MM`, or null. */
 export function archiveMonth(url: string): string | null {
