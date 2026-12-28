@@ -16,10 +16,7 @@ import { gameHabits, gameOpening, habitSummaries } from "../../../src/patterns/i
 import { clockMeasures, focusReport, openingNotes } from "../../../src/report/index.ts";
 import { gameId, openHomeDb } from "../M1-06/helpers.ts";
 import { pick, text } from "../M2-05/helpers.ts";
-import { printedBoard, takeaway } from "./helpers.ts";
-
-/** Either piece: 19...Kg7 20.Ne8+ is a double check, by the knight and by the queen behind it. */
-const KNIGHT_OR_QUEEN = expect.stringMatching(/^(knight|queen)$/);
+import { printedBoard, RULE_REPLY, takeaway } from "./helpers.ts";
 
 const capture = (piece: PieceRole, takes: PieceRole): MissedReply => ({
   kind: "capture",
@@ -123,11 +120,11 @@ const SLIPS: Slip[] = [
     says: "At move 18 you missed their knight check. The better move brought out a knight.",
   },
   {
-    // 19...Kg7 20.Ne8+
+    // 19...Kg7 20.Ne8+: a double check, by the knight that moved and by the queen behind it.
     game: "rapid-09",
     ply: 38,
-    reply: check(KNIGHT_OR_QUEEN),
-    says: "At move 19 you missed their PIECE check.",
+    reply: check("knight"),
+    says: "At move 19 you missed their knight check.",
   },
 ];
 
@@ -164,10 +161,6 @@ function costliest({ game, ply }: Slip) {
   pick(db, "look_at_reply", "evidence");
 }
 
-/** Matches a sentence; the piece of the double check may be either. */
-const matching = (sentence: string) =>
-  sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("PIECE", "(knight|queen)");
-
 describe("M2-11 AC1: the 13 overlooked replies", () => {
   it("each has the kind and pieces found by hand, and none is a piece they win", () => {
     const found = db
@@ -189,28 +182,36 @@ describe("M2-11 AC1: the 13 overlooked replies", () => {
 
 describe("M2-11 AC3: what the reports say about each, when it cost most", () => {
   it.each(SLIPS)("$game, ply $ply: --board", (slip) => {
-    const move = Math.ceil(slip.ply / 2);
-    const said = slip.says === null ? "" : `${matching(slip.says)} `;
+    const said = slip.says === null ? "" : `${slip.says} `;
     const printed = trying(() => {
       costliest(slip);
       return printedBoard(db);
     });
-    expect(printed).toMatch(new RegExp(`cost you most: move ${move}\\. ${said}The game: `));
+    expect(printed).toContain(`cost you most: move ${Math.ceil(slip.ply / 2)}. ${said}The game: `);
   });
 
+  /** Named moves without an idea of their own: the idea is that of the costliest other slip. */
+  const FROM_MOVE_18: Record<string, string> = {
+    "rapid-08:33": "At move 18 the better move attacked their bishop.",
+    "rapid-08:37": "At move 18 the better move attacked their bishop.",
+    "rapid-09:38": "At move 18 the better move brought out a knight.",
+  };
+
   it.each(SLIPS)("$game, ply $ply: --last", (slip) => {
-    const move = Math.ceil(slip.ply / 2);
-    const moves = SLIPS.filter(({ game }) => game === slip.game).map((s) => Math.ceil(s.ply / 2));
+    const { game, ply } = slip;
+    const own = SLIPS.filter((s) => s.game === game);
+    const moves = own.map((s) => Math.ceil(s.ply / 2));
+    // Move 17 of rapid-09 only took back: the next costliest is named, move 18 (24 against 10).
+    const says = slip.says ?? own.find((s) => s.ply === 36)?.says;
+    const other = FROM_MOVE_18[`${game}:${ply}`];
     const printed = trying(() => {
       costliest(slip);
       return takeaway(db);
     });
-    if (slip.says === null) expect(printed).not.toContain(`At move ${move}`);
-    else expect(printed).toMatch(new RegExp(matching(slip.says)));
     const all = `It went wrong at moves ${moves.slice(0, -1).join(", ")} and ${moves.at(-1)}.`;
-    if (moves.length > 1) expect(printed).toContain(all);
-    else expect(printed).not.toContain("It went wrong");
-    expect(printed).not.toMatch(/a check or a capture|overlooked their check or capture/);
+    expect(printed).toBe(
+      [RULE_REPLY, ...(moves.length > 1 ? [all] : []), says, ...(other ? [other] : [])].join(" "),
+    );
   });
 
   it("the page of --board has the sentence of the costliest one, move 17 of rapid-08", async () => {

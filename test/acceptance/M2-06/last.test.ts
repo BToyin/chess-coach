@@ -92,7 +92,7 @@ describe("M2-06 AC1: focus first", () => {
       "checks and captures, kept",
       "look_at_reply",
       "D-",
-      "You kept to your focus: no missed check or capture found.",
+      "You kept to your focus: no overlooked check or capture found.",
     ],
     [
       "checks and captures, one slip",
@@ -148,9 +148,7 @@ describe("M2-06 AC1: focus first", () => {
 /** The other clock rule, after move 20 (M2-11). */
 const LATER = "left at move 30.";
 
-/** The idea at move 7, with or without the move number: spec 6.5 leaves that open for this habit. */
-const KNIGHT_OUT = "(At move 7 the|The) better move brought out a knight\\.";
-const escaped = (sentence: string) => sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const KNIGHT_OUT = "At move 7 the better move brought out a knight.";
 
 describe("M2-06 AC2: one thing to take away", () => {
   const next = (habit: Habit) => {
@@ -159,8 +157,8 @@ describe("M2-06 AC2: one thing to take away", () => {
   };
 
   it("the focus's rule when the goal was missed, whatever else went wrong", () => {
-    expect(takeaway(reportAfter("develop_first", "TRD-"))).toMatch(
-      new RegExp(`^${escaped(`${next("develop_first")} It went wrong at move 7.`)} ${KNIGHT_OUT}$`),
+    expect(takeaway(reportAfter("develop_first", "TRD-"))).toBe(
+      `${next("develop_first")} It went wrong at move 7. ${KNIGHT_OUT}`,
     );
   });
 
@@ -171,9 +169,7 @@ describe("M2-06 AC2: one thing to take away", () => {
     pick(db, "look_at_reply", "evidence");
     play(db, ["D-"]);
     const cost = "At move 7 an early move cost you while a knight or bishop was still at home.";
-    expect(takeaway(lines())).toMatch(
-      new RegExp(`^${escaped(`${next("develop_first")} ${cost}`)} ${KNIGHT_OUT}$`),
-    );
+    expect(takeaway(lines())).toBe(`${next("develop_first")} ${cost} ${KNIGHT_OUT}`);
   });
 
   it("the clock as the other habit, its goal missed: the usual rule, and when it ran low", () => {

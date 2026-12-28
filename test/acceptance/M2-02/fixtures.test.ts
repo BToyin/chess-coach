@@ -45,8 +45,6 @@ const gives = (kind: "check" | "checkmate", piece: PieceRole): MissedReply => ({
   takes: null,
   gives: null,
 });
-/** A double check, by the knight and by the queen behind it: either may be named. */
-const KNIGHT_OR_QUEEN = expect.stringMatching(/^(knight|queen)$/);
 
 const GAMES: Record<string, Expected> = {
   "missed-rook-skewer": {
@@ -174,7 +172,7 @@ const GAMES: Record<string, Expected> = {
     reply: [
       [34, null],
       [36, gives("check", "knight")],
-      [38, gives("check", KNIGHT_OR_QUEEN)],
+      [38, gives("check", "knight")], // a double check: the piece that moved
     ],
     winning: null, // the blunder at ply 34 was from 89.5 but level; at ply 36, 2 ahead, from 33.4
     // 10...Ng4 (9.2) moves the knight again, but the best move, b5, develops nothing. 12...Qb4 (6.1):

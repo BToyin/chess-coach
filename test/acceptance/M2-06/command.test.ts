@@ -181,14 +181,12 @@ describe("M2-06 AC9: the idea, on the fixture games", () => {
       "have, even from across the board. It went wrong at moves 4, 5 and 28. " +
         "At move 28 you missed their bishop check. They were already threatening it. The better move stopped it. ",
     );
-    // Slips at moves 17, 18 and 19; move 17 cost most, but only move 18 has an idea.
+    // Slips at moves 17, 18 and 19; move 17 cost most.
     focusOn("look_at_reply", "rapid-09");
     const { out } = await report({ last: true });
-    expect(text(out)).toContain("It went wrong at moves 17, 18 and 19. ");
-    // The reply at move 17 only took back, so it has no sentence. Whether the one at move 18 is named
-    // before its idea is open (M2-11).
-    expect(text(out)).toMatch(
-      /At move 18 (the|you missed their knight check\. The) better move brought out a knight\. /,
+    // The reply at move 17 only took back, so the one at move 18 is named (M2-11).
+    expect(text(out)).toContain(
+      "It went wrong at moves 17, 18 and 19. At move 18 you missed their knight check. The better move brought out a knight. ",
     );
     // One slip, at move 56, without an idea: only the reply (M2-11).
     focusOn("look_at_reply", "rapid-07");

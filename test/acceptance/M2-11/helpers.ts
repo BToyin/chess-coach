@@ -150,6 +150,14 @@ export const REPLIES: ReplyCase[] = [
     says: "At move 6 you missed their queen check.",
   },
   {
+    // The same game, but 6...Nd3+: the knight and the queen on e7 both give check. The knight moved.
+    name: "a double check",
+    moves: "e2e4 e7e5 d2d4 e5d4 e4e5 d8e7 g1f3 b8c6 a2a3 c6e5 a3a4",
+    reply: "e5d3 e1d2",
+    want: checkBy("knight"),
+    says: "At move 6 you missed their knight check.",
+  },
+  {
     // 1.e4 d5 2.exd5 Bf5 3.d4 Nc6 4.dxc6 Qxd4 5.Nf3 Qxd1+ 6.Kxd1 O-O-O+
     name: "a check by castling",
     moves: "e2e4 d7d5 e4d5 c8f5 d2d4 b8c6 d5c6 d8d4 g1f3 d4d1 e1d1",
@@ -242,9 +250,9 @@ export const WON: ReplyCase[] = [
     says: "At move 3 you left a knight that could be taken for free.",
   },
   {
-    // 1.a3 h5 2.a4 h4 3.a5 h3 4.a6 hxg2 5.d3 gxh1=Q: nothing can take the new queen.
+    // 1.b3 h5 2.b4 h4 3.b5 h3 4.b6 hxg2 5.d3 gxh1=Q: nothing can take the new queen.
     name: "a rook for nothing, by a pawn that promotes",
-    moves: "a2a3 h7h5 a3a4 h5h4 a4a5 h4h3 a5a6 h3g2 d2d3",
+    moves: "b2b3 h7h5 b3b4 h5h4 b4b5 h4h3 b5b6 h3g2 d2d3",
     reply: "g2h1q",
     want: capture("pawn", "rook", "nothing"),
     freePiece: "rook",
@@ -291,6 +299,16 @@ export const THREATS: ReplyCase[] = [
     best: "g2g3",
     want: checkBy("queen"),
     says: "At move 2 you missed their queen check. They were already threatening it. The better move stopped it.",
+  },
+  {
+    // 1.f4 e6 2.g4 Qh4#. Better was 2.g3. Before 2.g4, Qh4+ was only a check, so they weren't
+    // threatening checkmate already.
+    name: "stop_check after checkmate says nothing",
+    moves: "f2f4 e7e6 g2g4",
+    reply: "d8h4",
+    best: "g2g3",
+    want: mateBy("queen"),
+    says: "At move 2 you allowed checkmate by their queen.",
   },
   {
     // 1.e4 e5 2.Nc3 Bc5 3.a3 Qh4 4.a4 Qxf2#. Better was 4.g3, which closes the queen's line.

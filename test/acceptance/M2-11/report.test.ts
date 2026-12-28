@@ -92,6 +92,60 @@ describe("M2-11 AC3: several slips", () => {
     );
   });
 
+  /**
+   * 1.e4 e5 2.Qh5 Nc6 3.Qxe5+ Nxe5 4.Ba6 bxa6 5.f4 Qh4+. 5.f4 cost most. Better was Nc3 at moves 3
+   * and 5, where `ideas` says so.
+   */
+  const queenBishopCheck = (slips: number[], ideas: number[]): GameSpec => {
+    const replies: Record<number, string> = { 3: "c6e5", 4: "b7a6", 5: "d8h4 g2g3" };
+    return {
+      moves: "e2e4 e7e5 d1h5 b8c6 h5e5 c6e5 f1a6 b7a6 f2f4",
+      notes: Object.fromEntries(
+        slips.map((n) => [
+          n,
+          {
+            drop: n === 5 ? 40 : 30 - n,
+            blunder: { reply: replies[n] ?? "" },
+            ...(ideas.includes(n) ? { best: "b1c3" } : {}),
+          },
+        ]),
+      ),
+    };
+  };
+  const BOTH = "You left pieces they could win: a queen at move 3 and a bishop at move 4.";
+
+  it("the named reply, then two pieces they could win, then the idea with its move", () => {
+    expect(last(queenBishopCheck([3, 4, 5], [5]))).toBe(
+      `${RULE_REPLY} It went wrong at moves 3, 4 and 5. At move 5 you missed their queen check. ${BOTH} At move 5 the better move brought out a knight.`,
+    );
+  });
+
+  it("the named move is one of the two pieces: not named twice, and the idea has its move", () => {
+    expect(last(queenBishopCheck([3, 4], [3]))).toBe(
+      `${RULE_REPLY} It went wrong at moves 3 and 4. ${BOTH} At move 3 the better move brought out a knight.`,
+    );
+  });
+
+  const ONE = "At move 3 you left a queen that could be taken for free.";
+  it("the named reply, then the one piece they could win and the idea of that move", () => {
+    expect(last(queenBishopCheck([3, 5], [3]))).toBe(
+      `${RULE_REPLY} It went wrong at moves 3 and 5. At move 5 you missed their queen check. ${ONE} The better move brought out a knight.`,
+    );
+  });
+
+  it("the named move's own idea goes first, with its move after another sentence", () => {
+    expect(last(queenBishopCheck([3, 5], [3, 5]))).toBe(
+      `${RULE_REPLY} It went wrong at moves 3 and 5. At move 5 you missed their queen check. ${ONE} At move 5 the better move brought out a knight.`,
+    );
+  });
+
+  it("when the focus is another habit: all the moves, then the reply and the idea", () => {
+    playLast(db, "white", "careful_when_winning", twice(30, 20));
+    expect(takeaway(db)).toBe(
+      `${RULE_REPLY} At moves 2 and 3 you overlooked their check or capture. At move 2 you missed that their knight could take your pawn. Your pawn was attacked. The better move protected it.`,
+    );
+  });
+
   it("one that is won for a bishop and one for free: the sentence doesn't say for free", () => {
     // 1.b3 g6 2.Nc3 Bg7 3.Ba3 d6 4.Nd5 (Bxa1) Nf6 5.Nf4 (Bh6) e5 6.h3 exf4: the knight is free.
     const spec: GameSpec = {
@@ -101,6 +155,22 @@ describe("M2-11 AC3: several slips", () => {
     expect(last(spec)).toBe(
       `${RULE_REPLY} It went wrong at moves 4 and 6. You left pieces they could win: a rook at move 4 and a knight at move 6.`,
     );
+  });
+});
+
+describe("M2-11 AC3: a reply that only took back, and an idea", () => {
+  // 1.Nf3 Nc6 2.h3 e5 3.b3 Nd4 4.Nxd4 exd4. Better was 4.Nc3.
+  const spec: GameSpec = {
+    moves: "g1f3 b8c6 h2h3 e7e5 b2b3 c6d4 f3d4",
+    notes: { 4: { best: "b1c3", blunder: { reply: "e5d4" } } },
+  };
+
+  it.each([
+    ["look_at_reply", "It went wrong at move 4."],
+    ["careful_when_winning", "At move 4 you overlooked their check or capture."],
+  ] as const)("the focus is %s: the move, then the idea without it", (habit, where) => {
+    playLast(db, "white", habit, spec);
+    expect(takeaway(db)).toBe(`${RULE_REPLY} ${where} The better move brought out a knight.`);
   });
 });
 
