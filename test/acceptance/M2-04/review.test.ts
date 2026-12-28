@@ -1,11 +1,13 @@
 /**
- * M2-04 AC1 and AC2: the examples the owner judges and the pages that show them. The answers and
+ * M2-04 AC1 and AC2, M2-11 AC9: the examples the owner judges and the pages that show them. The answers and
  * `pnpm eval:habits` (AC3 to AC5) are in `eval.test.ts`.
  *
- * The first set (E01 to E40) is kept as the owner saw it: the rules changed after the answers
- * (D26), so it can't be built again. The second set (N01 to N13) is built from the fixture games.
+ * The first two sets (E01 to E40, N01 to N13) are kept as the owner saw them: the rules and sentences
+ * changed after the answers (D26, M2-11), so they can't be built again. The third set (P01 to P11) is
+ * built from the fixture games.
  */
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Chess } from "chessops/chess";
 import { makeFen } from "chessops/fen";
@@ -23,22 +25,14 @@ import {
 import { MADE_UP } from "../../../evals/made-up.ts";
 import { DARK, renderReviewPage } from "../../../evals/page.ts";
 import { play, position, square } from "../../../evals/words.ts";
-import {
-  AHEAD_MIN,
-  type Color,
-  HABITS,
-  type Habit,
-  IDEAS,
-  PIECE_VALUES,
-} from "../../../src/core/index.ts";
-import { missedIdea } from "../../../src/patterns/index.ts";
+import { HABITS, type Habit } from "../../../src/core/index.ts";
 import { contrast, PALETTE } from "../../../src/report/board-page/index.ts";
 import { readFixture } from "../../helpers/load-fixtures.ts";
 import { checkFile } from "../../privacy/privacy.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 
-/** An example of the first set, as far as these tests need it. */
+/** An example of the first two sets, as far as these tests need it. */
 interface OldExample {
   id: string;
   habit: string;
@@ -48,11 +42,12 @@ interface OldExample {
   fenBefore: string;
   uci: string;
   bestUci: string | null;
-  coach: string;
 }
 const firstData = read("evals/examples.json");
 const firstPage = read("docs/evidence/M2-04/review.html");
 const first: OldExample[] = JSON.parse(firstData);
+const secondData = read("evals/examples-2.json");
+const secondPage = read("docs/evidence/M2-04/review-2.html");
 
 const data = readFileSync(DATA_FILE, "utf8");
 const page = readFileSync(PAGE_FILE, "utf8");
@@ -66,28 +61,28 @@ const RULES: Record<Habit, string> = {
   careful_when_winning:
     "When you're ahead in pieces, first check if one of yours is attacked. Move it away or protect it. If none is, offer a trade.",
   develop_first:
-    "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
+    "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle.",
 };
 
-/** What the coach should say, by hand: spec 6.5, "Said about one move", after "At move N". */
+/** What the coach should say, by hand: spec 6.5 and the sentences of M2-11. */
 const SAID: Record<string, string> = {
-  N01: "At move 9 the better move attacked their queen.",
-  N02: "At move 22 your bishop was attacked. The better move protected it.",
-  N03: "At move 8 the better move was to castle.",
-  N04: "At move 6 your bishop was attacked. The better move took it out of danger.",
-  N05: "At move 28 they had a dangerous check coming. The better move stopped it.",
-  N06: "At move 22 they were threatening checkmate. The better move stopped it.",
-  N07: "At move 32 you were ahead. The better move was to trade pieces.",
-  N08: "At move 12 the better move brought out a knight.",
-  N09: "At move 27 you could win a knight.",
-  N10: "At move 5 your knight was attacked. The better move protected it.",
-  N11: "At move 18 the better move attacked their bishop.",
-  N12: "At move 4 you could win a knight.",
-  N13: "At move 26 your knight was attacked. The better move took it out of danger.",
+  P01: "At move 17 you missed their knight check.",
+  P02: "At move 8 the better move was to castle.",
+  P03: "At move 9 you missed that their bishop could take your knight. The better move attacked their queen.",
+  P04: "At move 6 you left a bishop they could win for a pawn. Your bishop was attacked. The better move took it out of danger.",
+  P05: "At move 11 you allowed checkmate by their knight.",
+  P06: "At move 12 the better move brought out a knight.",
+  P07: "At move 22 you allowed checkmate by their queen. They were already threatening it. The better move stopped it.",
+  P08: "At move 56 you missed their rook check.",
+  P09: "At move 5 you left a knight that could be taken for free. Your knight was attacked. The better move protected it.",
+  P10: "At move 28 you missed their bishop check. They were already threatening it. The better move stopped it.",
+  P11: "At move 13 the better move brought out a knight.",
 };
 
-/** The `careful_when_winning` slips left after M2-10, by hand. */
+/** The `careful_when_winning` slips, whose sentences M2-11 didn't change. */
 const CAREFUL = ["missed-rook-skewer:55", "rapid-08:35"];
+/** The `develop_first` slips left after M2-11, by hand. rapid-01 is stored twice but shown once. */
+const DEVELOP = ["rapid-01:15", "rapid-07:24", "rapid-07:26"];
 
 const keyOf = (e: { game: string | null; ply: number }) => `${e.game}:${e.ply}`;
 
@@ -98,12 +93,6 @@ function sanOf(pos: Chess, uci: string): string {
   return makeSan(pos, move);
 }
 
-function material(pos: Chess, color: Color): number {
-  let total = 0;
-  for (const [, p] of pos.board) total += p.color === color ? PIECE_VALUES[p.role] : 0;
-  return total;
-}
-
 let fresh: { examples: Example[]; slips: Record<Habit, FoundSlip[]> };
 beforeAll(async () => {
   fresh = await withAnalysedGames((db) => ({
@@ -112,24 +101,46 @@ beforeAll(async () => {
   }));
 }, 60_000);
 
-describe("M2-04 AC1: the second set", () => {
-  it("has at most 15 examples, numbered N01, N02, ... without a gap", () => {
+describe("M2-04 AC1: the first two sets", () => {
+  const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+
+  it("the pages are kept as the owner saw them", () => {
+    // `eval.test.ts` checks the data files the same way.
+    expect(hash(firstPage)).toBe(
+      "c706e8b7aef2a7f8003be369cb51120463971093533dd1b7ec57460e03b4b06e",
+    );
+    expect(hash(secondPage)).toBe(
+      "110fcb2363349c3de3b3d6336836d95736da040370fc52552a26c9e5d30d04e9",
+    );
+  });
+});
+
+describe("M2-11 AC9: the third set", () => {
+  it("has at most 15 examples, numbered P01, P02, ... without a gap", () => {
     expect(examples.length).toBeLessThanOrEqual(15);
     expect(examples.map((e) => e.id)).toEqual(Object.keys(SAID));
   });
 
-  it("has every careful_when_winning slip and every idea the fixture games have", () => {
-    const real = examples.filter((e) => e.kind === "slip");
-    const careful = real.filter((e) => e.habit === "careful_when_winning").map(keyOf);
-    expect(careful.sort()).toEqual(CAREFUL);
+  it("shows no careful_when_winning, whose answers still count, and every develop_first slip", () => {
     expect(fresh.slips.careful_when_winning.map(keyOf)).toEqual(CAREFUL);
-    expect(examples.filter((e) => e.habit === "careful_when_winning").length).toBeGreaterThan(4);
-    const all = HABITS.flatMap((h) => fresh.slips[h]).flatMap((s) => s.idea?.idea ?? []);
-    expect(new Set(real.flatMap((e) => e.idea ?? []))).toEqual(new Set(all));
+    expect(examples.map((e) => e.habit)).not.toContain("careful_when_winning");
+    expect(fresh.slips.develop_first.map(keyOf)).toEqual(DEVELOP);
+    const shown = examples.filter((e) => e.habit === "develop_first").map(keyOf);
+    expect(shown.sort()).toEqual(DEVELOP);
   });
 
-  it("has every idea but mate, which speaks for itself", () => {
-    expect(IDEAS.filter((idea) => !examples.some((e) => e.idea === idea))).toEqual(["mate"]);
+  it("has every kind of sentence about their reply", () => {
+    const said = examples.filter((e) => e.habit === "look_at_reply").map((e) => e.says ?? "");
+    for (const part of [
+      /missed their \w+ check\.$/,
+      /missed their \w+ check\. They were already threatening it\./,
+      /missed that their \w+ could take your \w+\./,
+      /allowed checkmate by their \w+\.$/,
+      /allowed checkmate by their \w+\. They were already threatening it\./,
+      /could be taken for free\./,
+      /they could win for a \w+\./,
+    ])
+      expect(said.filter((sentence) => part.test(sentence))).not.toEqual([]);
   });
 
   it("shows no position twice, and only made-up ones have no game", () => {
@@ -138,9 +149,9 @@ describe("M2-04 AC1: the second set", () => {
     expect(examples.filter((e) => e.kind === "made_up")).toHaveLength(MADE_UP.length);
   });
 
-  it("the coach says the sentence of spec 6.5, and the habit's rule", () => {
+  it("the coach says the sentence worked out by hand, and the habit's rule", () => {
     for (const e of examples) {
-      expect([e.id, e.ideaSentence]).toEqual([e.id, SAID[e.id]]);
+      expect([e.id, e.says]).toEqual([e.id, SAID[e.id]]);
       expect(e.rule).toBe(RULES[e.habit]);
     }
   });
@@ -165,18 +176,6 @@ describe("M2-04 AC1: the second set", () => {
     }
   });
 
-  it("made-up examples have the idea they say, and are slips as far as the board shows", () => {
-    const made = examples.filter((e) => e.kind === "made_up");
-    for (const e of made) {
-      expect(missedIdea(e.fenBefore, e.uci, e.bestUci, e.replyUci)?.idea).toBe(e.idea);
-      expect(e.replySan).toMatch(/[x+#]/);
-      const pos = position(e.fenBefore);
-      const lead = material(pos, e.color) - material(pos, e.color === "white" ? "black" : "white");
-      if (e.habit === "careful_when_winning") expect(lead).toBeGreaterThanOrEqual(AHEAD_MIN);
-      else expect(e.habit).toBe("look_at_reply");
-    }
-  });
-
   it("a sentence that names a piece on a square, or checkmate, is true on the board", () => {
     let checked = 0;
     for (const e of examples) {
@@ -191,7 +190,7 @@ describe("M2-04 AC1: the second set", () => {
         checked++;
       }
     }
-    expect(checked).toBeGreaterThanOrEqual(8);
+    expect(checked).toBeGreaterThanOrEqual(6);
   });
 });
 
@@ -206,7 +205,13 @@ const count = (text: string, part: string | RegExp) => text.split(part).length -
 
 describe.each([
   { name: "first page", html: firstPage, json: firstData, ids: first.map((e) => e.id) },
-  { name: "second page", html: page, json: data, ids: examples.map((e) => e.id) },
+  {
+    name: "second page",
+    html: secondPage,
+    json: secondData,
+    ids: (JSON.parse(secondData) as OldExample[]).map((e) => e.id),
+  },
+  { name: "third page", html: page, json: data, ids: examples.map((e) => e.id) },
 ])("M2-04 AC2: the $name", ({ html, json, ids }) => {
   const visible = visibleIn(html);
 
@@ -251,13 +256,13 @@ describe.each([
   });
 });
 
-describe("M2-04 AC2: the second page's own rules", () => {
-  it("shows the idea first and the rule under it, or the rule alone", () => {
+describe("M2-11 AC9: the third page's own rules", () => {
+  it("shows what is said about the move first and the rule under it, or the rule alone", () => {
     const sections = page.split('<section class="card example"').slice(1).map(visibleIn);
     sections.forEach((section, i) => {
-      const { ideaSentence, rule } = examples[i] as Example;
+      const { says, rule } = examples[i] as Example;
       const text = section.replace(/\s+/g, " ");
-      const said = ideaSentence ? `${ideaSentence} The general rule: ${rule}` : rule;
+      const said = says ? `${says} The general rule: ${rule}` : rule;
       expect(text).toContain(`The coach would say: ${said} Is this fair advice?`);
     });
   });

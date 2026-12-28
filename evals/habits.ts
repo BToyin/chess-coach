@@ -12,18 +12,11 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Database } from "better-sqlite3";
-import {
-  type Fen,
-  HABITS,
-  type Habit,
-  type MissedIdea,
-  type PieceRole,
-  type Uci,
-} from "../src/core/index.ts";
+import { type Fen, HABITS, type Habit, type Uci } from "../src/core/index.ts";
 import { missedIdea } from "../src/patterns/index.ts";
 import { findSlips, withAnalysedGames } from "./examples.ts";
-import { freePieceOf } from "./free-piece.ts";
-import { freePieceSentence, ideaSentence, RULES } from "./words.ts";
+import { madeUpSlip } from "./made-up-slip.ts";
+import { RULES, sayAbout } from "./words.ts";
 
 /** Spec 10.1: a habit with at least this many answers is judged ... */
 export const MIN_ANSWERS = 5;
@@ -47,7 +40,7 @@ export interface Answer {
 /** What the page said in an example: the rule, and the sentence about the move if it had one. */
 export interface Shown {
   rule: string;
-  idea: string | null;
+  says: string | null;
   replyUci: Uci | null;
   ply: number;
 }
@@ -58,7 +51,7 @@ export interface Slip {
   name: string;
   fen: Fen;
   move: Uci;
-  /** The free piece, then the idea, as `coach report --last` says them; null: only the rule. */
+  /** The overlooked reply or lost piece, then the idea, as `coach report` says them; null: only the rule. */
   says: string | null;
 }
 
@@ -75,24 +68,17 @@ export function readAnswers(): Answer[] {
   return lines.map((line) => JSON.parse(line));
 }
 
-/** What the owner read on the two pages, by example. The first page showed the rule alone. */
+/** What the owner read on the three pages, by example. The first page showed the rule alone. */
 export function readShown(): Map<string, Shown> {
   const read = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
   const shown = new Map<string, Shown>();
   for (const { id, coach, ply } of read("./examples.json"))
-    shown.set(id, { rule: coach, idea: null, replyUci: null, ply });
-  for (const { id, rule, ideaSentence: idea, replyUci, ply } of read("./examples-2.json"))
-    shown.set(id, { rule, idea, replyUci, ply });
+    shown.set(id, { rule: coach, says: null, replyUci: null, ply });
+  for (const { id, rule, ideaSentence: says, replyUci, ply } of read("./examples-2.json"))
+    shown.set(id, { rule, says, replyUci, ply });
+  for (const { id, rule, says, replyUci, ply } of read("./examples-3.json"))
+    shown.set(id, { rule, says, replyUci, ply });
   return shown;
-}
-
-function say(freePiece: PieceRole | null, idea: MissedIdea | null, ply: number): string | null {
-  const move = Math.ceil(ply / 2);
-  const sentences = [
-    ...(freePiece ? [freePieceSentence(freePiece, move)] : []),
-    ...(idea ? [ideaSentence(idea, move)] : []),
-  ];
-  return sentences.join(" ") || null;
 }
 
 /** Every slip in the fixture games. */
@@ -102,11 +88,11 @@ export function gameSlips(db: Database): Slips {
     "SELECT fen_before AS fen, uci AS move FROM plies WHERE game_id = ? AND ply = ?",
   );
   return byHabit((habit) =>
-    found[habit].map(({ game, ply, freePiece, idea }) => {
+    found[habit].map(({ game, ply, idea, ...slip }) => {
       const row = at.get(`fixture:${game}`, ply);
       if (!row) throw new Error(`No move at ${game} ply ${ply}`);
       const name = `${game} move ${Math.ceil(ply / 2)}`;
-      return { name, ...row, says: say(freePiece, idea, ply) };
+      return { name, ...row, says: sayAbout(habit, slip, idea, ply) };
     }),
   );
 }
@@ -119,9 +105,12 @@ export function madeUpSlips(answers: readonly Answer[], shown: ReadonlyMap<strin
       .map(({ id, fen, move, best }) => {
         const { replyUci, ply } = shown.get(id) ?? {};
         if (!best || !replyUci || !ply) throw new Error(`${id} has no better move or reply`);
-        // Only this habit marks free pieces (spec 6.5).
-        const free = habit === "look_at_reply" ? freePieceOf(fen, move, best, replyUci) : null;
-        const says = say(free, missedIdea(fen, move, best, replyUci), ply);
+        // Only `look_at_reply` names the reply (spec 6.5).
+        const slip =
+          habit === "look_at_reply"
+            ? madeUpSlip(fen, move, best, replyUci)
+            : { freePiece: null, reply: null };
+        const says = sayAbout(habit, slip, missedIdea(fen, move, best, replyUci), ply);
         return { name: `made-up ${id}`, fen, move, says };
       }),
   );
@@ -145,7 +134,7 @@ export function judge(
     const slip = slips[habit].find((s) => s.fen === a.fen && s.move === a.move);
     if (!slip) return "gone";
     const read = shown.get(a.id);
-    if (read?.rule !== rules[habit] || read.idea !== slip.says) return "said";
+    if (read?.rule !== rules[habit] || read.says !== slip.says) return "said";
     const key = `${habit} ${a.fen} ${a.move}`;
     if (seen.has(key)) return "newer";
     seen.add(key);

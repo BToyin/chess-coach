@@ -4,7 +4,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { freePieceOf } from "../../../evals/free-piece.ts";
 import {
   evaluate,
   gameSlips,
@@ -16,8 +15,9 @@ import {
   type Saved,
   type Slips,
 } from "../../../evals/habits.ts";
-import { freePieceSentence as evalSentence, RULES } from "../../../evals/words.ts";
-import { freePieceSentence } from "../../../src/report/habit-words.ts";
+import { madeUpSlip } from "../../../evals/made-up-slip.ts";
+import { slipSentence as evalSentence, RULES } from "../../../evals/words.ts";
+import { slipSentence } from "../../../src/report/habit-words.ts";
 import { addGame, emptyDb } from "../M2-02/helpers.ts";
 
 const answers = readAnswers();
@@ -57,7 +57,7 @@ describe("M2-06 AC3: the free piece in pnpm eval:habits", () => {
   it("says the free piece before the idea, in the report's own words", () => {
     const said = madeUp.look_at_reply.map(({ name, says }) => [name, says]);
     expect(Object.fromEntries(said)).toEqual(SAID);
-    expect(evalSentence).toBe(freePieceSentence);
+    expect(evalSentence).toBe(slipSentence);
   });
 
   it("the owner didn't read those sentences, so N04, N10 and N12 don't count", () => {
@@ -100,6 +100,7 @@ describe("M2-06 AC3: the free piece in pnpm eval:habits", () => {
     const e10 = answers.find(({ id }) => id === "E10");
     if (!e10?.best) throw new Error("No E10");
     // 17...Bxa1 Qxa1.
-    expect(freePieceOf(e10.fen, e10.move, e10.best, "d1a1")).toBeNull();
+    const slip = madeUpSlip(e10.fen, e10.move, e10.best, "d1a1");
+    expect(slip).toMatchObject({ freePiece: null, reply: null });
   });
 });

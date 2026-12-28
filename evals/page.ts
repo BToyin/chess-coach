@@ -157,8 +157,8 @@ function exampleHtml(e: Example, index: number, total: number): string {
     .map((a) => `<li><span class="swatch sw-${a.kind}"></span>${escapeHtml(a.legend)}</li>`)
     .join("");
   const rule = escapeHtml(e.rule);
-  const coach = e.ideaSentence
-    ? `<p class="says">${escapeHtml(e.ideaSentence)}</p><p class="rule">The general rule: ${rule}</p>`
+  const coach = e.says
+    ? `<p class="says">${escapeHtml(e.says)}</p><p class="rule">The general rule: ${rule}</p>`
     : `<p class="says">${rule}</p>`;
   const buttons = ANSWERS.map(
     ([value, label]) =>
@@ -179,10 +179,10 @@ ${boardSvg(e)}
 <h3>What happened</h3>
 <p class="what">${escapeHtml(e.what)}</p>
 <div class="coach"><h3>The coach would say:</h3>${coach}</div>
-<div class="question" role="group" aria-labelledby="${e.id}-question">
+<fieldset class="question" aria-labelledby="${e.id}-question">
 <h3 id="${e.id}-question">Is this fair advice?</h3>
 <div class="answers">${buttons}</div>
-</div>
+</fieldset>
 </div>
 </section>`;
 }
@@ -196,7 +196,7 @@ const vars = (colours: Readonly<Record<string, string>>) =>
 const css = () => `:root{${vars(PALETTE)}color-scheme:light}
 @media (prefers-color-scheme:dark){:root{${vars(DARK)}color-scheme:dark}}
 *{box-sizing:border-box}
-[hidden]{display:none!important}
+.example[hidden],.nav[hidden]{display:none}
 body{margin:0;background:var(--page);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1120px;margin:0 auto;padding:24px 20px 32px}
 h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px}
@@ -208,6 +208,7 @@ p{margin:0 0 8px}
 .muted{color:var(--muted)}
 .who{font-weight:600;margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
+textarea{width:100%;min-height:10em;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--page);color:var(--text);font:1rem/1.5 ui-monospace,Menlo,Consolas,monospace}
 button:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .progress{margin:14px 0 18px}
 progress{appearance:none;display:block;width:100%;height:10px;border:0;border-radius:5px;background:var(--bar-track);overflow:hidden}
@@ -238,6 +239,7 @@ progress::-moz-progress-bar{background:var(--better)}
 .coach{margin:18px 0;padding:12px 14px;border-left:6px solid var(--better);border-radius:6px;background:var(--better-tint)}
 .says{margin:0;font-size:1.1rem;font-weight:600}
 .rule{margin:8px 0 0;font-size:.95rem}
+.question{min-width:0;margin:0;padding:0;border:0}
 .question h3{font-size:1.1rem;margin-bottom:8px}
 .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .answer,.nav-btn{min-height:48px;padding:8px 12px;border:2px solid var(--text);border-radius:10px;background:var(--surface);font-weight:700}
@@ -248,7 +250,6 @@ progress::-moz-progress-bar{background:var(--better)}
 #next{margin-left:auto}
 .ready{background:var(--better);border-color:var(--better);color:var(--on-accent)}
 .out label{display:block;font-weight:600;margin:12px 0 6px}
-textarea{width:100%;min-height:10em;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--page);color:var(--text);font:1rem/1.5 ui-monospace,Menlo,Consolas,monospace}
 #status{min-height:1.5em;margin:8px 0 0}
 footer{margin-top:28px;font-size:.9rem;color:var(--muted)}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
@@ -283,9 +284,9 @@ ${pieceSymbols()}
 </defs></svg>
 <main>
 <header>
-<p class="eyebrow">Chess Coach · example review, second set</p>
+<p class="eyebrow">Chess Coach · example review, third set</p>
 <h1>Would this help you?</h1>
-<p>The coach now names the idea behind the better move, as you asked. Each example shows one move and what the coach would say about it. Some are made up, and say so. Judge the advice, not the move. If you can't tell, "Not sure" is a good answer.</p>
+<p>The coach now says which check or capture you overlooked. Its rule about bringing your pieces out also changed. Each example shows one move and what the coach would say about it. Some are made up, and say so. Judge the advice, not the move. If you can't tell, "Not sure" is a good answer.</p>
 </header>
 <div class="progress">
 <p id="count" aria-live="polite">0 of ${total} answered</p>

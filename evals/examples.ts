@@ -1,10 +1,11 @@
 /**
- * Collects the examples of the second review (M2-04, spec 10.1): slips of the fixture games whose
- * advice M2-10 changed, and made-up ones for the ideas those games have few of. It uses the
- * recorded engine output, so it needs no engine and no network and always gives the same list.
+ * Collects the examples of the third review (M2-11, spec 10.1): slips of the fixture games whose
+ * advice M2-11 changed, and made-up ones where they could win a piece. It uses the recorded engine
+ * output, so it needs no engine and no network and always gives the same list.
  *
- * The first set (`examples.json`, `review.html`) is kept as the owner saw it. Its rules changed
- * after the answers (D26), so it can't be built again.
+ * The first two sets (`examples.json`, `examples-2.json` and their pages in `docs/evidence/M2-04/`)
+ * are kept as the owner saw them. The rules and sentences changed after the answers (D26, M2-11), so
+ * they can't be built again.
  */
 
 import { rmSync } from "node:fs";
@@ -29,7 +30,8 @@ import {
 import { openDatabase } from "../src/db/index.ts";
 import { gameHabits, missedIdea, slipIdea } from "../src/patterns/index.ts";
 import { MADE_UP, type MadeUp } from "./made-up.ts";
-import { ideaSentence, type Moment, play, position, RULES, whatHappened } from "./words.ts";
+import { madeUpSlip } from "./made-up-slip.ts";
+import { type Moment, play, position, RULES, sayAbout, whatHappened } from "./words.ts";
 
 export interface Example {
   id: string;
@@ -51,8 +53,8 @@ export interface Example {
   /** One plain line on what happened. */
   what: string;
   idea: Idea | null;
-  /** What the coach would say about this move; null when no idea fits. */
-  ideaSentence: string | null;
+  /** What the coach would say about this move, as `coach report` prints it; null: only the rule. */
+  says: string | null;
   /** The habit's rule. */
   rule: string;
 }
@@ -60,24 +62,19 @@ export interface Example {
 /** A copy of rapid-01 without clocks: the same moves, so the same examples. */
 const LEFT_OUT = "rapid-01-no-clocks";
 
-/**
- * The second set in page order: a fixture slip as habit, game and ply, or a made-up one by name.
- * Every `careful_when_winning` slip is in it, and every idea found in the fixture games.
- */
-const SECOND_SET: readonly ([Habit, string, number] | string)[] = [
-  ["look_at_reply", "rapid-06", 17],
-  "made-up-ahead-protect",
+/** The third set in page order: a fixture slip as habit, game and ply, or a made-up one by name. */
+const THIRD_SET: readonly ([Habit, string, number] | string)[] = [
+  ["look_at_reply", "rapid-08", 33], // a check
   ["develop_first", "rapid-01", 15],
-  "made-up-move-away",
-  ["careful_when_winning", "missed-rook-skewer", 55],
-  ["look_at_reply", "rapid-05", 43],
-  "made-up-ahead-trade",
+  ["look_at_reply", "rapid-06", 17], // a capture
+  "made-up-move-away", // a piece they win for a pawn
+  ["look_at_reply", "rapid-04", 21], // checkmate
   ["develop_first", "rapid-07", 24], // the knight also makes room for the rook on a8
-  "made-up-ahead-win-piece",
-  "made-up-protect",
-  ["careful_when_winning", "rapid-08", 35], // the idea leaves out the check that costs the queen
-  "made-up-win-piece",
-  "made-up-ahead-move-away",
+  ["look_at_reply", "rapid-05", 43], // checkmate they were already threatening
+  ["look_at_reply", "rapid-07", 112], // a check that wins the rook behind the king
+  "made-up-protect", // a piece for nothing
+  ["look_at_reply", "missed-rook-skewer", 55], // a check they were already threatening
+  ["develop_first", "rapid-07", 26],
 ];
 
 interface Row {
@@ -150,6 +147,7 @@ const fenAfter = (fen: Fen, uci: Uci): Fen => makeFen(play(position(fen), uci).t
 
 function toExample(
   m: Moment & { bestUci: Uci },
+  slip: Pick<HabitSlip, "freePiece" | "reply">,
   missed: MissedIdea | null,
 ): Omit<Example, "id" | "kind" | "game"> {
   const { key, movedBefore: _, replyUci, replySan, ...move } = m;
@@ -159,9 +157,9 @@ function toExample(
     ...move,
     replyUci: showReply ? replyUci : null,
     replySan: showReply ? replySan : null,
-    what: whatHappened(m, missed?.idea ?? null),
+    what: whatHappened(m),
     idea: missed?.idea ?? null,
-    ideaSentence: missed && ideaSentence(missed, Math.ceil(m.ply / 2)),
+    says: sayAbout(m.habit, slip, missed, m.ply),
     rule: RULES[m.habit],
   };
 }
@@ -177,7 +175,7 @@ function fromGame(db: Database, habit: Habit, slip: FoundSlip): Omit<Example, "i
     .all(idOf(slip.game));
   const index = rows.findIndex((r) => r.ply === slip.ply);
   const found = rows[index];
-  if (!found || slip.freePiece) throw new Error(`Can't show ${slip.game} ply ${slip.ply}`);
+  if (!found) throw new Error(`Can't show ${slip.game} ply ${slip.ply}`);
   const { facts, ...row } = found;
   const replySan = facts === null ? null : (JSON.parse(facts).refutationSan[0] as San);
   const from = row.uci.slice(0, 2);
@@ -190,7 +188,7 @@ function fromGame(db: Database, habit: Habit, slip: FoundSlip): Omit<Example, "i
     movedBefore:
       !/^[a-h]/.test(row.san) && rows.slice(0, index).some((r) => r.uci.slice(2, 4) === from),
   };
-  return { kind: "slip", game: slip.game, ...toExample(moment, slip.idea) };
+  return { kind: "slip", game: slip.game, ...toExample(moment, slip, slip.idea) };
 }
 
 /** A made-up line played out. Illegal moves throw. */
@@ -220,14 +218,15 @@ function fromMadeUp(made: MadeUp): Omit<Example, "id"> {
     movedBefore: false,
   };
   const missed = missedIdea(fenBefore, uci, bestUci, replyUci);
-  return { kind: "made_up", game: null, ...toExample(moment, missed) };
+  const slip = madeUpSlip(fenBefore, uci, bestUci, replyUci);
+  return { kind: "made_up", game: null, ...toExample(moment, slip, missed) };
 }
 
 /** All the examples, in the order of the page. */
 export function collectExamples(db: Database): Example[] {
   const found = findSlips(db);
-  return SECOND_SET.map((entry, i) => {
-    const id = `N${String(i + 1).padStart(2, "0")}`;
+  return THIRD_SET.map((entry, i) => {
+    const id = `P${String(i + 1).padStart(2, "0")}`;
     if (typeof entry === "string") {
       const made = MADE_UP.find((m) => m.name === entry);
       if (!made) throw new Error(`No made-up example ${entry}`);
