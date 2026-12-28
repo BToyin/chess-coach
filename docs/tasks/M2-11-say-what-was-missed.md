@@ -28,7 +28,18 @@ The rules and sentences are in spec 6.5. The contracts are `MissedReply`, `Habit
 | `freePiece`, otherwise | "At move 9 you left a rook they could win." |
 | Several `freePiece` slips in one game | "You left pieces they could win: a bishop at move 6 and a rook at move 9." |
 | The idea, right after a sentence about the same move | Without "At move N": "The better move attacked their queen." |
-| `stop_check` or `stop_mate` after a named check or checkmate | "They were already threatening it. The better move stopped it." |
+| `stop_check` after a named check, or `stop_mate` after a named checkmate, of the same move | "They were already threatening it. The better move stopped it." |
+
+**Details for `look_at_reply` in `coach report --last`** (the Tester's questions, settled 2026-12-28):
+
+- The parts come in this order: the line with the move numbers (only with several slips), the named reply, the pieces they could win, the idea.
+- The named reply is that of the costliest slip that has a `reply`. If no slip has one, only the move numbers and the idea are said.
+- With several `freePiece` slips, their one sentence names them all. The named reply comes before it only if its move isn't in that sentence. With one `freePiece` slip that isn't the named one, its own sentence follows.
+- The idea is that of the named move, if it has one, else of the costliest other slip with an idea, then with "At move N". "At move N" is dropped only when the sentence just before is about that one move.
+- With one slip that is named, the line with its move number is left out, also when `look_at_reply` isn't the focus. With several, "At moves 2 and 3 you overlooked their check or capture." comes first.
+- After a named checkmate, `stop_check` says nothing: they had threatened only a check.
+- Goal kept: "no overlooked check or capture found."
+- Other habits keep their sentences as they are, with the move number, so that the owner's answers still count.
 
 Audit rows 3 to 6 are in the spec's tables: "you overlooked their check or capture", the late clock goal, the `develop_first` rule and the Italian tip.
 
