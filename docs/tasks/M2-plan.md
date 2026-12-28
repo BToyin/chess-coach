@@ -32,6 +32,7 @@ One lane: each task waits for the one before it.
 | 6 | [M2-07 Opening notes](M2-07-opening-notes.md) | Implementer | no | medium | – |
 | 7 | [M2-08 M1 leftovers](M2-08-m1-leftovers.md) | Implementer | no | medium | – |
 | 8 | [M2-AUDIT](M2-AUDIT.md) | Reviewer | – | low | Read the audit |
+| 9 | [M2-12 Follow-ups](M2-12-m2-followups.md) (added 2026-12-28) | Planner, Implementer | no | high | Approve |
 
 M2-04 is a Tester task and starts once M2-10 has merged. The owner judged a first set of examples on 2026-12-24, before M2-10. The report is usable after M2-06.
 

@@ -44,3 +44,40 @@ Added by the Planner after the M1 audit (M1-16), from the PRs on GitHub. How to 
 | M1-07 `coach report --last` ([#31](https://github.com/BToyin/chess-coach/pull/31)) | Implementer, opus-5-5, medium | low → medium (over 400 non-test lines); auto-merge | pass (M1 audit) | PR open 3 min; – | yes | 1 | 0 | 0 | – |
 | M1-13 Blunders on a board ([#32](https://github.com/BToyin/chess-coach/pull/32)) | Implementer, opus-5-5, medium | high → high; owner | – | PR open 2.5 h; – | yes | 2 | 2: the owner chose to show the game's date (AC8), and the Gate 2 check of the page before approving | 0 | – |
 | M1-AUDIT ([#33](https://github.com/BToyin/chess-coach/pull/33)) | Reviewer, opus-5-5, medium | low → low; auto-merge | – | PR open 2 min; – | yes | 1 | 0 | 0 | – |
+
+## After the M1 audit, and M2
+
+Added by the Planner after the M2 audit (M2-12). Read these rows like the M1 rows. In addition:
+
+- **Auto-merge** means merged without `owner-approved`, once CI and the Reviewer's statuses were green.
+- **Effort** is the one in the task file; "–" when it names none.
+- **#35 and #38 are covered by no audit.** Both merged as `risk:medium` after the M1 audit. The M2 audit re-ran their transcripts and tests cleanly, but nobody judged each criterion. Spec 8.9 now closes this gap.
+
+| Task | Role, model, effort | Risk: proposed → final; merged by | Evidence quality (audit) | Wall-clock; cost | CI green on first push? | Review rounds | Human interventions | Acceptance tests edited by implementer | Defects found later |
+|---|---|---|---|---|---|---|---|---|---|
+| M1-16 Milestone 1 follow-ups ([#34](https://github.com/BToyin/chess-coach/pull/34)) | Planner, opus-5-5, – | high → high; owner | – | PR open 20 h; – | yes | 2 | 0 | 0 | – |
+| M1-17 Game names, Homebrew Stockfish ([#35](https://github.com/BToyin/chess-coach/pull/35)) | Tester, then Implementer, opus-5-5, medium | medium → medium; auto-merge | – (no audit, see above) | PR open 8 min; – | yes | 1 | 0 | 0 | – |
+| M1-18 The owner's answers ([#36](https://github.com/BToyin/chess-coach/pull/36)) | Planner, opus-5-5, – | high → high; owner | – | PR open 22 h; – | yes | 2 | 1: the owner answered the open questions | 0 | – |
+| M2 plan ([#37](https://github.com/BToyin/chess-coach/pull/37)) | Planner, opus-5-5 and opus-5-6, – | high → high; owner | – | PR open 22 h; – | yes | 2 | 2: the owner replaced the pattern plan with habits, and added five changes from their own outline (D25) | 0 | – |
+| M1-19 Analyze downloads new games first ([#38](https://github.com/BToyin/chess-coach/pull/38)) | Tester, then Implementer, opus-5-5, medium | medium → medium; auto-merge | – (no audit, see above) | PR open 9 min; – | yes | 1 | 1: the owner asked for it | 0 | – |
+| M2-00 Contracts ([#39](https://github.com/BToyin/chess-coach/pull/39)) | Planner, opus-5-6, high | high → high; owner | – | PR open 17 h; – | yes | 2 | 0 | 0 | – |
+| M2-01 Series of captures (SEE) ([#40](https://github.com/BToyin/chess-coach/pull/40)) | Tester, then Implementer, opus-5-6, high | medium → medium; auto-merge | pass (M2 audit) | PR open 7 min; – | yes | 1 | 0 | 0 | – |
+| M2-02 Habit checks ([#41](https://github.com/BToyin/chess-coach/pull/41)) | Tester, then Implementer, opus-5-6, high | medium → medium; auto-merge | pass (M2 audit) | PR open 5 min; – | yes | 1 | 0 | 0 | 2 spec gaps: a piece moved twice counted when the engine wanted that piece too, and a traded piece was called free (Tester and Reviewer, fixed by M2-09) |
+| M2-03 Choose the focus ([#42](https://github.com/BToyin/chess-coach/pull/42)) | Tester, then Implementer, opus-5-6, high | medium → medium; auto-merge | pass (M2 audit) | PR open 4 min; – | yes | 1 | 0 | 0 | – |
+| M2-09 Fairer habit rules ([#43](https://github.com/BToyin/chess-coach/pull/43)) | Planner, Tester, Implementer, opus-5-6, medium | high → high; owner | – | PR open 31 h; – | yes | 1 | 0 | 0 | – |
+| M2-10 The idea behind the better move ([#44](https://github.com/BToyin/chess-coach/pull/44)) | Planner, Tester, Implementer, opus-5-6, high | high → high; owner | – | PR open 47 min; – | yes | 2 | 1: the owner found the advice too generic after judging 27 examples (D26) | 0 | – |
+| M2-04 Example review and habit eval ([#45](https://github.com/BToyin/chess-coach/pull/45)) | Tester, opus-5-6, – | high → high; owner | – | PR open 42 h; – | yes | 1 | 2: the owner judged 27 examples, then 13 more | 0 | – |
+| M2-05 `coach report` ([#46](https://github.com/BToyin/chess-coach/pull/46)) | Implementer, opus-5-6, medium | medium → high (the task file changed too); owner | – | PR open 20 min; – | yes | 2 | 0 | 0 | Wording: audit rows 5, 8 and 12 |
+| M2-06 `coach report --last` ([#47](https://github.com/BToyin/chess-coach/pull/47)) | Tester, then Implementer, opus-5-6, medium | high → high; owner | – | PR open 4.5 h; – | yes | 2 | 0 | 1: a Tester's M2-04 test, undone in review and redone by a Tester | Wording: audit rows 1 to 4, 7, 9 to 11 and 13 to 15 |
+| M2-07 Opening notes ([#48](https://github.com/BToyin/chess-coach/pull/48)) | Implementer, opus-5-6, medium | medium → high; owner | – | PR open 21 h; – | yes | 1 | 0 | 0 | 1: the Italian tip counts a bishop that was attacked (audit row 6) |
+| M2-08 Limits and error texts ([#49](https://github.com/BToyin/chess-coach/pull/49)) | Implementer, sonnet-5-5, medium | medium → medium; auto-merge | pass (M2 audit) | PR open 4 min; – | yes | 1 | 0 | 0 | 1: three help texts became untrue (Reviewer, fixed by M2-12) |
+| M2-AUDIT ([#50](https://github.com/BToyin/chess-coach/pull/50)) | Reviewer, opus-5-6, – | low → low; auto-merge | – | PR open 7 min; – | yes | 1 | 0 | 0 | – |
+
+### What we learned in M2
+
+- **The owner's answers changed the product most.** Judging 27 examples before the report was built dropped one habit and added the ideas (D26). Do an example review early in any later milestone that gives advice.
+- **The audit passed, but the wording didn't keep up.** All 4 auto-merged PRs passed. Yet the audit found 15 unclear sentences, because each review checked its own task and nobody read the whole report as the owner would. Reading every sentence aloud belongs in the review of each report task, not only in the audit.
+- **Tester first worked.** In all 6 tasks with a Tester, the tests came before the code. The one slip was an Implementer editing a Tester's test, and the Reviewer caught it.
+- **Reviews earned their cost.** 4 of the 11 M2 pull requests before the audit needed a second round. In 2 of them the coach could have said something untrue.
+- **Where agents got stuck.** Two agents shared one folder at the same time once, and one had to stop. Run them one after the other. The cap of one lane stays.
+- **No change is proposed** to `CLAUDE.md` or the agent definitions.

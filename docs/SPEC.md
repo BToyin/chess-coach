@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.3.3, Milestone 1 done, Milestone 2 being built around habits (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.3.4, Milestone 1 done, Milestone 2 built around habits and audited (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -736,7 +736,7 @@ The `evidence` and `risk` jobs exist only to enforce amendment-level rules mecha
 - **Small PRs and squash merges** make every task one commit on `master`, so `git revert <sha>` is the rollback. `risk:high` PRs state their own rollback plan (for example, a migration ships with a backup step).
 - **Merged branches are deleted.** The squash commit on `master` holds the work, so a task branch is deleted as soon as its PR merges. The owner turns on GitHub's "Automatically delete head branches" setting; agents never change repository settings (8.8).
 - **The agent log** records, for every PR: proposed and final risk label, whether it was auto-merged or human-approved, review rounds, evidence quality from the audit, and defects found later.
-- **Milestone audit (`Mx-AUDIT` task).** A fresh Reviewer session takes a random sample of the milestone's auto-merged PRs: at least 3 or 25%, whichever is larger, and every `risk:medium` PR. It re-runs their evidence commands on the merge commit, checks that the evidence still proves each criterion, and writes `docs/audits/M<x>.md` with a pass or fail per PR. The audit task file picks the sample by each PR's **final** label on GitHub ("every PR whose final label is `risk:medium`"), never by naming tasks, because labels can be raised after the plan (M1 audit). The human reads it and checks one PR end to end (about one 25-minute session).
+- **Milestone audit (`Mx-AUDIT` task).** A fresh Reviewer session takes a random sample of the milestone's auto-merged PRs: at least 3 or 25%, whichever is larger, and every `risk:medium` PR. It re-runs their evidence commands on the merge commit, checks that the evidence still proves each criterion, and writes `docs/audits/M<x>.md` with a pass or fail per PR. The audit task file picks the sample by each PR's **final** label on GitHub ("every PR whose final label is `risk:medium`"), never by naming tasks, because labels can be raised after the plan (M1 audit). It also covers every `risk:medium` PR merged after the previous audit, whatever milestone it belongs to (M2 audit). The human reads it and checks one PR end to end (about one 25-minute session).
 - **A failed audit** means the PR is reverted or fixed by a new task, the concurrency cap drops to 1 (8.4), and the cause goes into `CLAUDE.md` or the agent definitions.
 
 ---
@@ -814,6 +814,7 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 | M2-07 Opening notes | Implementer | medium | Italian and Pirc notes in `coach report --details` (section 6.5) |
 | M2-08 M1 leftovers | Implementer | medium | Uses the M2-00 constants and error texts of questions 10, 12 and 25 |
 | M2-AUDIT | Reviewer | low | Section 8.9 |
+| M2-12 Follow-ups | Planner, Implementer (help texts) | high (spec) | Help texts, defaults on record, the agent log, and the audit gap |
 
 **M2 exit = stop point B.**
 
@@ -1124,10 +1125,26 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - An early ...Bg4 in the Pirc counts until ...Bg7 and castling are both done.
     - An opening that wasn't played isn't shown. The same mistake twice in one game counts as one game.
     - The tips name squares (c4, g7), although reports otherwise avoid move codes.
+    - A capture by the Italian bishop doesn't count as the mistake. A bishop move after castling does.
+
+34. **Limits and error texts (M2-08).** Not yet answered; each was listed in PR 49 and stays as built unless the owner says otherwise:
+    - "Edit the field" is the fix for every named setting, also the username and the Stockfish path, which `coach init --force` could rewrite.
+    - A config file that can't be read at all keeps the old fix, "or run coach init". **Open:** for a file that isn't valid JSON, only `coach init --force` works. Correcting that text needs `src/core/`.
+    - An empty username or Stockfish path given to `coach init` keeps the old fix, as there may be no file yet.
+    - When chess.com asks for more than 10 minutes, `coach sync` and `coach init` stop. `coach analyze` warns and uses the saved games.
+    - A wait of exactly 10 minutes is kept to.
+    - The advice then is still "Wait a few minutes", even if chess.com asked for an hour. Changing it needs `src/core/`.
+    - Long waits are explained in the help of `coach init`, `coach sync` and `coach analyze`, and in the README.
 
 ---
 
 ## 16. Changelog
+
+**v1.3.4** (M2-07, M2-08, M2-12)
+
+- **Italian opening note** (section 6.5, question 33): a bishop move isn't the mistake when the engine also wanted to move that bishop. Built in M2-07.
+- **Audits leave no gap** (section 8.9): `risk:medium` PRs merged after an audit are covered by the next one.
+- **Questions 33 and 34** list the defaults of M2-07 and M2-08.
 
 **v1.3.3** (M2-10)
 
