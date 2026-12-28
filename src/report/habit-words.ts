@@ -1,5 +1,5 @@
 /**
- * Every sentence the coach says about habits and the focus (spec 6.5), in one place: the reports
+ * Every sentence the coach says about habits, the focus and openings (spec 6.5), in one place: the reports
  * and the habit check (`evals/words.ts`) use the same text, so `pnpm eval:habits` notices a change
  * (M2-05 AC7). Fixed sentences for a beginner: no move codes and no percentages. Nothing prints.
  */
@@ -14,10 +14,12 @@ import {
   type MissedIdea,
   type PieceRole,
 } from "../core/index.ts";
+import type { Opening } from "../patterns/index.ts";
 import type { ClockMeasures, Rate } from "./clock.ts";
 import type { ExampleView } from "./example.ts";
 import type { FocusView } from "./focus.ts";
 import type { AtMove, Goal, LastFocusView } from "./last-focus.ts";
+import type { OpeningNote } from "./openings.ts";
 import { clockText } from "./words.ts";
 
 interface HabitWords {
@@ -296,6 +298,42 @@ export function clockLines({ goalBaseMs, summaries }: FocusView, clock: ClockMea
       : `After move ${CLOCK_MEASURE_MOVE} you usually have ${clockText(Math.round(medianShareLeft * goalBaseMs))} left of ${clockText(goalBaseMs)}.`,
   ];
 }
+
+interface OpeningWords {
+  name: string;
+  side: string;
+  tip: string;
+}
+
+const OPENING_WORDS: Readonly<Record<Opening, OpeningWords>> = {
+  italian: {
+    name: "Italian",
+    side: "White",
+    tip: "Your bishop is already well placed on c4. Leave it there and castle.",
+  },
+  pirc: {
+    name: "Pirc",
+    side: "Black",
+    tip: "Put your bishop on g7 and castle before you play Bg4.",
+  },
+};
+
+export const openingsHeading = ({ windowGames }: FocusView): string =>
+  `YOUR OPENINGS, LAST ${windowGames} GAMES`;
+
+/** The column titles of the opening table. */
+export const OPENING_COLUMNS = ["", "games", "won", "drawn", "lost"] as const;
+
+export const openingRow = ({ opening, games, results }: OpeningNote): string[] => [
+  `${OPENING_WORDS[opening].name}, as ${OPENING_WORDS[opening].side}`,
+  ...[games, results.won, results.drawn, results.lost].map(String),
+];
+
+/** Null until the opening's mistake has come back. */
+export const openingTip = ({ opening, showTip }: OpeningNote): string | null =>
+  showTip
+    ? `Tip for the ${OPENING_WORDS[opening].name}: ${lowerFirst(OPENING_WORDS[opening].tip)}`
+    : null;
 
 // ── `coach report --last` ───────────────────────────────────────────────────
 

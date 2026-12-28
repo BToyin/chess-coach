@@ -1,5 +1,5 @@
 $ coach report --help
-# commit: 2aa11fbc234487293a4fa37f4dbf5219590944f0-dirty
+# commit: 4ddbf76d01f20b7a3cec69b7650bac21df292eff
 # exit code: 0
 
 Usage: coach report [options]
@@ -24,6 +24,8 @@ well. "coach analyze" picks the focus. If there is none yet, the report says wha
                     how many of those you didn't win
   Your clock        how often you blunder with little time left and on fast moves, how often
                     you ran very low on time, and the clock you usually have after move 15
+  Your openings     your results in the Italian as White and the Pirc as Black, if you played
+                    them, and a tip once the same early mistake cost you in 2 games
 Low on time is under 33% of your starting time. Very low is under 10%, or under 30
 seconds. A fast move takes under 3 seconds.
 

@@ -1,0 +1,10 @@
+$ TZ=UTC coach analyze --no-sync
+# commit: 299fff3e69c6599e2d46113f8b21cc15f3716976-dirty
+# exit code: 0
+
+Analysed 12 games.
+
+YOUR FOCUS FOR 10 GAMES
+Keep time for the end.
+
+In your next game: have 5 minutes left at move 20.

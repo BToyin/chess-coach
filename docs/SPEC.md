@@ -412,8 +412,8 @@ The other two reasons have fixed sentences:
 
 | Opening | Recognised when | Mistake counted (first 15 moves, cost at least `HABIT_COST_MIN`) | Tip |
 |---|---|---|---|
-| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing | "Your bishop is already well placed on c4. Leave it there and castle." |
-| Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before both ...Bg7 and castling | "Put your bishop on g7 and castle before you play Bg4." |
+| Italian, as White | The game starts 1.e4 e5, and Nf3 and Bc4 come within the owner's first 5 moves, in either order | The bishop on c4 moves again without capturing, and the engine's best move wasn't with that bishop | "Your bishop is already well placed on c4. Leave it there and castle." |
+| Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before ...Bg7 and castling are both done | "Put your bishop on g7 and castle before you play Bg4." |
 
 Opening notes are never the focus: they are details of `develop_first`. They hold no opening theory (named lines or move orders to memorise).
 
@@ -1118,6 +1118,12 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - **`--details` and `--board`** can't be used together.
     - **`coach report --board`** writes its own page, so it doesn't replace the page of the last game.
     - **Open:** "better or worse" is said even when only a few of the 20 games had clock times. Should it need a minimum?
+
+33. **Opening notes (M2-07).** Not yet answered; shown in its PR, and built as listed unless the owner says otherwise:
+    - The Italian mistake isn't counted when the engine also wanted to move that bishop.
+    - An early ...Bg4 in the Pirc counts until ...Bg7 and castling are both done.
+    - An opening that wasn't played isn't shown. The same mistake twice in one game counts as one game.
+    - The tips name squares (c4, g7), although reports otherwise avoid move codes.
 
 ---
 

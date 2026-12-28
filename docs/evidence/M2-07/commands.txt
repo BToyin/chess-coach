@@ -1,0 +1,12 @@
+# M2-07: how the Italian and the Pirc went. The fixture database holds 12 fixture games; engine.path
+# is the replay engine over the recorded Stockfish output (M1-08), so runs are deterministic. The PR
+# lists the opening of each game, checked by hand.
+TZ=UTC coach analyze --no-sync
+# The opening notes come last. The Italian mistake is in 2 games, so its tip shows; the Pirc
+# mistake is in none (AC4).
+coach report --details
+# Without --details, and with --last, nothing about openings (AC5).
+coach report
+TZ=UTC coach report --last
+# The habit check: the same output as in docs/evidence/M2-05/. This is what "pnpm eval:habits" runs.
+node evals/habits.ts
