@@ -7,7 +7,7 @@
 import { homedir } from "node:os";
 import type { Command } from "commander";
 import { configPath, loadConfig } from "../../config/index.ts";
-import { CoachError } from "../../core/index.ts";
+import { CHESSCOM_RETRY_AFTER_MAX_MS, CoachError } from "../../core/index.ts";
 import { type MonthResult, type SyncResult, syncArchives } from "../../data/chesscom/archives.ts";
 import { ChessComClient } from "../../data/chesscom/http.ts";
 import { type IngestResult, ingestPending, type UnreadableGame } from "../../data/ingest/ingest.ts";
@@ -150,9 +150,10 @@ the time classes listed in ~/.chess-coach/config.json are stored (rapid by defau
 
 Each run asks only for months that are not complete, with conditional requests, so
 unchanged months cost one small request and complete months none. Requests go one at a
-time, and a "too many requests" answer is retried after a pause. Prints how many new games
-were stored per month and in total. If chess.com can't be reached, games already stored
-are kept; run the command again later.
+time, and a "too many requests" answer is retried after a pause. If chess.com asks for a
+wait of more than ${CHESSCOM_RETRY_AFTER_MAX_MS / 60_000} minutes, the command stops instead of waiting. Prints how many
+new games were stored per month and in total. If chess.com can't be reached, games already
+stored are kept; run the command again later.
 
 Each stored game's moves are then saved with their positions and clock times (and the
 time you spent on each of your moves), ready for "coach analyze". This also covers games
