@@ -25,7 +25,7 @@ const shown = readShown();
 const saved = readSaved();
 const madeUp = madeUpSlips(answers, shown);
 
-/** By hand (M2-11). In N04 a pawn takes back on c5. In N12 the knight takes only a pawn. */
+/** By hand (M2-11). P04 is N04 and P09 is N10, asked again with these words. In N04 a pawn takes back on c5. In N12 the knight takes only a pawn. */
 const SAID = {
   "made-up N04":
     "At move 6 you left a bishop they could win for a pawn. Your bishop was attacked. The better move took it out of danger.",
@@ -56,13 +56,18 @@ const savedAs = (name: string, says: string): Saved => {
 describe("M2-06 AC3: the free piece in pnpm eval:habits", () => {
   it("says the free piece before the idea, in the report's own words", () => {
     const said = madeUp.look_at_reply.map(({ name, says }) => [name, says]);
-    expect(Object.fromEntries(said)).toEqual(SAID);
+    expect(Object.fromEntries(said)).toEqual({
+      ...SAID,
+      "made-up P04": SAID["made-up N04"],
+      "made-up P09": SAID["made-up N10"],
+    });
     expect(evalSentence).toBe(slipSentence);
   });
 
-  it("the owner didn't read those sentences, so N04, N10 and N12 don't count", () => {
+  it("N04, N10 and N12 were read without those sentences, so P04 and P09 count instead", () => {
     const why = judge(answers, shown, madeUp, RULES);
     expect(["N04", "N10", "N12"].map((id) => why.get(id))).toEqual(["said", "said", "said"]);
+    expect(["P04", "P09"].map((id) => why.get(id))).toEqual(["counts", "counts"]);
   });
 
   it("says it for a slip in a game too", () => {

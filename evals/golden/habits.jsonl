@@ -38,3 +38,17 @@
 {"id":"N11","habit":"careful_when_winning","kind":"slip","fen":"r1bq1rk1/2p2pp1/pp1p3p/3P2n1/P1B1pb2/2N1N3/1PP2PPP/R2QBRK1 w - - 4 18","move":"e1d2","best":"c3e2","answer":"yes"}
 {"id":"N12","habit":"look_at_reply","kind":"made_up","fen":"r1bqkbnr/ppp2ppp/2np4/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 3 4","move":"g8f6","best":"d8g5","answer":"yes"}
 {"id":"N13","habit":"careful_when_winning","kind":"made_up","fen":"5rk1/1pp2ppp/2n5/7n/6P1/5P1P/PP4K1/2BR4 b - - 0 26","move":"f8e8","best":"h5f6","answer":"yes"}
+{"id":"P01","habit":"look_at_reply","kind":"slip","fen":"r1bq1rk1/2p2pp1/pp1p3p/3Pb1n1/P3p3/2N1N3/1PP1BPPP/R2QBRK1 w - - 2 17","move":"e2c4","best":"g1h1","answer":"yes"}
+{"id":"P02","habit":"develop_first","kind":"slip","fen":"r2qk1nr/ppp2ppp/2np4/8/1bBPP1b1/2N2N2/PP3PPP/R1BQK2R w KQkq - 3 8","move":"d4d5","best":"e1g1","answer":"not sure"}
+{"id":"P03","habit":"look_at_reply","kind":"slip","fen":"r3k1nr/ppp2ppp/2np1q2/8/1bBPP1b1/2N2N2/PP3PPP/R1BQ1RK1 w kq - 5 9","move":"a2a3","best":"c3d5","answer":"no"}
+{"id":"P04","habit":"look_at_reply","kind":"made_up","fen":"r1bqk2r/ppp2ppp/2np1n2/2b1p3/1PB1P3/2PP1N2/P4PPP/RNBQK2R b KQkq - 0 6","move":"e8g8","best":"c5b6","answer":"yes"}
+{"id":"P05","habit":"look_at_reply","kind":"slip","fen":"r2qkbnr/pp3ppp/8/4n3/3pP3/3P4/PP2NP1P/R1BQKB1R w KQkq - 0 11","move":"c1f4","best":"d1a4","answer":"yes"}
+{"id":"P06","habit":"develop_first","kind":"slip","fen":"rn1q1rk1/p3pp1p/2pp1bp1/8/Np2P3/1B1P1Q1P/PPP2PP1/R4RK1 b - - 0 12","move":"c6c5","best":"b8d7","answer":"yes"}
+{"id":"P07","habit":"look_at_reply","kind":"slip","fen":"r3k2r/1bBn1p2/p2p3p/1p1Pb3/3p1P2/1BP1n2P/PP3qP1/R3R2K w kq - 3 22","move":"f4e5","best":"e1e3","answer":"yes"}
+{"id":"P08","habit":"look_at_reply","kind":"slip","fen":"5R2/8/8/4kp2/4r3/5K2/8/8 b - - 14 56","move":"f5f4","best":"e4f4","answer":"no"}
+{"id":"P09","habit":"look_at_reply","kind":"made_up","fen":"r1bqk1nr/pppp1ppp/2n5/2b5/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5","move":"b1c3","best":"c1e3","answer":"yes"}
+{"id":"P10","habit":"look_at_reply","kind":"slip","fen":"3r4/pB1bk3/4p3/5p2/2p2Br1/6P1/P1K2P1P/R3R3 w - - 0 28","move":"e1d1","best":"a2a4","answer":"yes"}
+{"id":"P11","habit":"develop_first","kind":"slip","fen":"rn1q1rk1/p3pp1p/3p1bp1/2p5/Np2P3/1BPP1Q1P/PP3PP1/R4RK1 b - - 0 13","move":"a7a5","best":"b8c6","answer":"yes"}
+{"id":"Q01","habit":"look_at_reply","kind":"slip","fen":"r1bq1rk1/2p2pp1/pp1p3p/3Pb1n1/P3p3/2N1N3/1PP1BPPP/R2QBRK1 w - - 2 17","move":"e2c4","best":"g1h1","answer":"yes"}
+{"id":"Q02","habit":"look_at_reply","kind":"slip","fen":"5R2/8/8/4kp2/4r3/5K2/8/8 b - - 14 56","move":"f5f4","best":"e4f4","answer":"yes"}
+{"id":"Q03","habit":"look_at_reply","kind":"slip","fen":"3r4/pB1bk3/4p3/5p2/2p2Br1/6P1/P1K2P1P/R3R3 w - - 0 28","move":"e1d1","best":"a2a4","answer":"yes"}

@@ -68,7 +68,10 @@ export function readAnswers(): Answer[] {
   return lines.map((line) => JSON.parse(line));
 }
 
-/** What the owner read on the three pages, by example. The first page showed the rule alone. */
+/**
+ * What the owner read, by example: three pages, then three sentences asked again in chat. The first
+ * page showed the rule alone.
+ */
 export function readShown(): Map<string, Shown> {
   const read = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
   const shown = new Map<string, Shown>();
@@ -76,8 +79,9 @@ export function readShown(): Map<string, Shown> {
     shown.set(id, { rule: coach, says: null, replyUci: null, ply });
   for (const { id, rule, ideaSentence: says, replyUci, ply } of read("./examples-2.json"))
     shown.set(id, { rule, says, replyUci, ply });
-  for (const { id, rule, says, replyUci, ply } of read("./examples-3.json"))
-    shown.set(id, { rule, says, replyUci, ply });
+  for (const file of ["./examples-3.json", "./examples-4.json"])
+    for (const { id, rule, says, replyUci, ply } of read(file))
+      shown.set(id, { rule, says, replyUci, ply });
   return shown;
 }
 

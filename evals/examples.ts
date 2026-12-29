@@ -3,9 +3,10 @@
  * advice M2-11 changed, and made-up ones where they could win a piece. It uses the recorded engine
  * output, so it needs no engine and no network and always gives the same list.
  *
- * The first two sets (`examples.json`, `examples-2.json` and their pages in `docs/evidence/M2-04/`)
- * are kept as the owner saw them. The rules and sentences changed after the answers (D26, M2-11), so
- * they can't be built again.
+ * All three sets are kept as the owner saw them (`examples.json`, `examples-2.json` and their pages
+ * in `docs/evidence/M2-04/`; `examples-3.json` and `review-3.html` here). The rules and sentences
+ * changed after the answers (D26, M2-11), so they can't be built again. `examples-4.json` holds the
+ * three examples of the third set that were asked again in chat with their new sentences.
  */
 
 import { rmSync } from "node:fs";

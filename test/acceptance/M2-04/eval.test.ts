@@ -44,21 +44,32 @@ const about = (text: string, habit: Habit) =>
   text.split("\n\n").find((part) => part.startsWith(`${habit}:`)) ?? "";
 
 describe("M2-04 AC3: the owner's answers", () => {
-  /** By hand, from the owner's two replies. Everything else was a yes. */
+  /** By hand, from the owner's replies. Everything else was a yes, but P02: "not sure". */
   const NO = ["E05", "E07", "E11", "E12", "E14", "E15", "E18", "E20", "E21", "E24", "E25", "E26"];
 
-  it("has 27 answers from the first set and 13 from the second, as the owner gave them", () => {
+  it("has 27, 13, 11 and 3 answers from the four sets, as the owner gave them", () => {
     const ids = (letter: string, n: number) =>
       Array.from({ length: n }, (_, i) => `${letter}${String(i + 1).padStart(2, "0")}`);
-    expect(answers.map((a) => a.id)).toEqual([...ids("E", 27), ...ids("N", 13)]);
-    expect(answers.filter((a) => a.answer === "no").map((a) => a.id)).toEqual([...NO, "N03"]);
-    expect(answers.filter((a) => a.answer === "yes")).toHaveLength(27);
+    expect(answers.map((a) => a.id)).toEqual([
+      ...ids("E", 27),
+      ...ids("N", 13),
+      ...ids("P", 11),
+      ...ids("Q", 3),
+    ]);
+    const given = (answer: Answer["answer"]) =>
+      answers.filter((a) => a.answer === answer).map((a) => a.id);
+    expect(given("no")).toEqual([...NO, "N03", "P03", "P08"]);
+    expect(given("not sure")).toEqual(["P02"]);
+    // 15 + 12 + 8 + 3.
+    expect(given("yes")).toHaveLength(38);
   });
 
   it("holds positions, moves and answers only, the same as on the pages", () => {
     const examples = [
       ...JSON.parse(read("evals/examples.json")),
       ...JSON.parse(read("evals/examples-2.json")),
+      ...JSON.parse(read("evals/examples-3.json")),
+      ...JSON.parse(read("evals/examples-4.json")),
     ];
     for (const { answer: _, ...rest } of answers) {
       const e = examples.find(({ id }) => id === rest.id);
@@ -76,6 +87,29 @@ describe("M2-04 AC3: the owner's answers", () => {
     );
     expect(hash("evals/examples-2.json")).toBe(
       "4fba75b35d2e56f2e678cb7b055acb4387e320afa336ae26830c516dd370b450",
+    );
+    expect(hash("evals/examples-3.json")).toBe(
+      "207a9e536579353d409624ae932ef8079736d03955e7daa11471b6b7c1e070ed",
+    );
+  });
+
+  it("the fourth set is three examples of the third with the sentences asked in chat", () => {
+    const third = JSON.parse(read("evals/examples-3.json"));
+    const asked = [
+      ["Q01", "P01", "At move 17 you missed their knight check. It could cost you your queen."],
+      ["Q02", "P08", "At move 56 you missed their rook check. It could cost you your rook."],
+      [
+        "Q03",
+        "P10",
+        "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
+      ],
+    ];
+    expect(JSON.parse(read("evals/examples-4.json"))).toEqual(
+      asked.map(([id, from, says]) => ({
+        ...third.find((e: { id: string }) => e.id === from),
+        id,
+        says,
+      })),
     );
   });
 
@@ -95,6 +129,13 @@ describe("M2-04 AC3: the owner's answers", () => {
     // an even trade, so again only the idea is said, as the owner read it.
     const second = counted.filter((id) => id.startsWith("N")).sort();
     expect(second).toEqual(["N01", "N02", "N05", "N07", "N09", "N11", "N13"]);
+    // P01, P08 and P10 got new words and P03 is no longer named, so those four stop counting. The
+    // new words were asked again as Q01 to Q03.
+    const third = counted.filter((id) => /^[PQ]/.test(id)).sort();
+    expect(third).toEqual(["P02", "P04", "P05", "P06", "P07", "P09", "P11", "Q01", "Q02", "Q03"]);
+    expect(["P01", "P03", "P08", "P10"].map((id) => reasons().get(id))).toEqual(
+      Array(4).fill("said"),
+    );
   });
 
   it("N04, N10 and N12 don't count: the owner didn't read which piece they could take", () => {
@@ -118,7 +159,9 @@ describe("M2-04 AC3: the owner's answers", () => {
     );
     const why = ["N04", "N10", "N12"].map((id) => reasons().get(id));
     expect(why).toEqual(["said", "said", "said"]);
-    expect(about(run().text, "look_at_reply")).toContain("Answers that count: 2\n");
+    expect(about(run().text, "look_at_reply")).toContain(
+      "Answers that count: 9 (2 on made-up positions)\n",
+    );
   });
 
   it("a changed sentence, a changed rule or a lost slip stops an answer from counting", () => {
@@ -152,19 +195,22 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
   it("prints per habit the slips found, the answers that count and the share called fair", () => {
     const { text, ok } = run();
     expect(ok).toBe(true);
-    // By hand from the answers: E04 E09 E23; E10 N01; N02 N05 N07 N09 N11 N13; none, because the rule
-    // of develop_first changed (M2-11).
+    // By hand from the answers: E04 E09 E23; E10 N01 P04 P05 P07 P09 Q01 Q02 Q03; N02 N05 N07 N09 N11
+    // N13; P06 P11, and P02 "not sure".
     const expected: Record<Habit, [string, string]> = {
       keep_time: ["too few to judge", "3 of 3 (100%)"],
-      look_at_reply: ["too few to judge", "2 of 2 (100%)"],
+      look_at_reply: ["target met", "9 of 9 (100%)"],
       careful_when_winning: ["target met", "6 of 6 (100%)"],
-      develop_first: ["too few to judge", "0 of 0"],
+      develop_first: ["too few to judge", "2 of 3 (66%)"],
     };
     for (const h of HABITS) {
       expect(about(text, h)).toContain(`${h}: ${expected[h][0]}\n`);
       expect(about(text, h)).toContain(`Slips in the fixture games: ${games[h].length}\n`);
       expect(about(text, h)).toContain(`Called fair: ${expected[h][1]}`);
     }
+    expect(about(text, "develop_first")).toContain("Not called fair: P02");
+    // 40 + 11 + 3 answers; 3 + 9 + 6 + 3 count.
+    expect(text).toContain("Answers that no longer count: 33 of 54\n");
     expect(text).toContain("Changed since slips.json was saved: nothing");
   });
 

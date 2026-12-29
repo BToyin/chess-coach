@@ -2,9 +2,8 @@
  * M2-04 AC1 and AC2, M2-11 AC9: the examples the owner judges and the pages that show them. The answers and
  * `pnpm eval:habits` (AC3 to AC5) are in `eval.test.ts`.
  *
- * The first two sets (E01 to E40, N01 to N13) are kept as the owner saw them: the rules and sentences
- * changed after the answers (D26, M2-11), so they can't be built again. The third set (P01 to P11) is
- * built from the fixture games.
+ * The three sets (E01 to E40, N01 to N13, P01 to P11) are kept as the owner saw them: the rules and
+ * sentences changed after the answers (D26, M2-11), so they can't be built again.
  */
 
 import { createHash } from "node:crypto";
@@ -14,7 +13,7 @@ import { makeFen } from "chessops/fen";
 import { makeSan } from "chessops/san";
 import { parseUci } from "chessops/util";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DATA_FILE, dataText, PAGE_FILE } from "../../../evals/build-review.ts";
+import { DATA_FILE, PAGE_FILE } from "../../../evals/build-review.ts";
 import {
   collectExamples,
   type Example,
@@ -23,7 +22,7 @@ import {
   withAnalysedGames,
 } from "../../../evals/examples.ts";
 import { MADE_UP } from "../../../evals/made-up.ts";
-import { DARK, renderReviewPage } from "../../../evals/page.ts";
+import { DARK } from "../../../evals/page.ts";
 import { play, position, square } from "../../../evals/words.ts";
 import { HABITS, type Habit } from "../../../src/core/index.ts";
 import { contrast, PALETTE } from "../../../src/report/board-page/index.ts";
@@ -64,7 +63,7 @@ const RULES: Record<Habit, string> = {
     "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle.",
 };
 
-/** What the coach should say, by hand: spec 6.5 and the sentences of M2-11. */
+/** What the coach said when the owner read it, by hand. P01, P03, P08 and P10 changed after that. */
 const SAID: Record<string, string> = {
   P01: "At move 17 you missed their knight check.",
   P02: "At move 8 the better move was to castle.",
@@ -101,7 +100,7 @@ beforeAll(async () => {
   }));
 }, 60_000);
 
-describe("M2-04 AC1: the first two sets", () => {
+describe("M2-04 AC1, M2-11 AC9: the answered sets", () => {
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
   it("the pages are kept as the owner saw them", () => {
@@ -112,6 +111,7 @@ describe("M2-04 AC1: the first two sets", () => {
     expect(hash(secondPage)).toBe(
       "110fcb2363349c3de3b3d6336836d95736da040370fc52552a26c9e5d30d04e9",
     );
+    expect(hash(page)).toBe("318ef8f08a1088a91426eeedcc1d89f6ed0ab7f74baa1abbbfc975e0254ccf71");
   });
 });
 
@@ -283,11 +283,13 @@ describe("M2-11 AC9: the third page's own rules", () => {
     }
   });
 
-  it("is what the generator makes, byte for byte, on two runs", async () => {
-    const again = await withAnalysedGames(collectExamples);
-    for (const run of [fresh.examples, again]) {
-      expect(dataText(run) === data).toBe(true);
-      expect(renderReviewPage(run) === page).toBe(true);
-    }
-  }, 60_000);
+  it("since the answers only the sentences of P01, P03, P08 and P10 changed", () => {
+    const now: Record<string, string> = {
+      P01: "At move 17 you missed their knight check. It could cost you your queen.",
+      P03: "At move 9 the better move attacked their queen.",
+      P08: "At move 56 you missed their rook check. It could cost you your rook.",
+      P10: "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
+    };
+    expect(fresh.examples).toEqual(examples.map((e) => ({ ...e, says: now[e.id] ?? e.says })));
+  });
 });

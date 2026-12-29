@@ -1,6 +1,7 @@
 /**
- * Writes the third example review (M2-11): `node evals/build-review.ts`. The same fixtures and
- * rules always give the same bytes, and a test fails if the committed files differ.
+ * Wrote the third example review (M2-11): `node evals/build-review.ts`. The owner has answered it,
+ * so its files are kept as they were read, and this never overwrites a file. A next set needs new
+ * file names here.
  */
 
 import { writeFileSync } from "node:fs";
@@ -14,7 +15,7 @@ export const dataText = (examples: readonly Example[]) => `${JSON.stringify(exam
 
 if (import.meta.main) {
   const examples = await withAnalysedGames(collectExamples);
-  writeFileSync(DATA_FILE, dataText(examples));
-  writeFileSync(PAGE_FILE, renderReviewPage(examples));
+  writeFileSync(DATA_FILE, dataText(examples), { flag: "wx" });
+  writeFileSync(PAGE_FILE, renderReviewPage(examples), { flag: "wx" });
   process.stdout.write(`${examples.length} examples written.\n`);
 }
