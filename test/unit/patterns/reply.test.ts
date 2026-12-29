@@ -9,7 +9,7 @@ import { fenAfter, sanLine } from "../../acceptance/M1-06/helpers.ts";
 function overlooked(fenBefore: string, uci: string, reply: string) {
   const fen = fenAfter(fenBefore, uci);
   const slip = { uci, san: sanLine(fenBefore, [uci])[0], fenBefore, fenAfter: fen } as Ply;
-  return overlookedReply(slip, sanLine(fen, [reply])[0] ?? "");
+  return overlookedReply(slip, sanLine(fen, [reply])[0] ?? "", []);
 }
 
 describe("overlookedReply", () => {

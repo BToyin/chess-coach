@@ -149,10 +149,13 @@ export function freePieceSentence(
 /** The overlooked reply of one slip; null when it can't be named. */
 function replySentence({ move, freePiece, reply }: SlipNote): string | null {
   if (!reply) return null;
-  const { kind, piece, takes, gives } = reply;
+  const { kind, piece, takes, gives, costs } = reply;
   if (kind === "checkmate") return `At move ${move} you allowed checkmate by their ${piece}.`;
   if (freePiece) return freePieceSentence(freePiece, move, gives);
-  if (kind === "check") return `At move ${move} you missed their ${piece} check.`;
+  if (kind === "check") {
+    const cost = costs ? ` It could cost you your ${costs}.` : "";
+    return `At move ${move} you missed their ${piece} check.${cost}`;
+  }
   return `At move ${move} you missed that their ${piece} could take your ${takes}.`;
 }
 

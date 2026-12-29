@@ -84,9 +84,9 @@ function keepTime(
 function lookAtReply(moves: readonly OwnerMove[]): HabitResult {
   const slips: HabitSlip[] = [];
   for (const { ply, blunder } of moves) {
-    const reply = blunder?.facts.refutationSan[0];
+    const [reply, ...next] = blunder?.facts.refutationSan ?? [];
     if (reply === undefined || !/[x+#]/.test(reply)) continue;
-    slips.push({ ply: ply.ply, ...overlookedReply(ply, reply) });
+    slips.push({ ply: ply.ply, ...overlookedReply(ply, reply, next) });
   }
   return noSlipGoal("look_at_reply", true, slips);
 }

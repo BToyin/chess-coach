@@ -1,12 +1,14 @@
 /**
  * The reply overlooked at a `look_at_reply` slip (spec 6.5, M2-11): which piece gives check or
- * takes, what it takes, and what that costs the opponent. Worked out from the board alone.
+ * takes, what it takes, and what that costs either side. Worked out from the board and the stored
+ * line, never the engine.
  */
 
-import type { Chess } from "chessops/chess";
+import { makeFen } from "chessops/fen";
 import { parseSquare, parseUci } from "chessops/util";
 import { see } from "../analysis/see.ts";
 import {
+  type Fen,
   type HabitSlip,
   type MissedReply,
   PIECE_VALUES,
@@ -14,58 +16,66 @@ import {
   type Ply,
   type San,
   type Square,
-  type Uci,
   WINS_MATERIAL_SEE,
 } from "../core/index.ts";
 import { positionOf, replyUci } from "./position.ts";
 
-/** `reply` is a check or a capture, played after `slip`. */
-export function overlookedReply(slip: Ply, reply: San): Pick<HabitSlip, "freePiece" | "reply"> {
+/** `reply` is a check or a capture, played after `slip`; `next` is the rest of the stored line. */
+export function overlookedReply(
+  slip: Ply,
+  reply: San,
+  next: readonly San[],
+): Pick<HabitSlip, "freePiece" | "reply"> {
   const fen = slip.fenAfter;
-  const pos = positionOf(fen);
   const uci = replyUci(fen, reply);
-  const target = uci.slice(2, 4);
-  const taken = capturedBy(pos, uci, reply);
+  const taken = capturedBy(fen, reply);
   const won = see(fen, uci);
   // When it takes back the piece that just moved, what that piece had captured is taken off.
-  const paid = target === slip.uci.slice(2, 4) ? paidBefore(slip) : 0;
-  const freePiece = taken && won - paid >= WINS_MATERIAL_SEE ? taken : null;
+  const takesBack = uci.slice(2, 4) === slip.uci.slice(2, 4);
+  const net = won - (takesBack ? worth(capturedBy(slip.fenBefore, slip.san)) : 0);
+  // A move that takes nothing nets nothing, so there is a piece when this is above 0.
+  const freePiece = net >= WINS_MATERIAL_SEE ? taken : null;
 
-  const kind = kindOf(reply, won);
-  // A pawn that promotes as it takes back does more than take back.
-  const promotes = uci.length > 4;
-  const takesBack = taken !== null && paid >= PIECE_VALUES[taken] && !promotes;
-  if (kind === "capture" && takesBack) return { freePiece, reply: null };
+  const kind = kindOf(reply, net >= PIECE_VALUES.pawn);
+  if (!kind) return { freePiece: null, reply: null };
 
-  const mover = roleOn(pos, uci.slice(0, 2)) ?? "pawn";
+  const mover = roleOn(fen, uci.slice(0, 2)) ?? "pawn";
   return {
     freePiece,
     reply: {
       kind,
-      piece: kind === "capture" ? mover : checkingPiece(pos, uci),
+      piece: kind === "capture" ? mover : checkingPiece(fen, reply),
       takes: kind === "capture" ? taken : null,
       gives: freePiece && costOf(PIECE_VALUES[freePiece] - won, mover),
+      costs: kind === "check" ? takenNext(after(fen, reply), next) : null,
     },
   };
 }
 
-/** SAN marks a checkmate with `#`, a check with `+` and a capture with `x`. */
-function kindOf(reply: San, won: number): MissedReply["kind"] {
+/** SAN marks a checkmate with `#` and a check with `+`. Null when there is nothing to name. */
+function kindOf(reply: San, winsPawn: boolean): MissedReply["kind"] | null {
   if (reply.endsWith("#")) return "checkmate";
-  const losingCheck = reply.endsWith("+") && won < 0;
-  return reply.includes("x") && !losingCheck ? "capture" : "check";
+  if (winsPawn) return "capture";
+  return reply.endsWith("+") ? "check" : null;
 }
 
 /** The piece that gives check after a move: the one that moved, or one that it uncovered. */
-function checkingPiece(pos: Chess, uci: Uci): PieceRole {
-  const after = pos.clone();
-  const move = parseUci(uci);
-  if (move) after.play(move);
-  const { checkers } = after.ctx();
-  const square = move && checkers.has(move.to) ? move.to : checkers.first();
-  const role = square === undefined ? undefined : after.board.getRole(square);
-  if (!role) throw new Error(`${uci} gives no check`);
+function checkingPiece(fen: Fen, reply: San): PieceRole {
+  const pos = positionOf(after(fen, reply));
+  const { checkers } = pos.ctx();
+  const to = parseSquare(replyUci(fen, reply).slice(2, 4));
+  const square = to !== undefined && checkers.has(to) ? to : checkers.first();
+  const role = square === undefined ? undefined : pos.board.getRole(square);
+  if (!role) throw new Error(`${reply} gives no check`);
   return role;
+}
+
+/** The piece they win with their move after the owner's answer, less what that answer captured. */
+function takenNext(fen: Fen, [answer, move]: readonly San[]): PieceRole | null {
+  if (answer === undefined || move === undefined) return null;
+  const answered = after(fen, answer);
+  const net = see(answered, replyUci(answered, move)) - worth(capturedBy(fen, answer));
+  return net >= WINS_MATERIAL_SEE ? capturedBy(answered, move) : null;
 }
 
 /** What they lose in the exchange, if it is nothing or exactly the piece that took; else null. */
@@ -74,18 +84,22 @@ function costOf(lost: number, mover: PieceRole): MissedReply["gives"] {
   return lost === PIECE_VALUES[mover] ? mover : null;
 }
 
-/** The value of the piece the slip itself captured, or 0. A promotion's gain isn't counted. */
-function paidBefore({ uci, san, fenBefore }: Ply): number {
-  const taken = capturedBy(positionOf(fenBefore), uci, san);
-  return taken ? PIECE_VALUES[taken] : 0;
-}
-
 /** The piece a move captures. En passant lands on an empty square: that piece is a pawn. */
-function capturedBy(pos: Chess, uci: Uci, san: San): PieceRole | null {
-  return san.includes("x") ? (roleOn(pos, uci.slice(2, 4)) ?? "pawn") : null;
+function capturedBy(fen: Fen, san: San): PieceRole | null {
+  return san.includes("x") ? (roleOn(fen, replyUci(fen, san).slice(2, 4)) ?? "pawn") : null;
 }
 
-function roleOn(pos: Chess, name: Square): PieceRole | undefined {
+const worth = (piece: PieceRole | null): number => (piece ? PIECE_VALUES[piece] : 0);
+
+function roleOn(fen: Fen, name: Square): PieceRole | undefined {
   const square = parseSquare(name);
-  return square === undefined ? undefined : pos.board.getRole(square);
+  return square === undefined ? undefined : positionOf(fen).board.getRole(square);
+}
+
+/** The position after a move. */
+function after(fen: Fen, san: San): Fen {
+  const pos = positionOf(fen);
+  const move = parseUci(replyUci(fen, san));
+  if (move) pos.play(move);
+  return makeFen(pos.toSetup());
 }
