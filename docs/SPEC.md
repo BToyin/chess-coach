@@ -442,7 +442,7 @@ Opening notes are never the focus: they are details of `develop_first`. They hol
 | Pirc | `pin` | A bishop goes to g4 with a white knight on f3, the queen on d1 and nothing on e2, so that the knight is pinned, once ...Bg7 and castling have been done | ...Bg4: pin the knight, which guards their centre. |
 
 - A capture is never one of these ideas: taking back isn't "jumping into the centre".
-- Moves are named as in the table, without "+" and without extra letters ("Nd5", never "Ncd5"). When the games of a count differ (the attacked piece, Ng5 or Qb3, ...e5 or ...c5), the version seen in most games is named; ties go to the newest game.
+- Moves are named as in the table, without "+" and without extra letters ("Nd5", never "Ncd5"). When the games of a count differ (the attacked piece, Ng5 or Qb3, ...e5 or ...c5), the version seen in most games is named; ties go to the newest game. d4 before and after castling are two versions as well. A game that missed two versions of one idea counts for the costlier one.
 - Two missed ideas in one game that cost the same: the first one is named.
 - When the takeaway of `--last` has just said that the better move of the same turn attacked the same piece, the opening sentence ends at "jump into the centre."
 - Castling and bringing pieces out are ideas of `develop_first`, so they aren't repeated here.
