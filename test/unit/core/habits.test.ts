@@ -61,6 +61,7 @@ describe("AC1 types", () => {
       piece: PieceRole;
       takes: PieceRole | null;
       gives: PieceRole | "nothing" | null;
+      costs: PieceRole | null;
     }>();
     expectTypeOf<HabitResult>().toEqualTypeOf<{
       habit: Habit;

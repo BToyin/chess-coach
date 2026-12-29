@@ -45,7 +45,7 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
     piece: PieceRole,
     taken: PieceRole,
     gives: MissedReply["gives"] = null,
-  ): MissedReply => ({ kind: "capture", piece, takes: taken, gives });
+  ): MissedReply => ({ kind: "capture", piece, takes: taken, gives, costs: null });
   /** The habit applies, with slips at these owner moves; the goal is "no slip". */
   const slipsAt = (...moves: number[]) => ({
     applies: true,
@@ -178,6 +178,7 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
       piece,
       takes: null,
       gives: null,
+      costs: null,
     });
     it.each<Case>([
       // 1.f3 e5 2.g4 Qh4#
@@ -210,7 +211,7 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
         moves: `${KNIGHT_OUT} d2d3 b8c6 f3g5`,
         reply: "d8g5 c1g5",
         freePiece: null,
-        missed: takes("queen", "knight"),
+        missed: null,
       },
       // 1.e4 Nf6 2.h3 Nxe4: a free pawn. SEE 1, below WINS_MATERIAL_SEE.
       {
@@ -234,7 +235,7 @@ describe.each<Color>(["white", "black"])("M2-02 AC7: the owner plays %s", (color
         moves: "g1f3 d7d5 g2g3 d5d4 e2e4",
         reply: "d4e3 d2e3",
         freePiece: null,
-        missed: takes("pawn", "pawn"),
+        missed: null,
       },
     ])(
       "a reply $name is a slip (free piece: $freePiece)",

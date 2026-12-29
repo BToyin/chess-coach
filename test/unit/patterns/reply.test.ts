@@ -17,15 +17,15 @@ describe("overlookedReply", () => {
     // Rxh1 gxh1=Q
     expect(overlooked("4k3/8/8/8/8/3K4/6p1/R6r w - - 0 1", "a1h1", "g2h1q")).toEqual({
       freePiece: "rook",
-      reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "nothing" },
+      reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "nothing", costs: null },
     });
   });
 
-  it("doesn't name an even take-back that also gives check", () => {
+  it("names an even take-back that also gives check as a check", () => {
     // Nxd4 exd4+
     expect(overlooked("4k3/8/8/4p3/3n4/2K2N2/8/8 w - - 0 1", "f3d4", "e5d4")).toEqual({
       freePiece: null,
-      reply: null,
+      reply: { kind: "check", piece: "pawn", takes: null, gives: null, costs: null },
     });
   });
 
@@ -33,7 +33,7 @@ describe("overlookedReply", () => {
     // Nd7 Kxd7
     expect(overlooked("4k3/8/8/4N3/8/8/8/4K3 w - - 0 1", "e5d7", "e8d7")).toEqual({
       freePiece: "knight",
-      reply: { kind: "capture", piece: "king", takes: "knight", gives: "nothing" },
+      reply: { kind: "capture", piece: "king", takes: "knight", gives: "nothing", costs: null },
     });
   });
 
@@ -41,7 +41,7 @@ describe("overlookedReply", () => {
     // Kd3 gxh1=Q Rxh1
     expect(overlooked("4k3/8/8/8/8/8/3K2p1/R6R w - - 0 1", "d2d3", "g2h1q")).toEqual({
       freePiece: "rook",
-      reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "pawn" },
+      reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "pawn", costs: null },
     });
   });
 });

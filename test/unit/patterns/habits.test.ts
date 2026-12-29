@@ -61,7 +61,7 @@ describe("look_at_reply", () => {
       {
         ply: 9,
         freePiece: "rook",
-        reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "nothing" },
+        reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "nothing", costs: null },
       },
     ]);
   });
@@ -74,7 +74,7 @@ describe("look_at_reply", () => {
       {
         ply: 9,
         freePiece: "knight",
-        reply: { kind: "capture", piece: "knight", takes: "knight", gives: "nothing" },
+        reply: { kind: "capture", piece: "knight", takes: "knight", gives: "nothing", costs: null },
       },
     ]);
   });

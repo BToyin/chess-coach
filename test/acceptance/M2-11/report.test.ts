@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Color } from "../../../src/core/index.ts";
 import { emptyDb, type GameSpec, type Note, shuffle } from "../M2-02/helpers.ts";
 import {
+  COSTS,
   gameOf,
   moveOf,
   playLast,
@@ -30,7 +31,7 @@ afterEach(() => {
   db.close();
 });
 
-const CASES = [...REPLIES, ...TAKE_BACKS, ...WON, ...THREATS];
+const CASES = [...REPLIES, ...TAKE_BACKS, ...COSTS, ...WON, ...THREATS];
 
 describe.each<Color>(["white", "black"])("M2-11 AC3: the owner plays %s", (color) => {
   it.each(CASES)("--last, one slip: $name", (c) => {

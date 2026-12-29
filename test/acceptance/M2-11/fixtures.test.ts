@@ -23,97 +23,103 @@ const capture = (piece: PieceRole, takes: PieceRole): MissedReply => ({
   piece,
   takes,
   gives: null,
+  costs: null,
 });
-const check = (piece: PieceRole): MissedReply => ({
+const check = (piece: PieceRole, costs: MissedReply["costs"] = null): MissedReply => ({
   kind: "check",
   piece,
   takes: null,
   gives: null,
+  costs,
+});
+const mate = (piece: PieceRole): MissedReply => ({
+  kind: "checkmate",
+  piece,
+  takes: null,
+  gives: null,
+  costs: null,
 });
 
 interface Slip {
   game: string;
   ply: number;
   reply: MissedReply | null;
-  /** The reply, then the idea of the same move; null when there is nothing to say. */
+  /** What `--board` says: the reply, then the idea of the same move; null when there is neither. */
   says: string | null;
 }
 
 const SLIPS: Slip[] = [
   {
-    // 4.Bc4 Nxe4: the knight on f6 takes the pawn on e4.
+    // 4.Bc4 Nxe4: the knight on f6 takes the pawn on e4, which nothing protects: 1.
     game: "missed-rook-skewer",
     ply: 7,
     reply: capture("knight", "pawn"),
     says: "At move 4 you missed that their knight could take your pawn. The better move attacked their knight.",
   },
   {
-    // 5.Ne5 Nxe5: the knight on c6 takes the knight; dxe5 takes back, so it wasn't won.
+    // 5.Ne5 Nxe5 6.dxe5: knight for knight, 3 - 3 = 0, and no check.
     game: "missed-rook-skewer",
     ply: 9,
-    reply: capture("knight", "knight"),
-    says: "At move 5 you missed that their knight could take your knight. The better move attacked their knight.",
+    reply: null,
+    says: "At move 5 the better move attacked their knight.",
   },
   {
     // 28.Red1 Ba4+: check to the king on c2, along b3. It was there before; a4 stopped it.
+    // 29.Kc3 Bxd1: the rook, 5. The rook on d8 guards d1, so taking back would lose the other one.
     game: "missed-rook-skewer",
     ply: 55,
-    reply: check("bishop"),
-    says: "At move 28 you missed their bishop check. They were already threatening it. The better move stopped it.",
+    reply: check("bishop", "rook"),
+    says: "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
   },
   {
     // 11.Bf4 Nf3#: nothing can take on f3, and the knight covers d2, the king's only free square.
     game: "rapid-04",
     ply: 21,
-    reply: { kind: "checkmate", piece: "knight", takes: null, gives: null },
+    reply: mate("knight"),
     says: "At move 11 you allowed checkmate by their knight.",
   },
   {
     // 22.fxe5 Qxg2#: it takes a pawn, but it is checkmate first.
     game: "rapid-05",
     ply: 43,
-    reply: { kind: "checkmate", piece: "queen", takes: null, gives: null },
+    reply: mate("queen"),
     says: "At move 22 you allowed checkmate by their queen. They were already threatening it. The better move stopped it.",
   },
   {
-    // 9.a3 Bxc3 10.bxc3
+    // 9.a3 Bxc3 10.bxc3: knight for bishop, 3 - 3 = 0, and the king on g1 isn't in check.
     game: "rapid-06",
     ply: 17,
-    reply: capture("bishop", "knight"),
-    says: "At move 9 you missed that their bishop could take your knight. The better move attacked their queen.",
+    reply: null,
+    says: "At move 9 the better move attacked their queen.",
   },
   {
-    // 56...f4 57.Re8+
+    // 56...f4 57.Re8+ Kd5 58.Rxe4: the king on f3 protects e4, so the rook is won for nothing: 5.
     game: "rapid-07",
     ply: 112,
-    reply: check("rook"),
-    says: "At move 56 you missed their rook check.",
+    reply: check("rook", "rook"),
+    says: "At move 56 you missed their rook check. It could cost you your rook.",
   },
   {
     // 17.Bc4 Nf3+: the pawn on g2 can take it, but the square was empty.
+    // 18.Qxf3 exf3 19.gxf3: the queen took a knight, and they lose a pawn for her: 9 - 1 - 3 = 5.
     game: "rapid-08",
     ply: 33,
-    reply: check("knight"),
-    says: "At move 17 you missed their knight check.",
+    reply: check("knight", "queen"),
+    says: "At move 17 you missed their knight check. It could cost you your queen.",
   },
   {
-    // 18.Bd2 Nf3+
+    // 18.Bd2 Nf3+ 19.Qxf3 exf3 20.gxf3: 5 again.
     game: "rapid-08",
     ply: 35,
-    reply: check("knight"),
-    says: "At move 18 you missed their knight check. The better move attacked their bishop.",
+    reply: check("knight", "queen"),
+    says: "At move 18 you missed their knight check. It could cost you your queen. The better move attacked their bishop.",
   },
-  {
-    // 19.f3 exf3: f3 took nothing, so this is no take-back.
-    game: "rapid-08",
-    ply: 37,
-    reply: capture("pawn", "pawn"),
-    says: "At move 19 you missed that their pawn could take your pawn.",
-  },
+  // 19.f3 exf3 20.gxf3: pawn for pawn, 0. 20...Nxf3+ would lose a knight for a pawn to Qxf3.
+  { game: "rapid-08", ply: 37, reply: null, says: null },
   // 17...Bxa1 18.Qxa1: the bishop had just taken a rook.
   { game: "rapid-09", ply: 34, reply: null, says: null },
   {
-    // 18...bxc4 19.Nf6+
+    // 18...bxc4 19.Nf6+ Kh8 20.Nd5+: their next move takes nothing.
     game: "rapid-09",
     ply: 36,
     reply: check("knight"),
@@ -121,6 +127,7 @@ const SLIPS: Slip[] = [
   },
   {
     // 19...Kg7 20.Ne8+: a double check, by the knight that moved and by the queen behind it.
+    // 20...Kh6 21.Qg7+ takes nothing.
     game: "rapid-09",
     ply: 38,
     reply: check("knight"),
@@ -190,10 +197,19 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
     expect(printed).toContain(`cost you most: move ${Math.ceil(slip.ply / 2)}. ${said}The game: `);
   });
 
+  /**
+   * When the costliest slip has no named reply, the next costliest with one is named: move 28 of
+   * missed-rook-skewer (55 against 21), move 17 of rapid-08 (81 against 79), and move 18 of rapid-09
+   * (24 against 10).
+   */
+  const NAMED: Record<string, number> = {
+    "missed-rook-skewer:9": 55,
+    "rapid-08:37": 33,
+    "rapid-09:34": 36,
+  };
   /** Named moves without an idea of their own: the idea is that of the costliest other slip. */
   const FROM_MOVE_18: Record<string, string> = {
     "rapid-08:33": "At move 18 the better move attacked their bishop.",
-    "rapid-08:37": "At move 18 the better move attacked their bishop.",
     "rapid-09:38": "At move 18 the better move brought out a knight.",
   };
 
@@ -201,9 +217,13 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
     const { game, ply } = slip;
     const own = SLIPS.filter((s) => s.game === game);
     const moves = own.map((s) => Math.ceil(s.ply / 2));
-    // Move 17 of rapid-09 only took back: the next costliest is named, move 18 (24 against 10).
-    const says = slip.says ?? own.find((s) => s.ply === 36)?.says;
-    const other = FROM_MOVE_18[`${game}:${ply}`];
+    const named = NAMED[`${game}:${ply}`] ?? ply;
+    // rapid-06 has one slip and no reply to name: the move, then its idea without "At move 9".
+    const says =
+      game === "rapid-06"
+        ? "It went wrong at move 9. The better move attacked their queen."
+        : own.find((s) => s.ply === named)?.says;
+    const other = FROM_MOVE_18[`${game}:${named}`];
     const printed = trying(() => {
       costliest(slip);
       return takeaway(db);
@@ -219,7 +239,7 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
     const out: string[] = [];
     const deps = { home, out: (l: string) => out.push(l), err: () => {}, timeZone: "UTC" };
     expect(await reportCommand(deps, { board: true, open: false })).toBe(0);
-    const sentence = "At move 17 you missed their knight check.";
+    const sentence = "At move 17 you missed their knight check. It could cost you your queen.";
     expect(text(out)).toContain(sentence);
     const html = readFileSync(join(home, ".chess-coach", "reports", "focus-example.html"), "utf8");
     const header = html.slice(html.indexOf("<header>"), html.indexOf("</header>"));

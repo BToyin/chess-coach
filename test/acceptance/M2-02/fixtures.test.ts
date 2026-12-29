@@ -38,12 +38,18 @@ const takes = (piece: PieceRole, taken: PieceRole): MissedReply => ({
   piece,
   takes: taken,
   gives: null,
+  costs: null,
 });
-const gives = (kind: "check" | "checkmate", piece: PieceRole): MissedReply => ({
+const gives = (
+  kind: "check" | "checkmate",
+  piece: PieceRole,
+  costs: MissedReply["costs"] = null,
+): MissedReply => ({
   kind,
   piece,
   takes: null,
   gives: null,
+  costs,
 });
 
 const GAMES: Record<string, Expected> = {
@@ -52,12 +58,13 @@ const GAMES: Record<string, Expected> = {
     goalClock: 302_900,
     lowest: 1_000,
     time: { goalMet: true, slip: 69 }, // 71 800 after ply 67, 50 300 after ply 69
-    // 4.Bc4 Nxe4 takes a pawn (SEE 1); 5.Ne5 Nxe5 dxe5 is an even trade; 28.Red1 Ba4+ is a check.
+    // 4.Bc4 Nxe4 takes a pawn (SEE 1); 5.Ne5 Nxe5 dxe5 is an even trade, so it isn't
+    // named; 28.Red1 Ba4+ is a check, and Kc3 Bxd1 wins the rook (Rd8 guards d1).
     // 34.h4 Ke6 is quiet.
     reply: [
       [7, takes("knight", "pawn")],
-      [9, takes("knight", "knight")],
-      [55, gives("check", "bishop")],
+      [9, null],
+      [55, gives("check", "bishop", "rook")],
     ],
     winning: [55], // from 93.1, 3 ahead, and a4 stops the check; ply 7 from 81.0 but level, ply 9 from 59.6, 67 from 50.7
     // 5.Ne5 (17.0) moves the knight again, but the best move, d5, develops nothing (M2-11).
@@ -131,7 +138,7 @@ const GAMES: Record<string, Expected> = {
     goalClock: null, // 13 owner moves
     lowest: 451_300,
     time: { goalMet: null },
-    reply: [[17, takes("bishop", "knight")]], // 9.a3 Bxc3 bxc3 trades bishop for knight (SEE 0); 3.Bc4 Nc6 is quiet
+    reply: [[17, null]], // 9.a3 Bxc3 bxc3 trades bishop for knight (SEE 0); 3.Bc4 Nc6 is quiet
     winning: null, // never 2 ahead; the blunder at ply 17 was from 92.0 but level
     // 3.Bc4 (15.3) develops. 9.a3 (28.5): the best move, Nd5, was with a knight already out.
     develop: [],
@@ -141,7 +148,7 @@ const GAMES: Record<string, Expected> = {
     goalClock: 412_900,
     lowest: 21_900,
     time: { goalMet: true, slip: 100 }, // 68 600 after ply 98, 58 200 after ply 100
-    reply: [[112, gives("check", "rook")]], // 56...f4 Re8+; the replies e5 (twice) and Rh8 are quiet
+    reply: [[112, gives("check", "rook", "rook")]], // 56...f4 Re8+ Kd5 Rxe4 wins the rook; the replies e5 (twice) and Rh8 are quiet
     winning: [], // ahead from ply 36; the blunder at ply 100 was from 82.0 but only a pawn ahead
     develop: [24, 26], // 12...c5 (43.2) and 13...a5 (45.8) when Nd7 and Nc6 were best
   },
@@ -151,10 +158,10 @@ const GAMES: Record<string, Expected> = {
     lowest: 300,
     time: { goalMet: false, slip: 55 }, // 67 400 after ply 53, 37 800 after ply 55
     reply: [
-      [33, gives("check", "knight")],
-      [35, gives("check", "knight")],
-      [37, takes("pawn", "pawn")],
-    ], // Nf3+ twice, a check; then exf3 gxf3, pawn for pawn
+      [33, gives("check", "knight", "queen")],
+      [35, gives("check", "knight", "queen")],
+      [37, null],
+    ], // Nf3+ Qxf3 exf3 twice, queen for knight and pawn; then exf3 gxf3, pawn for pawn
     // From 86.7, 86.8 and 90.0, exactly 2 ahead. Only Ne2 at ply 35 has an idea: it attacks a
     // bishop. Kh1 and Be2 have none.
     winning: [35],

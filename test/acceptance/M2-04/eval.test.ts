@@ -87,13 +87,14 @@ describe("M2-04 AC3: the owner's answers", () => {
 
   it("a first-set answer counts only while its slip and its sentence are unchanged", () => {
     // By hand: three clocks and one reply that only took back, so nothing is said about it. M2-11
-    // names every other reply and changed the rule of develop_first.
+    // changed what is said about the others and changed the rule of develop_first.
     const counted = [...reasons()].filter(([, why]) => why === "counts").map(([id]) => id);
     const first = counted.filter((id) => id.startsWith("E")).sort();
     expect(first).toEqual(["E04", "E09", "E10", "E23"]);
-    // Only careful_when_winning: its rule and sentences didn't change (M2-11 AC9).
+    // careful_when_winning: its rule and sentences didn't change (M2-11 AC9). And N01: 9...Bxc3 is
+    // an even trade, so again only the idea is said, as the owner read it.
     const second = counted.filter((id) => id.startsWith("N")).sort();
-    expect(second).toEqual(["N02", "N05", "N07", "N09", "N11", "N13"]);
+    expect(second).toEqual(["N01", "N02", "N05", "N07", "N09", "N11", "N13"]);
   });
 
   it("N04, N10 and N12 don't count: the owner didn't read which piece they could take", () => {
@@ -117,7 +118,7 @@ describe("M2-04 AC3: the owner's answers", () => {
     );
     const why = ["N04", "N10", "N12"].map((id) => reasons().get(id));
     expect(why).toEqual(["said", "said", "said"]);
-    expect(about(run().text, "look_at_reply")).toContain("Answers that count: 1\n");
+    expect(about(run().text, "look_at_reply")).toContain("Answers that count: 2\n");
   });
 
   it("a changed sentence, a changed rule or a lost slip stops an answer from counting", () => {
@@ -151,11 +152,11 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
   it("prints per habit the slips found, the answers that count and the share called fair", () => {
     const { text, ok } = run();
     expect(ok).toBe(true);
-    // By hand from the answers: E04 E09 E23; E10; N02 N05 N07 N09 N11 N13; none, because the rule
+    // By hand from the answers: E04 E09 E23; E10 N01; N02 N05 N07 N09 N11 N13; none, because the rule
     // of develop_first changed (M2-11).
     const expected: Record<Habit, [string, string]> = {
       keep_time: ["too few to judge", "3 of 3 (100%)"],
-      look_at_reply: ["too few to judge", "1 of 1 (100%)"],
+      look_at_reply: ["too few to judge", "2 of 2 (100%)"],
       careful_when_winning: ["target met", "6 of 6 (100%)"],
       develop_first: ["too few to judge", "0 of 0"],
     };

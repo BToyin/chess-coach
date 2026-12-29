@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Color } from "../../../src/core/index.ts";
 import { gameHabits } from "../../../src/patterns/index.ts";
 import { addGame, emptyDb, type GameSpec, plyOf } from "../M2-02/helpers.ts";
-import { gameOf, moveOf, REPLIES, TAKE_BACKS, THREATS, WON } from "./helpers.ts";
+import { COSTS, gameOf, moveOf, REPLIES, TAKE_BACKS, THREATS, WON } from "./helpers.ts";
 
 function resultsOf(color: Color, spec: GameSpec) {
   const db = emptyDb();
@@ -24,6 +24,7 @@ describe.each<Color>(["white", "black"])("M2-11: the owner plays %s", (color) =>
   describe.each([
     ["AC1: the reply", REPLIES],
     ["AC1: only taking back", TAKE_BACKS],
+    ["AC1: what a check costs", COSTS],
     ["AC2: for free or not", WON],
     ["AC1: replies they already threatened", THREATS],
   ])("%s", (_, cases) => {
@@ -50,6 +51,7 @@ describe.each<Color>(["white", "black"])("M2-11: the owner plays %s", (color) =>
       piece: "pawn",
       takes: "pawn",
       gives: null,
+      costs: null,
     });
   });
 });

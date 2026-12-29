@@ -12,6 +12,7 @@ describe("slipSentence", () => {
     piece: "bishop",
     takes: "knight",
     gives: null,
+    costs: null,
   };
 
   it("keeps the full sentence about a coming check after a named capture", () => {
