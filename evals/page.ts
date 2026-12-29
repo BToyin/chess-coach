@@ -5,7 +5,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import type { PieceRole } from "../src/core/index.ts";
+import type { Color, Fen, PieceRole, San, Uci } from "../src/core/index.ts";
 import {
   escapeHtml,
   PALETTE,
@@ -13,10 +13,62 @@ import {
   pieceSymbols,
 } from "../src/report/board-page/index.ts";
 import { moveLabel } from "../src/report/words.ts";
-import type { Example } from "./examples.ts";
 import { position, square } from "./words.ts";
 
 const CLIENT = readFileSync(new URL("./page-client.js", import.meta.url), "utf8");
+
+/** What the page shows of an example. */
+export interface PageExample {
+  id: string;
+  kind: "slip" | "made_up";
+  ply: number;
+  color: Color;
+  fenBefore: Fen;
+  uci: Uci;
+  san: San;
+  /** The same as `uci` when the owner played the good move. */
+  bestUci: Uci;
+  replyUci?: Uci | null;
+  what: string;
+  says: string | null;
+  /** Left out: no general rule under what the coach says. */
+  rule?: string;
+}
+
+/** The words around the examples. */
+export interface PageWords {
+  title: string;
+  set: string;
+  heading: string;
+  intro: string;
+  /** Above `what` in each example. */
+  about: string;
+  question: string;
+  /** The answers are kept in the browser under this name. */
+  storage: string;
+}
+
+export const THIRD_PAGE: PageWords = {
+  title: "Is this fair advice?",
+  set: "example review, third set",
+  heading: "Would this help you?",
+  intro:
+    'The coach now says which check or capture you overlooked. Its rule about bringing your pieces out also changed. Each example shows one move and what the coach would say about it. Some are made up, and say so. Judge the advice, not the move. If you can\'t tell, "Not sure" is a good answer.',
+  about: "What happened",
+  question: "Is this fair advice?",
+  storage: "example-review-3",
+};
+
+export const OPENINGS_PAGE: PageWords = {
+  title: "Are these the ideas you want?",
+  set: "opening ideas",
+  heading: "Are these the ideas you want?",
+  intro:
+    'The coach now names typical ideas of your two openings, the Italian and the Pirc. Each example shows one move and what the coach would say about it. Some are made up, and say so. Judge whether the idea is useful and right for your opening. "Not sure" is fine.',
+  about: "The opening",
+  question: "Is this useful and right for your opening?",
+  storage: "opening-ideas-review",
+};
 
 /** Dark theme: the colours that change. The board and arrows stay the same. */
 export const DARK = {
@@ -81,7 +133,9 @@ function arrow(uci: string, kind: ArrowKind, white: boolean, aside: number): str
 const between = (uci: string) => `from ${uci.slice(0, 2)} to ${uci.slice(2, 4)}`;
 
 /** The arrows of an example, in the order drawn, with their legend. */
-function arrows(e: Example): { uci: string; kind: ArrowKind; legend: string }[] {
+function arrows(e: PageExample): { uci: string; kind: ArrowKind; legend: string }[] {
+  if (e.uci === e.bestUci)
+    return [{ uci: e.uci, kind: "best", legend: "Green: your move, which was a good one" }];
   return [
     { uci: e.bestUci, kind: "best" as const, legend: "Green: the better move" },
     { uci: e.uci, kind: "played" as const, legend: "Red: your move" },
@@ -92,7 +146,7 @@ function arrows(e: Example): { uci: string; kind: ArrowKind; legend: string }[] 
 }
 
 /** The position and the arrows in words, for a screen reader. */
-function boardText(e: Example): string {
+function boardText(e: PageExample): string {
   const { board } = position(e.fenBefore);
   const side = (color: "white" | "black") =>
     ROLES.flatMap((role) => {
@@ -106,7 +160,7 @@ function boardText(e: Example): string {
   return `Chess board before the move. White: ${side("white")}. Black: ${side("black")}. ${lines.join(" ")}`;
 }
 
-function boardSvg(e: Example): string {
+function boardSvg(e: PageExample): string {
   const white = e.color === "white";
   const { board } = position(e.fenBefore);
   const parts = [`<use href="#squares"/>`];
@@ -148,7 +202,7 @@ const ANSWERS = [
   ["not sure", "Not sure"],
 ] as const;
 
-function exampleHtml(e: Example, index: number, total: number): string {
+function exampleHtml(e: PageExample, index: number, total: number, words: PageWords): string {
   const colour = e.color === "white" ? "White" : "Black";
   const made = e.kind === "made_up" ? "Made up, not from your games" : "From one of your games";
   const legend = arrows(e)
@@ -156,10 +210,9 @@ function exampleHtml(e: Example, index: number, total: number): string {
     .sort((a, b) => Number(b.kind === "played") - Number(a.kind === "played"))
     .map((a) => `<li><span class="swatch sw-${a.kind}"></span>${escapeHtml(a.legend)}</li>`)
     .join("");
-  const rule = escapeHtml(e.rule);
-  const coach = e.says
-    ? `<p class="says">${escapeHtml(e.says)}</p><p class="rule">The general rule: ${rule}</p>`
-    : `<p class="says">${rule}</p>`;
+  const rule = e.rule === undefined ? "" : escapeHtml(e.rule);
+  const under = rule && `<p class="rule">The general rule: ${rule}</p>`;
+  const coach = `<p class="says">${e.says ? `${escapeHtml(e.says)}</p>${under}` : `${rule}</p>`}`;
   const buttons = ANSWERS.map(
     ([value, label]) =>
       `<button type="button" class="answer" data-answer="${value}" aria-pressed="false">${label}</button>`,
@@ -176,11 +229,11 @@ ${boardSvg(e)}
 <p class="code muted">Move played: ${escapeHtml(moveLabel(e.ply, e.san))}</p>
 </div>
 <div class="facts-side">
-<h3>What happened</h3>
+<h3>${words.about}</h3>
 <p class="what">${escapeHtml(e.what)}</p>
 <div class="coach"><h3>The coach would say:</h3>${coach}</div>
 <fieldset class="question" aria-labelledby="${e.id}-question">
-<h3 id="${e.id}-question">Is this fair advice?</h3>
+<h3 id="${e.id}-question">${words.question}</h3>
 <div class="answers">${buttons}</div>
 </fieldset>
 </div>
@@ -265,14 +318,17 @@ h1{font-size:1.45rem}
 }`;
 
 /** The whole page. */
-export function renderReviewPage(examples: readonly Example[]): string {
+export function renderReviewPage(
+  examples: readonly PageExample[],
+  words: PageWords = THIRD_PAGE,
+): string {
   const total = examples.length;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Is this fair advice?</title>
+<title>${words.title}</title>
 <style>
 ${css()}
 </style>
@@ -284,15 +340,15 @@ ${pieceSymbols()}
 </defs></svg>
 <main>
 <header>
-<p class="eyebrow">Chess Coach · example review, third set</p>
-<h1>Would this help you?</h1>
-<p>The coach now says which check or capture you overlooked. Its rule about bringing your pieces out also changed. Each example shows one move and what the coach would say about it. Some are made up, and say so. Judge the advice, not the move. If you can't tell, "Not sure" is a good answer.</p>
+<p class="eyebrow">Chess Coach · ${words.set}</p>
+<h1>${words.heading}</h1>
+<p>${words.intro}</p>
 </header>
 <div class="progress">
 <p id="count" aria-live="polite">0 of ${total} answered</p>
 <progress id="bar" max="${total}" value="0" aria-labelledby="count"></progress>
 </div>
-${examples.map((e, i) => exampleHtml(e, i, total)).join("\n")}
+${examples.map((e, i) => exampleHtml(e, i, total, words)).join("\n")}
 <nav class="nav" id="nav" aria-label="Examples" hidden>
 <button type="button" class="nav-btn" id="prev">← Previous</button>
 <button type="button" class="nav-btn" id="skip">Next unanswered</button>
@@ -309,7 +365,7 @@ ${examples.map((e, i) => exampleHtml(e, i, total)).join("\n")}
 <footer>${escapeHtml(PIECES_CREDIT)}</footer>
 </main>
 <script>
-${CLIENT}</script>
+${CLIENT.replace(THIRD_PAGE.storage, words.storage)}</script>
 </body>
 </html>
 `;

@@ -8,7 +8,8 @@
 
 import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
-import { parseSquare, parseUci } from "chessops/util";
+import { parseSan } from "chessops/san";
+import { makeUci, parseSquare, parseUci } from "chessops/util";
 import {
   CLOCK_GOAL_SHARE,
   type Color,
@@ -97,6 +98,15 @@ export function square(name: string): number {
   const value = parseSquare(name);
   if (value === undefined) throw new Error(`Bad square ${name}`);
   return value;
+}
+
+/** chessops writes castling as the king taking its rook; the arrow goes where the king lands. */
+export function sanToUci(fen: Fen, san: San): Uci {
+  const move = parseSan(position(fen), san);
+  if (!move) throw new Error(`Illegal move ${san} in ${fen}`);
+  const uci = makeUci(move);
+  if (!san.startsWith("O-O")) return uci;
+  return `e${uci[1]}${san.startsWith("O-O-O") ? "c" : "g"}${uci[1]}`;
 }
 
 const roleAt = (pos: Chess, name: string) => pos.board.getRole(square(name));
