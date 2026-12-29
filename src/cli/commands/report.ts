@@ -1,9 +1,10 @@
 /**
  * `coach report` (spec S7, 6.5, M2-05): the one habit to work on, in a few plain lines, with every
- * habit, the clock measures and the opening notes (M2-07) under `--details`. `--last` (M2-06): whether the last game kept to
- * it, and one thing to take into the next game. `--board` (M2-06): one example of the focus on the
- * board page. `--last --board` (M1-07, M1-13): the worst blunders of the last game, as text and on
- * the board page. The data comes from `src/report/`, and so do the sentences about habits; this
+ * habit, the clock measures and the opening notes (M2-07, M2-13) under `--details`. `--last`
+ * (M2-06): whether the last game kept to it, one thing to take into the next game, and one typical
+ * idea of its opening (M2-13). `--board` (M2-06): one example of the focus on the board page.
+ * `--last --board` (M1-07, M1-13): the worst blunders of the last game, as text and on the board
+ * page. The data comes from `src/report/`, and so do the sentences about habits and openings; this
  * file prints it.
  */
 
@@ -220,7 +221,11 @@ export function focusLines(
   openings: readonly OpeningNote[] = [],
 ): string[] {
   if (report.kind !== "focus") return focusRuleLines(report);
-  const extra = paragraph(words.alsoWatchLine(report), words.goingWellLine(report));
+  const extra = paragraph(
+    words.alsoWatchLine(report),
+    words.openingIdeaLine(report),
+    words.goingWellLine(report),
+  );
   return [
     ...focusRuleLines(report),
     ...paragraph(
@@ -261,9 +266,20 @@ function detailLines(
           words.openingsHeading(view),
           ...table([words.OPENING_COLUMNS, ...openings.map(words.openingRow)]),
           ...paragraph(...openings.map(words.openingTip)),
+          ...openings.flatMap(openingIdeaLines),
         ]
       : []),
   ];
+}
+
+/** The typical ideas of one opening (M2-13 AC5), after an empty line. Empty when there are none. */
+function openingIdeaLines(note: OpeningNote): string[] {
+  const ideas = note.ideas.flatMap((idea) => words.openingIdeaCounts(note.opening, idea));
+  if (ideas.length === 0) return [];
+  const indented = ideas.flatMap((idea) =>
+    wrap(idea, LINE_WIDTH - 4).map((line, i) => `${i === 0 ? "  " : "    "}${line}`),
+  );
+  return ["", words.openingIdeasTitle(note), ...indented];
 }
 
 /** What `coach report --last` prints (M2-06 AC1 to AC4, AC6, AC9). */
@@ -272,11 +288,13 @@ export function lastFocusLines(report: LastFocusReport, timeZone?: string): stri
     return reportLines(report, timeZone);
   const header = lastGameHeader(report.game, timeZone);
   if (report.kind === "no_focus") return [header, words.NO_FOCUS, "", words.LAST_BOARD_HINT];
+  const opening = words.lastOpeningLine(report);
   return [
     header,
     ...paragraph(words.goalLine(report.focus.habit, report.goal), words.beforeFocusLine(report)),
     "",
     ...paragraph(words.takeawayLine(report), ...words.slipLines(report)),
+    ...(opening ? ["", ...wrap(opening)] : []),
     "",
     words.LAST_BOARD_HINT,
   ];
@@ -453,8 +471,9 @@ Without --last it shows your focus: the one habit to work on in your next ${FOCU
 its rule, why it was picked, the idea behind the better move you miss most, and in how many
 of those games you kept to it. Once you have ${2 * WINDOW_GAMES} analysed games, it also says whether it goes
 better or worse than in the ${WINDOW_GAMES} games before, if the habit could be checked in at least ${TREND_MIN_CHECKED}
-of each ${WINDOW_GAMES}. Then one more habit to watch, and one that goes well. "coach analyze" picks
-the focus. If there is none yet, the report says what to run.
+of each ${WINDOW_GAMES}. Then one more habit to watch, a typical idea of the Italian or the Pirc if
+you missed it in at least ${OPENING_TIP_MIN_GAMES} of your last ${WINDOW_GAMES} games, and a habit that goes well. "coach
+analyze" picks the focus. If there is none yet, the report says what to run.
 
 --details adds, over your last ${WINDOW_GAMES} analysed games:
   All your habits   the games each could be checked in, the games where it went wrong, and
@@ -462,7 +481,8 @@ the focus. If there is none yet, the report says what to run.
   Your clock        how often you blunder with little time left and on fast moves, how often
                     you ran very low on time, and the clock you usually have after move ${CLOCK_MEASURE_MOVE}
   Your openings     your results in the Italian as White and the Pirc as Black, if you played
-                    them, and a tip once the same early mistake cost you in ${OPENING_TIP_MIN_GAMES} games
+                    them, a tip once the same early mistake cost you in ${OPENING_TIP_MIN_GAMES} games, and
+                    the typical ideas of each that you missed or played
 Low on time is under ${LOW_TIME_BASE_SHARE * 100}% of your starting time. Very low is under ${TIME_TROUBLE_BASE_SHARE * 100}%, or under ${TIME_TROUBLE_MS / 1000}
 seconds. A fast move takes under ${FAST_MOVE_MS / 1000} seconds.
 
@@ -471,9 +491,12 @@ game, the moves where it went wrong, the check or capture you overlooked if that
 the idea behind the better move at one of them. The rule is the one of your focus if you
 didn't keep to it, else that of another habit that went wrong. If you met the goal for your
 clock but ran very low on time later, the rule is to have ${CLOCK_LATE_SHARE * 100}% of your starting time left
-at move ${CLOCK_LATE_MOVE}. The game is named by when it ended (in your computer's time zone), its time
-control, your colour and the result. With no games yet it tells you to run "coach sync"; if
-your last game is not analysed yet, "coach analyze".
+at move ${CLOCK_LATE_MOVE}. After an Italian as White or a Pirc as Black it names one typical idea of that
+opening: the one that cost you most to miss, or else the last one you played. An idea is
+missed only when it was the engine's best move and yours cost you something. The game is named
+by when it ended (in your computer's time zone), its time control, your colour and the result.
+With no games yet it tells you to run "coach sync"; if your last game is not analysed yet,
+"coach analyze".
 
 --board shows one example of your focus on a board: of your last ${WINDOW_GAMES} analysed games, the move
 that cost you most. It writes one page, ~/.chess-coach/reports/focus-example.html, prints its

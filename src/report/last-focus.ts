@@ -23,6 +23,7 @@ import { gameHabits } from "../patterns/index.ts";
 import { type AnalysedGame, loadAnalysedGame, type OwnerMove } from "../patterns/load.ts";
 import { ruleGoalMs } from "./focus.ts";
 import { type LastGameReport, lastGameReport, type ReportGame } from "./last.ts";
+import { type LastOpening, lastOpening } from "./openings.ts";
 
 /** Whether the game met the focus's goal, with the one number behind it. */
 export type Goal =
@@ -84,6 +85,8 @@ export interface LastFocusView {
   takeaway: Takeaway;
   /** The clock that the rule of `keep_time` asks for, as in `coach report`. */
   goalMs: number | null;
+  /** The opening and one typical idea; null when there is nothing to say about it. */
+  opening: LastOpening | null;
 }
 
 export type LastFocusReport =
@@ -124,6 +127,7 @@ export function lastFocusReport(
       late: lateClock(db, results[habit], played, habits.lowestClockMs),
     },
     goalMs: ruleGoalMs(db),
+    opening: lastOpening(db, game.id),
   };
 }
 

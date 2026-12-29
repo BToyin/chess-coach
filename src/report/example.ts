@@ -7,10 +7,10 @@ import type { Database } from "better-sqlite3";
 import { fenKey } from "../chess/notation.ts";
 import { type Focus, REFUTATION_MAX_PLIES, type Thresholds } from "../core/index.ts";
 import { gameHabits } from "../patterns/index.ts";
-import { analysedGames, loadAnalysedGame, type OwnerMove } from "../patterns/load.ts";
+import { analysedGames, loadAnalysedGame, type OwnerMove, windowSize } from "../patterns/load.ts";
 import { type BoardPageData, examplePageData, sanLine, storedLines } from "./board.ts";
 import type { BucketOf } from "./clock.ts";
-import { type FocusReport, focusReport, windowSize } from "./focus.ts";
+import { type FocusReport, focusReport } from "./focus.ts";
 import { type ReportBlunder, type ReportGame, reportGameById } from "./last.ts";
 import { costliestFirst, type SlipNote, slipNote } from "./last-focus.ts";
 

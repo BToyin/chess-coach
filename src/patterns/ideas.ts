@@ -265,7 +265,7 @@ function passTurn(pos: Chess): Chess | null {
 const BY_VALUE = ["queen", "rook", "bishop", "knight", "pawn"] as const;
 
 /** The most valuable piece on these squares; a bishop before a knight. */
-function mostValuable(pos: Chess, squares: readonly Square[]) {
+export function mostValuable(pos: Chess, squares: readonly Square[]) {
   const roles = squares.map((square) => pos.board.getRole(square));
   return BY_VALUE.find((role) => roles.includes(role));
 }
@@ -278,7 +278,8 @@ function squareAfter({ from, to }: Candidate, square: Square): Square {
   return square === from ? to : square;
 }
 
-function candidate(fen: Fen, before: Chess, uci: Uci): Candidate {
+/** Throws for an illegal move. `before` is the position of `fen`. */
+export function candidate(fen: Fen, before: Chess, uci: Uci): Candidate {
   const san = sanOf(fen, uci); // throws if the move is illegal
   const move = parseUci(uci);
   const role = move && !isDrop(move) && before.board.getRole(move.from);
