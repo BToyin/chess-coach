@@ -335,13 +335,14 @@ A **habit** is something the owner can do in any game. Each is checked on **all*
 - **A slip must have cost something.** Most early pawn moves are good moves, so a rule that only counted pawn moves would nag about them. `develop_first` therefore needs the cost as well. Moving a piece twice counts only when the better move was to develop: "bring a piece out" is wrong advice when the engine wanted something else (M2-11).
 - One move can be a slip in more than one habit.
 - **`free_piece`:** a `look_at_reply` slip is marked `free_piece` when the reply captures a piece and wins at least `WINS_MATERIAL_SEE` by SEE (6.3 notes). If the reply takes back a piece that had just captured something, the value it captured is taken off first: a bishop that took a rook and is then taken wasn't free (M2-09). The report then says "you left a knight that could be taken for free", but only if the capture costs them nothing. If they give up one piece for it, it says "you left a rook they could win for a bishop", and otherwise "you left a rook they could win" (M2-11).
-- **The overlooked reply** (M2-11): the coach names the reply of a `look_at_reply` slip, with the first of these that fits: checkmate, a capture (unless it loses material by SEE and also gives check), a check. The piece named is the one that gives the check, also when another piece moved out of its way. When two pieces give check at once, it is the one that moved. When the reply only takes back a piece that had just taken something worth at least as much, the reply isn't named: that wasn't the mistake.
+- **The overlooked reply** (M2-11): the coach names the reply of a `look_at_reply` slip, with the first of these that fits: checkmate, a capture that wins at least 1 pawn by SEE, a check. As for `free_piece`, what a piece had just captured is taken off when the reply takes that piece back. A capture without check that wins less isn't named: an even trade, or taking back, wasn't the mistake (the owner's answer to P03). The piece named is the one that gives the check, also when another piece moved out of its way. When two pieces give check at once, it is the one that moved. For a check, the coach also names the piece that the opponent takes with their next move in the stored line, if that wins at least `WINS_MATERIAL_SEE` after taking off what the owner captured in between (the owner's answer to P08).
 
 | Reply | Said about one move |
 |---|---|
 | Checkmate | At move 11 you allowed checkmate by their knight. |
 | A capture | At move 9 you missed that their bishop could take your knight. |
 | A check | At move 17 you missed their knight check. |
+| A check that wins a piece | At move 17 you missed their knight check. It could cost you your queen. |
 | A piece they win (`free_piece`) | The sentence above, instead of the capture |
 - Costs between 5 and 15 points come from pass 1, so they are less exact than a confirmed blunder.
 
@@ -1150,7 +1151,7 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - The late clock goal is 2 minutes at move 30 in a 10-minute game (20% of the base time).
     - "Better or worse" needs 10 games in each group that could be checked.
     - Checkmate is named before a capture, and a capture before a check. With several slips in one game, the costliest is named.
-    - A reply that only takes back a piece isn't named, when that piece had just taken as much or more.
+    - A capture that wins less than a pawn, such as an even trade or taking back, isn't named unless it gives check. A check that wins a piece names that piece. Both follow from the owner's answers of 2026-12-29.
     - `develop_first` counts a mistake only when the better move was to bring a piece out or castle, so it is found less often.
     - Rows 9 to 15 of the audit stay as they are.
 

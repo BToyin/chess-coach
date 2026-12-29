@@ -23,6 +23,7 @@ The rules and sentences are in spec 6.5. The contracts are `MissedReply`, `Habit
 | Overlooked checkmate | "At move 11 you allowed checkmate by their knight." |
 | Overlooked capture, no `freePiece` | "At move 9 you missed that their bishop could take your knight." |
 | Overlooked check | "At move 17 you missed their knight check." |
+| Overlooked check that wins a piece (`costs`) | "At move 17 you missed their knight check. It could cost you your queen." |
 | `freePiece`, gives nothing | "At move 6 you left a bishop that could be taken for free." (unchanged) |
 | `freePiece`, gives one piece | "At move 9 you left a rook they could win for a bishop." |
 | `freePiece`, otherwise | "At move 9 you left a rook they could win." |
@@ -46,7 +47,7 @@ Audit rows 3 to 6 are in the spec's tables: "you overlooked their check or captu
 
 ## Acceptance criteria
 
-- **AC1 The reply.** Given a `look_at_reply` slip, then its `reply` has the kind, piece and captured piece of spec 6.5, for both colours, also for a discovered check (the piece that gives it), a castling check (the rook), en passant and a promotion. Given a reply that only takes back a piece that had just taken as much or more, then `reply` is null.
+- **AC1 The reply.** Given a `look_at_reply` slip, then its `reply` has the kind, piece and captured piece of spec 6.5, for both colours, also for a discovered check (the piece that gives it), a castling check (the rook), en passant and a promotion. Given a capture without check that wins less than 1 pawn by SEE (what a piece taken back had just captured is taken off), then `reply` is null; with check, it is named as a check. Given a check after which the opponent's next move in the stored line wins at least `WINS_MATERIAL_SEE`, less what the owner took in between, then `costs` is the piece taken; else null.
 - **AC2 For free or not.** Given a slip with a `freePiece`, then `reply.gives` is "nothing" when the capture wins the whole piece, the capturing piece when that is exactly what they lose, else null. Which slips have a `freePiece` doesn't change.
 - **AC3 In the reports.** Given such a slip, then `coach report --last` names the costliest slip's reply with the sentences above and `coach report --board` names its example's. With one slip that has a sentence, "It went wrong at move N." is left out; with more, the line with all the move numbers stays. No fact is said twice, and the idea of the same move follows it.
 - **AC4 After move 20.** Given a met goal and a clock that first ran very low after move 20, then `--last` says the sentence of spec 6.5 with the late goal of the rule's base time.
@@ -57,6 +58,10 @@ Audit rows 3 to 6 are in the spec's tables: "you overlooked their check or captu
 - **AC9 The owner's answers.** Given the changed sentences, then a page shows about 10 new examples to the owner, `pnpm eval:habits` counts their answers, and `slips.json` is saved again only after they answered. Answers about `careful_when_winning` still count, because its sentences don't change.
 - **AC10 Read as the owner.** Then the Reviewer reads every sentence the changed reports print for the 12 sample games, as the owner would, and finds none untrue or unclear.
 
+## The owner's answers (2026-12-29)
+
+P01 yes, P02 not sure, P03 no, P04 yes, P05 yes, P06 yes, P07 yes, P08 no, P09 yes, P10 yes, P11 yes. P03 and P08 led to the two rules above: an even trade isn't named, and a check says what it costs. P03 then reads as N01 did, which the owner called fair. P01, P08 and P10 have new words, so the owner is asked about them again.
+
 ## Evidence expected
 
 - The Tester's tests: `test/acceptance/M2-11/`, and the updated M2-02, M2-05, M2-06 and M2-07 tests, committed before the code.
@@ -65,7 +70,7 @@ Audit rows 3 to 6 are in the spec's tables: "you overlooked their check or captu
 
 ## Out of scope
 
-- Audit rows 9 to 15. New ideas. Naming what a check wins. Any engine run.
+- Audit rows 9 to 15. New ideas. Any engine run.
 
 ## Rollback
 
