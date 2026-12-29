@@ -430,8 +430,8 @@ Opening notes are never the focus: they are details of `develop_first`. They hol
 
 | Opening | Idea | True of a move when | Said after "the typical idea was" |
 |---|---|---|---|
-| Italian | `d4` | A pawn goes from d2 or d3 to d4 | d4: open the centre. You can do this before you castle. |
-| Italian | `c3` | A pawn goes from c2 to c3, and no white pawn has reached d4 yet | c3: prepare d4, so that a pawn can take back in the centre. |
+| Italian | `d4` | A pawn goes from d2 or d3 to d4 | d4: open the centre. You can do this before you castle. (The last sentence only if the owner hasn't castled.) |
+| Italian | `c3` | A pawn goes from c2 to c3, no white pawn has reached d4 yet, d4 is empty, and a white pawn stands on d2 or d3 | c3: prepare d4, so that a pawn can take back in the centre. |
 | Italian | `nd5` | A knight goes from c3 to d5 and attacks a queen, rook, bishop or knight (the most valuable is named) | Nd5: jump into the centre and attack their {piece}. |
 | Italian | `e5` | A pawn goes from e4 to e5 and attacks a knight | e5: chase their knight away with the pawn. |
 | Italian | `f7` | A knight goes to g5, or the queen to b3, with the owner's bishop on c4 or b3, a black pawn on f7, and nothing between them after the move | {move}: aim at f7 together with your bishop. |
@@ -439,8 +439,12 @@ Opening notes are never the focus: they are details of `develop_first`. They hol
 | Pirc | `ng4` | A knight goes from f6 to g4 and attacks a white pawn on e5 | ...Ng4: attack the pawn on e5. |
 | Pirc | `nfd7` | A knight attacked by a white pawn on e5 goes from f6 to d7 | ...Nfd7: step back and attack the pawn on e5. |
 | Pirc | `b5` | A pawn goes to b5 without capturing, and attacks a bishop or knight, or stands protected | ...b5: chase their {piece} and gain space. / ...b5: gain space on that side. |
-| Pirc | `pin` | A bishop goes to g4 with a white knight on f3 and the queen on d1 behind it, after ...Bg7 and castling | ...Bg4: pin the knight, which guards their centre. |
+| Pirc | `pin` | A bishop goes to g4 with a white knight on f3, the queen on d1 and nothing on e2, so that the knight is pinned, once ...Bg7 and castling have been done | ...Bg4: pin the knight, which guards their centre. |
 
+- A capture is never one of these ideas: taking back isn't "jumping into the centre".
+- Moves are named as in the table, without "+" and without extra letters ("Nd5", never "Ncd5"). When the games of a count differ (the attacked piece, Ng5 or Qb3, ...e5 or ...c5), the version seen in most games is named; ties go to the newest game.
+- Two missed ideas in one game that cost the same: the first one is named.
+- When the takeaway of `--last` has just said that the better move of the same turn attacked the same piece, the opening sentence ends at "jump into the centre."
 - Castling and bringing pieces out are ideas of `develop_first`, so they aren't repeated here.
 - Black's moves are written with "..." in front. These sentences name moves, although the reports otherwise avoid move codes: a typical move can't be recognised without its name.
 - `coach report --last`: "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre and attack their queen." If several were missed, the costliest is named. If none was, the last idea played: "You played the Italian, with a typical idea at move 5: d4." With neither, nothing.
