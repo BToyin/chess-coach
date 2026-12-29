@@ -1,6 +1,6 @@
 $ node evals/habits.ts
-# commit: 511962954ddb28d59479a2045b5d09787408bb5a
-# exit code: 1
+# commit: 2358d55e076952aacd3e9c09b3490b33038c39b4
+# exit code: 0
 
 Is the coach's advice fair? The owner's answers, checked against today's rules.
 
@@ -11,8 +11,8 @@ keep_time: too few to judge
 
 look_at_reply: target met
   Slips in the fixture games: 13
-  Answers that count: 7 (1 on made-up positions)
-  Called fair: 7 of 7 (100%)
+  Answers that count: 9 (2 on made-up positions)
+  Called fair: 9 of 9 (100%)
 
 careful_when_winning: target met
   Slips in the fixture games: 2
@@ -21,20 +21,16 @@ careful_when_winning: target met
 
 develop_first: too few to judge
   Slips in the fixture games: 3
-  Answers that count: 0
-  Called fair: 0 of 0
+  Answers that count: 3
+  Called fair: 2 of 3 (66%)
+  Not called fair: P02
 
 Target: at least 80% fair, judged from 5 answers. "Not sure" counts as not fair.
 
-Answers that no longer count: 24 of 40
-  the coach now says something else: E01, E08, E22, N03, N04, N08, N10
+Answers that no longer count: 33 of 54
+  the coach now says something else: E01, E06, E08, E19, E22, E27, N03, N04, N06, N08, N10, N12, P01, P03, P08, P10
   no longer a slip: E02, E03, E07, E12, E13, E15, E20, E25, E26
   the habit was dropped: E05, E11, E18, E24
   a look-alike, so the coach gives no advice: E14, E16, E17, E21
 
-Changed since slips.json was saved:
-  develop_first: the rule now reads "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle."
-  develop_first: missed-rook-skewer move 5 is no longer a slip
-  develop_first: rapid-01 move 9 is no longer a slip
-  develop_first: rapid-09 move 10 is no longer a slip
-Ask the owner to judge what changed (evals/golden/README.md).
+Changed since slips.json was saved: nothing
