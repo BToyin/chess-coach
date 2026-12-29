@@ -10,6 +10,7 @@ import {
   caseOf,
   type IdeaCase,
   missing,
+  NAMED,
   NEAR,
   playing,
   plyOfCase,
@@ -43,6 +44,12 @@ const ideaAt = (c: TrueCase) => ({ ply: plyOfCase(c), id: c.id, san: c.move, tar
 describe("M2-13 AC1: missed", () => {
   it.each(TRUE)("$name", (c) => {
     expect(ideasOf(missing(c, 5)).missedIdeas).toEqual([ideaAt(c)]);
+  });
+
+  it.each(NAMED)("$name", (c) => {
+    const { id, target } = c;
+    expect(ideasOf(missing(c)).missedIdeas).toMatchObject([{ ply: plyOfCase(c), id, target }]);
+    expect(onLastMove(playing(c), c).played).toMatchObject([{ id, target }]);
   });
 
   it("several in one game, in the order played, each with its own move", () => {

@@ -215,8 +215,8 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
 
   /** Added by M2-13: the opening of the game comes last. The other games have none. */
   const OPENING: Record<string, string> = {
-    "rapid-06":
-      "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre and attack their queen.",
+    // The idea before it has just named their queen.
+    "rapid-06": "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre.",
     "rapid-07": "You played the Pirc, with a typical idea at move 10: ...Bg4.",
     "rapid-08": "You played the Italian, with a typical idea at move 4: d4.",
     "rapid-09":

@@ -27,6 +27,8 @@ export interface TrueCase extends IdeaCase {
   target: PieceRole | null;
   /** What `--last` says after "the typical idea was". */
   says: string;
+  /** The move as the reports name it, when that isn't `move`. */
+  named?: string;
 }
 
 /** The owner's other move in every case: a small pawn move that is no idea. */
@@ -61,6 +63,7 @@ const CASTLED = `${PIRC} Nf3 Bg7 Be2 O-O O-O`;
 /** Black castled, the knight on f3 is in front of the queen, and e2 is empty. */
 const PINNABLE = "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O O-O";
 
+const CASTLED_D4 = "d4: open the centre.";
 const D4 = "d4: open the centre. You can do this before you castle.";
 const C3 = "c3: prepare d4, so that a pawn can take back in the centre.";
 const nd5 = (piece: string) => `Nd5: jump into the centre and attack their ${piece}.`;
@@ -89,7 +92,10 @@ const black = (...args: Parameters<typeof white>): TrueCase => ({
 export const TRUE: TrueCase[] = [
   white("d4", "from d2", TWO_KNIGHTS, "d4", D4),
   white("d4", "from d3", `${BC4} Bc5 c3 Nf6 d3 d6`, "d4", D4),
+  white("d4", "only the other side has castled", `${BC4} Bc5 c3 Nf6 d3 O-O`, "d4", D4),
+  white("d4", "after castling", `${BC4} Bc5 O-O Nf6 d3 d6`, "d4", CASTLED_D4),
   white("c3", "before d4", `${BC4} Bc5`, "c3", C3),
+  white("c3", "with the pawn on d3", `${BC4} Bc5 d3 Nf6`, "c3", C3),
   white("nd5", "the queen on f6", `${BC4} Qf6 Nc3 Bc5`, "Nd5", nd5("queen"), "queen"),
   white("nd5", "the knight on f6", `${TWO_KNIGHTS} Nc3 Bc5`, "Nd5", nd5("knight"), "knight"),
   white("nd5", "the bishop on e7", "e4 e5 Nf3 d6 Bc4 Be7 Nc3 h6", "Nd5", nd5("bishop"), "bishop"),
@@ -151,6 +157,35 @@ export const TRUE: TrueCase[] = [
   black("pin", "after ...Bg7 and castling", PINNABLE, "Bg4", PIN),
 ];
 
+/** The reports name these moves as in the spec's table, whatever the score sheet needs. */
+export const NAMED: TrueCase[] = [
+  {
+    ...white(
+      "nd5",
+      "Ncd5, because a knight on e3 can go there too",
+      `${TWO_KNIGHTS} Nc3 h6 Nh4 a5 Nf5 g6 Ne3 d6`,
+      "Ncd5",
+      nd5("knight"),
+      "knight",
+    ),
+    named: "Nd5",
+  },
+  {
+    ...white("f7", "Ng5+", `${TWO_KNIGHTS} O-O Be7 d3 O-O c3 h6 h3 Kh7`, "Ng5+", f7("Ng5")),
+    named: "Ng5",
+  },
+  {
+    ...black(
+      "nfd7",
+      "Nd7, with no knight left on b8",
+      "e4 d6 d4 Nf6 Nc3 Nc6 f4 g6 e5",
+      "Nd7",
+      NFD7,
+    ),
+    named: "Nfd7",
+  },
+];
+
 const near = (name: string, before: string, move: string): IdeaCase => ({
   name,
   color: "white",
@@ -173,6 +208,12 @@ export const NEAR: IdeaCase[] = [
   near("c3: the pawn on d4 was taken", `${BC4} Nf6 d4 exd4`, "c3"),
   near("c3: the pawn on d4 went on to d5", `${BC4} h6 d4 d6 d5 Nb8`, "c3"),
   near("c3: a pawn takes there, from b2", `${BC4} Bb4 Nc3 Bxc3`, "bxc3"),
+  near("c3: a black pawn on d4", `${BC4} Nd4 Nxd4 exd4`, "c3"),
+  near("c3: a black knight on d4", `${BC4} Nd4`, "c3"),
+  near("c3: the d-pawn went to e4", `${BC4} f5 d3 fxe4 dxe4 Nf6`, "c3"),
+  near("nd5: a capture", `${TWO_KNIGHTS} Nc3 Be7 d3 d5`, "Nxd5"),
+  near("f7: a capture on g5", `${BC4} Be7 O-O Bg5`, "Nxg5"),
+  near("f7: a capture on b3", `${BC4} Na5 c3 Nb3`, "Qxb3"),
   near("nd5: only a pawn is attacked", `${BC4} h6 Nc3 h5`, "Nd5"),
   near("nd5: the knight comes from e3", `${TWO_KNIGHTS} c3 h6 d3 a6 Na3 d6 Nc2 g6 Ne3 g5`, "Nd5"),
   near("nd5: the bishop goes there", `${TWO_KNIGHTS} Nc3 Bc5`, "Bd5"),
@@ -211,6 +252,11 @@ export const NEAR: IdeaCase[] = [
   nearBlack("pin: castled, but no ...Bg7", "e4 d6 Nf3 Nf6 Nc3 e5 Bc4 Be7 d3 O-O O-O", "Bg4"),
   nearBlack("pin: no knight on f3", "e4 d6 Nc3 Nf6 Bc4 g6 d3 Bg7 Nge2 O-O O-O", "Bg4"),
   nearBlack("pin: the queen isn't on d1", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O Qe2", "Bg4"),
+  nearBlack("pin: a bishop on e2", CASTLED, "Bg4"),
+  nearBlack("pin: a knight on e2", `${PINNABLE} h6 Ne2`, "Bg4"),
+  nearBlack("pin: a capture", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O g4", "Bxg4"),
+  nearBlack("ng4: a capture", "e4 d6 d4 Nf6 g4 g6 e5", "Nxg4"),
+  nearBlack("nfd7: a capture", `${PIRC} Nf3 Bg7 Bb5+ Bd7 e5 O-O Bxd7`, "Nfxd7"),
   nearBlack("pin: the bishop goes to e6", PINNABLE, "Be6"),
 ];
 

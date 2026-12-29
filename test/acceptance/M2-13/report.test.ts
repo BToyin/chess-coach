@@ -9,11 +9,11 @@ import { LINE_WIDTH, lastFocusLines } from "../../../src/cli/commands/report.ts"
 import { HABITS } from "../../../src/core/index.ts";
 import { gameHabits, updateFocus } from "../../../src/patterns/index.ts";
 import { lastFocusReport } from "../../../src/report/index.ts";
-import { emptyDb } from "../M2-02/helpers.ts";
+import { emptyDb, type GameSpec } from "../M2-02/helpers.ts";
 import { play, times } from "../M2-03/helpers.ts";
 import { pick } from "../M2-05/helpers.ts";
 import { addOpening, type OpeningGame } from "../M2-07/helpers.ts";
-import { printedLast, takeaway } from "../M2-11/helpers.ts";
+import { playLast, printedLast, RULE_REPLY, takeaway } from "../M2-11/helpers.ts";
 import {
   BC4,
   caseOf,
@@ -21,6 +21,7 @@ import {
   type IdeaId,
   missing,
   moveNumber,
+  NAMED,
   oneLine,
   playing,
   plyOfCase,
@@ -55,7 +56,7 @@ const KEEP =
   "In your next game, keep doing this: before you move, look at every check and capture they would have, even from across the board.";
 
 describe("M2-13 AC4: coach report --last", () => {
-  it.each(TRUE)("missed: $name", (c) => {
+  it.each([...TRUE, ...NAMED])("missed: $name", (c) => {
     add(missing(c));
     const want = `You played the ${NAME[c.color]}. At move ${moveNumber(c)} the typical idea was ${c.says}`;
     // After the takeaway, which is another habit's rule when the better move brought out a piece.
@@ -66,9 +67,9 @@ describe("M2-13 AC4: coach report --last", () => {
       expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
 
-  it.each(TRUE)("played: $name", (c) => {
+  it.each([...TRUE, ...NAMED])("played: $name", (c) => {
     add(playing(c));
-    const move = dots(c.color, c.move);
+    const move = dots(c.color, c.named ?? c.move);
     expect(takeaway(db)).toBe(
       `${KEEP} You played the ${NAME[c.color]}, with a typical idea at move ${moveNumber(c)}: ${move}.`,
     );
@@ -91,6 +92,34 @@ describe("M2-13 AC4: coach report --last", () => {
     expect(takeaway(db)).toBe(`${KEEP} You played the Italian. ${MISSED_ND5}`);
     add(two(30, 9));
     expect(takeaway(db)).toBe(`${KEEP} You played the Italian. ${MISSED_D4}`);
+  });
+
+  it("several that cost the same: the first", () => {
+    add(two(9, 9));
+    expect(takeaway(db)).toBe(`${KEEP} You played the Italian. ${MISSED_D4}`);
+  });
+
+  describe("the takeaway has said that the better move attacked their queen", () => {
+    /** 5.a3 Qxf3 would lose their queen for a knight, so no reply is named. Best was 5.Nd5. */
+    const notes = { 5: { drop: 20, best: "c3d5", blunder: { reply: "f6f3 d1f3" } } };
+    const moves = "e2e4 e7e5 g1f3 b8c6 f1c4 d8f6 b1c3 f8c5 a2a3 a7a6 h2h3";
+    const SAID = `${RULE_REPLY} It went wrong at move 5. The better move attacked their queen. You played the Italian.`;
+    const last = (spec: GameSpec) => {
+      playLast(db, "white", "look_at_reply", spec);
+      return takeaway(db);
+    };
+
+    it("at the same move: the queen isn't named again", () => {
+      expect(last({ moves, notes })).toBe(
+        `${SAID} At move 5 the typical idea was Nd5: jump into the centre.`,
+      );
+    });
+
+    it("at another move: the whole sentence", () => {
+      expect(last({ moves, notes: { ...notes, 6: { drop: 30, best: "c3d5" } } })).toBe(
+        `${SAID} At move 6 the typical idea was Nd5: jump into the centre and attack their queen.`,
+      );
+    });
   });
 
   it("one missed and one played later: only the missed one", () => {
@@ -127,7 +156,7 @@ describe("M2-13 AC6: one line in coach report", () => {
   const report = () => oneLine(reportLines(db));
   const missedIn = (id: IdeaId, games: number) => add(...again(games, missing(caseOf(id), 8)));
 
-  it.each(TRUE)("missed in 2 games: $name", (c) => {
+  it.each([...TRUE, ...NAMED])("missed in 2 games: $name", (c) => {
     add(missing(c));
     expect(report()).not.toMatch(OPENING_WORDS);
     add(missing(c));
@@ -171,6 +200,38 @@ describe("M2-13 AC6: one line in coach report", () => {
     missedIn(first, 1);
     expect(report()).toContain(want);
     expect(tipsIn(report())).toHaveLength(1);
+  });
+
+  it("d4 after castling: nothing about castling", () => {
+    add(...again(2, missing(caseOf("d4", "after castling"))));
+    expect(report()).toContain("look for d4: open the centre.");
+    expect(report()).not.toContain("before you castle");
+  });
+
+  /** Two versions of an idea: the one in most games, or else in the newest game, is named. */
+  it.each<[IdeaId, string, string]>([
+    ["nd5", "queen", "knight on f6"],
+    ["f7", "Ng5 with the bishop on c4", "Qb3 behind"],
+    ["break", "...e5", "...c5"],
+    ["b5", "bishop on c4", "protected by c6"],
+  ])("%s, in two versions: %s and %s", (id, one, other) => {
+    const [a, b] = [caseOf(id, one), caseOf(id, other)];
+    const says = (c: typeof a) => {
+      expect(report()).toContain(`look for ${c.says}`);
+      expect(tipsIn(report())).toHaveLength(1);
+    };
+    add(missing(a), missing(b));
+    says(b);
+    add(missing(a));
+    says(a);
+    add(missing(b));
+    says(b);
+    add(missing(b), missing(a));
+    says(a); // 3 each
+    add(missing(a), missing(b));
+    says(b); // 4 each
+    add(missing(a), missing(a), missing(b));
+    says(a); // 6 and 5, the newest is the other one
   });
 
   it("ideas that were played don't count", () => {
@@ -217,6 +278,13 @@ describe("M2-13 AC5: coach report --details", () => {
     expect(details()).toMatch(/\b6\b/);
     expect(details()).toMatch(/missed/i);
     expect(details()).toMatch(/played/i);
+  });
+
+  it("two versions of an idea: one name, and the number of all the games", () => {
+    const [ng5, qb3] = [missing(caseOf("f7")), missing(caseOf("f7", "Qb3 behind"))];
+    add(ng5, ng5, ng5, qb3);
+    expect(near("Ng5")).toMatch(/\b4\b/);
+    expect(details()).not.toContain("Qb3");
   });
 
   it("one game is enough, and twice in one game is one game", () => {
