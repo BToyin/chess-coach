@@ -15,7 +15,8 @@ import { type Command, Option } from "commander";
 import { contextSettings, timeBucketOf } from "../../analysis/context.ts";
 import { configPath, loadConfig } from "../../config/index.ts";
 import {
-  CLOCK_GOAL_MOVE,
+  CLOCK_LATE_MOVE,
+  CLOCK_LATE_SHARE,
   CLOCK_MEASURE_MOVE,
   CoachError,
   FAST_MOVE_MS,
@@ -26,6 +27,7 @@ import {
   type Thresholds,
   TIME_TROUBLE_BASE_SHARE,
   TIME_TROUBLE_MS,
+  TREND_MIN_CHECKED,
   WINDOW_GAMES,
 } from "../../core/index.ts";
 import { openMigratedDatabase, resolveDbPath } from "../../db/index.ts";
@@ -274,11 +276,7 @@ export function lastFocusLines(report: LastFocusReport, timeZone?: string): stri
     header,
     ...paragraph(words.goalLine(report.focus.habit, report.goal), words.beforeFocusLine(report)),
     "",
-    ...paragraph(
-      words.takeawayLine(report),
-      words.whereLine(report),
-      words.ideaLine(report.takeaway.idea),
-    ),
+    ...paragraph(words.takeawayLine(report), ...words.slipLines(report)),
     "",
     words.LAST_BOARD_HINT,
   ];
@@ -286,9 +284,7 @@ export function lastFocusLines(report: LastFocusReport, timeZone?: string): stri
 
 /** What the example shows, for the text and for the page. */
 const exampleNotes = (view: ExampleView): string[] =>
-  [words.exampleLine(view), words.exampleFreeLine(view), words.ideaLine(view.idea)].filter(
-    (line) => line !== null,
-  );
+  [words.exampleLine(view), words.slipSentence(view.slip)].filter((line) => line !== null);
 
 /** What `coach report --board` prints, before the page's path (M2-06 AC6, AC7, AC9). */
 export function exampleLines(report: ExampleReport, timeZone?: string): string[] {
@@ -456,8 +452,9 @@ export function configure(command: Command): void {
 Without --last it shows your focus: the one habit to work on in your next ${FOCUS_GAMES} games. You see
 its rule, why it was picked, the idea behind the better move you miss most, and in how many
 of those games you kept to it. Once you have ${2 * WINDOW_GAMES} analysed games, it also says whether it goes
-better or worse than in the ${WINDOW_GAMES} games before. Then one more habit to watch, and one that goes
-well. "coach analyze" picks the focus. If there is none yet, the report says what to run.
+better or worse than in the ${WINDOW_GAMES} games before, if the habit could be checked in at least ${TREND_MIN_CHECKED}
+of each ${WINDOW_GAMES}. Then one more habit to watch, and one that goes well. "coach analyze" picks
+the focus. If there is none yet, the report says what to run.
 
 --details adds, over your last ${WINDOW_GAMES} analysed games:
   All your habits   the games each could be checked in, the games where it went wrong, and
@@ -470,12 +467,13 @@ Low on time is under ${LOW_TIME_BASE_SHARE * 100}% of your starting time. Very l
 seconds. A fast move takes under ${FAST_MOVE_MS / 1000} seconds.
 
 --last says if your most recent game kept to your focus. Then it gives one rule for your next
-game, the moves where it went wrong, and the idea behind the better move at one of them. The
-rule is the one of your focus if you didn't keep to it, else that of another habit that went
-wrong. If you met the goal for your clock but ran very low on time later, the rule is to
-keep some time after move ${CLOCK_GOAL_MOVE} too. The game is named by when it ended (in your computer's time
-zone), its time control, your colour and the result. With no games yet it tells you to run
-"coach sync"; if your last game is not analysed yet, "coach analyze".
+game, the moves where it went wrong, the check or capture you overlooked if that was it, and
+the idea behind the better move at one of them. The rule is the one of your focus if you
+didn't keep to it, else that of another habit that went wrong. If you met the goal for your
+clock but ran very low on time later, the rule is to have ${CLOCK_LATE_SHARE * 100}% of your starting time left
+at move ${CLOCK_LATE_MOVE}. The game is named by when it ended (in your computer's time zone), its time
+control, your colour and the result. With no games yet it tells you to run "coach sync"; if
+your last game is not analysed yet, "coach analyze".
 
 --board shows one example of your focus on a board: of your last ${WINDOW_GAMES} analysed games, the move
 that cost you most. It writes one page, ~/.chess-coach/reports/focus-example.html, prints its

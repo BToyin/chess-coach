@@ -86,7 +86,7 @@ describe("the 12 fixture games", () => {
       "Keep time for the end                         11           5                  4",
       "Look at their checks and captures             12           7                  5",
       "Stay careful when you're winning               8           2                  2",
-      "Bring your pieces out first                   12           5                  3",
+      "Bring your pieces out first                   12           3                  1",
       "",
       "YOUR CLOCK, LAST 12 GAMES",
       "Blunders in every 100 of your moves:",
@@ -103,8 +103,6 @@ describe("the 12 fixture games", () => {
       "                   games  won  drawn  lost",
       "Italian, as White      4    3      0     1",
       "Pirc, as Black         3    1      0     2",
-      "Tip for the Italian: your bishop is already well placed on c4. Leave it there",
-      "and castle.",
     ]);
   });
 
@@ -123,7 +121,7 @@ describe("the 12 fixture games", () => {
     write((homeDb) => {
       const rows = storedFocuses(homeDb);
       expect(rows.map((f) => f.habit)).toEqual(["keep_time", "slow_down", "look_at_reply"]);
-      // look_at_reply leads the evidence: 5 games not won, against 4 and 3.
+      // look_at_reply leads the evidence: 5 games not won, against 4 and 1.
       expect(rows[2]).toMatchObject({ reason: "evidence", slipGames: 7, slipNotWon: 5 });
     });
     expect((await report(home))[1]).toBe("Look at their checks and captures.");

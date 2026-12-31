@@ -7,6 +7,8 @@ import {
   ChessComNotFoundError,
   CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
+  CLOCK_LATE_MOVE,
+  CLOCK_LATE_SHARE,
   ConfigInvalidError,
   DEVELOP_MAX_MOVE,
   EngineNotFoundError,
@@ -29,10 +31,12 @@ import {
   type Idea,
   MIN_ANALYSED_GAMES,
   type MissedIdea,
+  type MissedReply,
   MONTH_END_MARGIN_MS,
   OPENING_TIP_MIN_GAMES,
   type PieceRole,
   TREND_MIN_CHANGE,
+  TREND_MIN_CHECKED,
   WINDOW_GAMES,
   WINNING_MIN,
 } from "../../../src/core/index.ts";
@@ -47,7 +51,18 @@ describe("AC1 types", () => {
   });
 
   it("results, summaries and the focus have the task file's fields", () => {
-    expectTypeOf<HabitSlip>().toEqualTypeOf<{ ply: number; freePiece: PieceRole | null }>();
+    expectTypeOf<HabitSlip>().toEqualTypeOf<{
+      ply: number;
+      freePiece: PieceRole | null;
+      reply: MissedReply | null;
+    }>();
+    expectTypeOf<MissedReply>().toEqualTypeOf<{
+      kind: "checkmate" | "capture" | "check";
+      piece: PieceRole;
+      takes: PieceRole | null;
+      gives: PieceRole | "nothing" | null;
+      costs: PieceRole | null;
+    }>();
     expectTypeOf<HabitResult>().toEqualTypeOf<{
       habit: Habit;
       applies: boolean;
@@ -112,6 +127,8 @@ describe("AC2 constants", () => {
     expect({
       CLOCK_GOAL_MOVE,
       CLOCK_GOAL_SHARE,
+      CLOCK_LATE_MOVE,
+      CLOCK_LATE_SHARE,
       WINNING_MIN,
       DEVELOP_MAX_MOVE,
       HABIT_COST_MIN,
@@ -121,11 +138,14 @@ describe("AC2 constants", () => {
       GOING_WELL_MIN_GAMES,
       GOING_WELL_MAX_SHARE,
       TREND_MIN_CHANGE,
+      TREND_MIN_CHECKED,
       WINDOW_GAMES,
       MIN_ANALYSED_GAMES,
     }).toEqual({
       CLOCK_GOAL_MOVE: 20,
       CLOCK_GOAL_SHARE: 0.5,
+      CLOCK_LATE_MOVE: 30,
+      CLOCK_LATE_SHARE: 0.2,
       WINNING_MIN: 80,
       DEVELOP_MAX_MOVE: 15,
       HABIT_COST_MIN: 5,
@@ -135,6 +155,7 @@ describe("AC2 constants", () => {
       GOING_WELL_MIN_GAMES: 5,
       GOING_WELL_MAX_SHARE: 0.1,
       TREND_MIN_CHANGE: 5,
+      TREND_MIN_CHECKED: 10,
       WINDOW_GAMES: 20,
       MIN_ANALYSED_GAMES: 5,
     });

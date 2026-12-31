@@ -16,6 +16,7 @@ import {
   MIN_ANALYSED_GAMES,
   type Thresholds,
   TREND_MIN_CHANGE,
+  TREND_MIN_CHECKED,
   WINDOW_GAMES,
 } from "../core/index.ts";
 import { pickByEvidence, rankHabits, storedFocus } from "../patterns/focus.ts";
@@ -27,8 +28,8 @@ export type Trend =
   | { kind: "compared"; before: number; change: "better" | "worse" | "same" }
   /** Two full windows are needed. */
   | { kind: "too_few_games"; missing: number }
-  /** The habit applied to no game of that window. */
-  | { kind: "never_applied"; group: "last" | "before" };
+  /** The habit applied to fewer than `TREND_MIN_CHECKED` games of that window: this many. */
+  | { kind: "too_few_checked"; group: "last" | "before"; games: number };
 
 /** The analysed games since the focus was picked. */
 export interface Progress {
@@ -140,9 +141,11 @@ function trendOf(
 ): Trend {
   const missing = 2 * windowSize(overrides) - analysed;
   if (missing > 0) return { kind: "too_few_games", missing };
-  if (now.games === 0) return { kind: "never_applied", group: "last" };
+  if (now.games < TREND_MIN_CHECKED)
+    return { kind: "too_few_checked", group: "last", games: now.games };
   const before = summaryOf(habitSummaries(db, { previous: true, overrides }), now.habit);
-  if (before.games === 0) return { kind: "never_applied", group: "before" };
+  if (before.games < TREND_MIN_CHECKED)
+    return { kind: "too_few_checked", group: "before", games: before.games };
   const change = now.slipGames - before.slipGames;
   return {
     kind: "compared",
@@ -181,10 +184,10 @@ function hasGames(db: Database): boolean {
   return db.prepare("SELECT 1 FROM plies WHERE is_mine = 1 LIMIT 1").get() !== undefined;
 }
 
-/** The clock that the rule of `keep_time` asks for; null when no game has a clock. */
-export function ruleGoalMs(db: Database): number | null {
+/** The clock that a rule of `keep_time` asks for; null when no game has a clock. */
+export function ruleGoalMs(db: Database, share: number = CLOCK_GOAL_SHARE): number | null {
   const base = baseOfNewestClockGame(db);
-  return base === null ? null : base * CLOCK_GOAL_SHARE;
+  return base === null ? null : base * share;
 }
 
 /** Of all stored games, analysed or not. */

@@ -1,6 +1,7 @@
 /**
- * The words of the example review (M2-04): what happened, and what the coach would say (spec 6.5).
- * The rules, the ideas and the free piece are the ones of `coach report` (`src/report/habit-words.ts`).
+ * The words of the example review (M2-04, M2-11): what happened, and what the coach would say (spec
+ * 6.5). The rules and what is said about a move are those of `coach report`
+ * (`src/report/habit-words.ts`).
  * Every other sentence is worked out from the position, except the notes, which explain a quiet
  * reply or a better move and were checked by hand.
  */
@@ -14,14 +15,15 @@ import {
   type Fen,
   HABITS,
   type Habit,
-  type Idea,
+  type HabitSlip,
+  type MissedIdea,
   type PieceRole,
   type San,
   type Uci,
 } from "../src/core/index.ts";
-import { habitRule } from "../src/report/habit-words.ts";
+import { habitRule, ideaSentence, slipSentence } from "../src/report/habit-words.ts";
 
-export { freePieceSentence, ideaSentence } from "../src/report/habit-words.ts";
+export { ideaSentence, slipSentence } from "../src/report/habit-words.ts";
 
 /** The base time the owner's answers are about: a 10-minute game. */
 const BASE_MS = 600_000;
@@ -31,22 +33,35 @@ export const RULES = Object.fromEntries(
   HABITS.map((habit) => [habit, habitRule(habit, BASE_MS * CLOCK_GOAL_SHARE)]),
 ) as Readonly<Record<Habit, string>>;
 
+/**
+ * What `coach report` says about one move, on top of the rule: for `look_at_reply` the overlooked
+ * reply or the piece they could win, then the idea; for the other habits the idea. Null: nothing.
+ */
+export function sayAbout(
+  habit: Habit,
+  { freePiece, reply }: Pick<HabitSlip, "freePiece" | "reply">,
+  idea: MissedIdea | null,
+  ply: number,
+): string | null {
+  const move = Math.ceil(ply / 2);
+  if (habit === "look_at_reply") return slipSentence({ move, freePiece, reply, idea });
+  return idea && ideaSentence(idea, move);
+}
+
 /** What the reply does, where "they could take your ..." doesn't say it. By game and ply. */
 const NOTES: Readonly<Record<string, string>> = {
   "missed-rook-skewer:55":
     "After your move, their bishop could give check. When your king moves away, they take the rook behind it.",
   "rapid-07:24":
     "Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.",
-  "rapid-08:35":
+  "rapid-07:26":
+    "Their pawn could then go to e5. That attacks your bishop and lets their queen attack your rook on a8.",
+  "rapid-07:112":
+    "After your move, their rook could give check on e8. When your king moves away, they take your rook behind it.",
+  "rapid-08:33":
     "After your move, their knight could give check on f3. Taking it costs you your queen or breaks up the pawns in front of your king.",
   "made-up-protect":
     "After your move, their bishop could take your knight on d4. If your queen takes back, their knight takes her.",
-  "made-up-win-piece":
-    "After your move, their knight could take your pawn on f7. There it attacks both your queen and your rook.",
-  "made-up-ahead-win-piece":
-    "You were in check. After your move, their knight could take your rook on c3.",
-  "made-up-ahead-trade":
-    "You were in check. After your move, their queen could give check again on f4 and then take your bishop on b4.",
 };
 
 /** The owner move an example is about. */
@@ -168,16 +183,14 @@ function developSentence(m: Moment): string {
 const opposite = (color: Color): Color => (color === "white" ? "black" : "white");
 
 /** One plain line on what happened. */
-export function whatHappened(m: Moment, idea: Idea | null): string {
+export function whatHappened(m: Moment): string {
   switch (m.habit) {
     case "look_at_reply":
       return replySentence(m);
-    case "careful_when_winning":
-      // The sentence about a trade says it already.
-      return idea === "trade" ? replySentence(m) : `You were ahead. ${replySentence(m)}`;
     case "develop_first":
       return developSentence(m);
+    case "careful_when_winning":
     case "keep_time":
-      throw new Error("keep_time is about the clock, so it has no position to show");
+      throw new Error(`No example of ${m.habit} in this set`);
   }
 }

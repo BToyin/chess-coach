@@ -33,9 +33,10 @@ describe("M2-05 AC1: focus first", () => {
       "Bring your pieces out first.",
       "",
       "In your next game: before you push a pawn or move the same piece again, ask if a",
-      "knight or bishop is still at home.",
+      "knight or bishop is still at home. If so, bring it out or castle.",
       "Why: an early move cost you while a knight or bishop was still at home in 5 of",
       "your last 19 games, and you didn't win 4 of them.",
+      "What you miss most: bring out a knight or bishop, or castle (5 times).",
       "So far: 3 of 10 games played. You kept to it in 2 of them.",
       "",
       "Going well: you keep some time for the end.",
@@ -103,7 +104,7 @@ describe("M2-05 AC1: focus first", () => {
       "evidence",
       "look_at_reply",
       [...times(3, "R-"), ...times(2, "+")],
-      "Why: you missed a check or a capture in 3 of your last 5 games, and you didn't win 3 of them.",
+      "Why: you overlooked their check or capture in 3 of your last 5 games, and you didn't win 3 of them.",
     ],
     [
       "evidence, ahead in pieces",
@@ -168,7 +169,7 @@ describe("M2-05 AC1: focus first", () => {
       start(times(32, "+"));
       play(db, times(8, "R-"));
       expect(text(lines(db))).toContain(
-        `${thatDay(20)} Before and now: you missed a check or a capture in 0 of the 20 games before, and in 8 of your last 20. That's worse.`,
+        `${thatDay(20)} Before and now: you overlooked their check or capture in 0 of the 20 games before, and in 8 of your last 20. That's worse.`,
       );
     });
 
@@ -285,7 +286,7 @@ describe("M2-05 AC3: also watch, going well", () => {
     play(db, [...times(3, "R-"), "R+", ...times(2, "D-"), ...times(3, "D+"), ...times(11, "+")]);
     pick(db, "look_at_reply", "evidence");
     expect(extras()).toEqual([
-      "Also watch: before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
+      "Also watch: before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle.",
       "Going well: you keep some time for the end.",
     ]);
     pick(db, "keep_time", "first");
@@ -425,7 +426,7 @@ describe("M2-05 AC8: better or worse", () => {
     twenties(8, 2);
     pick(db, "look_at_reply", "nothing_stands_out");
     expect(text(lines(db))).toContain(
-      "Before and now: you missed a check or a capture in 8 of the 20 games before, and in 2 of your last 20. That's better.",
+      "Before and now: you overlooked their check or capture in 8 of the 20 games before, and in 2 of your last 20. That's better.",
     );
   });
 

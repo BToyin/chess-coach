@@ -4,8 +4,8 @@
  */
 
 import type { Database } from "better-sqlite3";
-import { Chess } from "chessops/chess";
-import { makeFen, parseFen } from "chessops/fen";
+import type { Chess } from "chessops/chess";
+import { makeFen } from "chessops/fen";
 import type { Color, Square } from "chessops/types";
 import { isDrop } from "chessops/types";
 import { makeUci, opposite, parseUci } from "chessops/util";
@@ -23,7 +23,7 @@ import {
 } from "../core/index.ts";
 import { develops } from "./develop.ts";
 import { loadAnalysedGame, type OwnerMove } from "./load.ts";
-import { isAhead, replyUci } from "./position.ts";
+import { isAhead, positionOf, replyUci } from "./position.ts";
 
 /** A move the owner could play, and the position after it. */
 interface Candidate {
@@ -84,7 +84,7 @@ export function missedIdea(
   reply: Uci | null = null,
 ): MissedIdea | null {
   if (played === best) return null;
-  const before = Chess.fromSetup(parseFen(fenBefore).unwrap()).unwrap();
+  const before = positionOf(fenBefore);
   const choice: Choice = {
     fen: fenBefore,
     before,
@@ -228,7 +228,7 @@ function checkStrength(pos: Chess, uci: Uci): 0 | 1 | 2 {
 }
 
 /** Attacked: `side` could win at least a pawn there, if it were their move. */
-function isAttacked(pos: Chess, side: Color, square: Square): boolean {
+export function isAttacked(pos: Chess, side: Color, square: Square): boolean {
   return mostWon(pos, side, square) >= PIECE_VALUES.pawn;
 }
 

@@ -46,7 +46,7 @@ const wait = (n: number, there: string, back: string) =>
 const ITALIAN = "e4 e5 Nf3 Nc6 Bc4 Bc5";
 const PIRC = "e4 d6 d4 Nf6 Nc3 g6";
 const ITALIAN_TIP =
-  "Tip for the Italian: your bishop is already well placed on c4. Leave it there and castle.";
+  "Tip for the Italian: if nothing attacks your bishop on c4, leave it there and castle.";
 const PIRC_TIP = "Tip for the Pirc: put your bishop on g7 and castle before you play Bg4.";
 
 describe("M2-07 AC1: recognised", () => {
@@ -334,8 +334,8 @@ describe("M2-07 AC5: only there", () => {
             return game ? [[id.replace("fixture:", ""), game.opening, game.mistake]] : [];
           });
         expect(found).toEqual([
-          ["rapid-01", "italian", true], // 9.Bb5+; better was 9.Qa4+
-          ["rapid-01-no-clocks", "italian", true], // the same game
+          ["rapid-01", "italian", false], // 9.Bb5+: the knight on e5 attacked the bishop (M2-11)
+          ["rapid-01-no-clocks", "italian", false], // the same game
           ["rapid-03", "pirc", false],
           ["rapid-06", "italian", false],
           ["rapid-07", "pirc", false], // 10...Bg4 after ...Bg7 and castling

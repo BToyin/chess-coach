@@ -4,10 +4,13 @@
  */
 
 import type { Database } from "better-sqlite3";
+import { opposite, parseSquare } from "chessops/util";
 import { DEVELOP_MAX_MOVE, HABIT_COST_MIN, type Ply, type Square } from "../core/index.ts";
 import { getPlies } from "../db/repos/plies.ts";
 import { isCastling } from "./develop.ts";
+import { isAttacked } from "./ideas.ts";
 import { loadAnalysedGame, type OwnerMove } from "./load.ts";
+import { positionOf } from "./position.ts";
 
 /** In the order the report shows them. */
 export const OPENINGS = ["italian", "pirc"] as const;
@@ -48,15 +51,21 @@ function openingOf(plies: readonly Ply[]): Opening | null {
 }
 
 /**
- * Italian: the bishop on c4 moves again without capturing. Not when the engine's best move was
- * with that bishop too: then "leave it there" would be wrong.
+ * Italian: the bishop on c4 moves again without capturing. Not when it was attacked, or when the
+ * engine's best move was with that bishop too: then "leave it there" would be wrong.
  */
 function leavesC4(moves: readonly OwnerMove[], index: number): boolean {
   const move = moves[index];
   if (!move) return false;
   const { ply, numbers } = move;
   const bishopLeaves = ply.uci.startsWith("c4") && ply.san.startsWith("B") && !captures(ply);
-  return bishopLeaves && !numbers.bestUci.startsWith("c4");
+  return bishopLeaves && !numbers.bestUci.startsWith("c4") && !attackedOn(ply, "c4");
+}
+
+/** Whether the owner's piece on a square was attacked before a move, as the ideas define it. */
+function attackedOn({ fenBefore, side }: Ply, name: Square): boolean {
+  const square = parseSquare(name);
+  return square !== undefined && isAttacked(positionOf(fenBefore), opposite(side), square);
 }
 
 /** Pirc: ...Bg4 while the bishop hasn't been to g7, or the owner hasn't castled, or both. */

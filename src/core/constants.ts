@@ -140,6 +140,10 @@ export const TIME_THEME_MIN_SHARE = 0.4;
 export const CLOCK_GOAL_MOVE = 20;
 /** ...which must be at least this share of the base time (spec 6.5). */
 export const CLOCK_GOAL_SHARE = 0.5;
+/** `keep_time`: the later target, said when that goal was met but the clock then ran very low... */
+export const CLOCK_LATE_MOVE = 30;
+/** ...is at least this share of the base time (spec 6.5). */
+export const CLOCK_LATE_SHARE = 0.2;
 /** `careful_when_winning`: the owner is winning from this win chance up (spec 6.5). */
 export const WINNING_MIN = 80;
 /** ...and is ahead with at least this many pawns' worth more pieces (spec 6.5). */
@@ -162,6 +166,8 @@ export const GOING_WELL_MIN_GAMES = 5;
 export const GOING_WELL_MAX_SHARE = 0.1;
 /** "Better" or "worse" needs slip games to change by at least this many (spec 6.5). */
 export const TREND_MIN_CHANGE = 5;
+/** ...and the habit to apply to at least this many games in each group (spec 6.5). */
+export const TREND_MIN_CHECKED = 10;
 
 // ── Drill building (spec 6.6) ───────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 $ coach report --details
-# commit: 195bc99ae910820a78a25b979f3690f6d6695d24-dirty
+# commit: 511962954ddb28d59479a2045b5d09787408bb5a
 # exit code: 0
 
 YOUR FOCUS FOR 10 GAMES
@@ -20,7 +20,7 @@ ALL YOUR HABITS, LAST 12 GAMES
 Keep time for the end                         11           5                  4
 Look at their checks and captures             12           7                  5
 Stay careful when you're winning               8           2                  2
-Bring your pieces out first                   12           5                  3
+Bring your pieces out first                   12           3                  1
 
 YOUR CLOCK, LAST 12 GAMES
 Blunders in every 100 of your moves:
@@ -36,5 +36,3 @@ YOUR OPENINGS, LAST 12 GAMES
                    games  won  drawn  lost
 Italian, as White      4    3      0     1
 Pirc, as Black         3    1      0     2
-Tip for the Italian: your bishop is already well placed on c4. Leave it there
-and castle.

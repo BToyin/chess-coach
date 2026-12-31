@@ -57,14 +57,26 @@ describe("look_at_reply", () => {
     // 1.a3 h5 2.a4 h4 3.a5 h3 4.a6 hxg2 5.d3, and gxh1=Q takes the rook.
     const moves = "a2a3 h7h5 a3a4 h5h4 a4a5 h4h3 a5a6 h3g2 d2d3";
     const r = check({ moves, notes: { 5: { blunder: { reply: "g2h1q" } } } });
-    expect(r.results.look_at_reply.slips).toEqual([{ ply: 9, freePiece: "rook" }]);
+    expect(r.results.look_at_reply.slips).toEqual([
+      {
+        ply: 9,
+        freePiece: "rook",
+        reply: { kind: "capture", piece: "pawn", takes: "rook", gives: "nothing", costs: null },
+      },
+    ]);
   });
 
   it("takes nothing off when the piece that is taken back had captured nothing (M2-09)", () => {
     // 1.Nf3 e5 2.d4 exd4 3.Ne5 Nc6 4.Nd3 b6 5.Nb4 Nxb4: the knight moved to an empty square.
     const moves = "g1f3 e7e5 d2d4 e5d4 f3e5 b8c6 e5d3 b7b6 d3b4";
     const r = check({ moves, notes: { 5: { blunder: { reply: "c6b4" } } } });
-    expect(r.results.look_at_reply.slips).toEqual([{ ply: 9, freePiece: "knight" }]);
+    expect(r.results.look_at_reply.slips).toEqual([
+      {
+        ply: 9,
+        freePiece: "knight",
+        reply: { kind: "capture", piece: "knight", takes: "knight", gives: "nothing", costs: null },
+      },
+    ]);
   });
 });
 
@@ -72,10 +84,12 @@ describe("develop_first", () => {
   const slips = (moves: string, at: number, best: string) =>
     plies(check({ moves, notes: { [at]: { drop: 9, best } } }).results.develop_first.slips);
 
-  it("after castling queenside, the rook on d1 has already moved", () => {
-    // 1.d4 d5 2.Nc3 Nf6 3.Bf4 e6 4.Qd3 Be7 5.O-O-O O-O 6.Re1, with Bf1 and Ng1 at home
+  it("after castling queenside, a rook move counts when the better move develops (M2-11)", () => {
+    // 1.d4 d5 2.Nc3 Nf6 3.Bf4 e6 4.Qd3 Be7 5.O-O-O O-O 6.Re1, with Bf1 and Ng1 at home. Better was
+    // 6.Nf3, or 6.h3.
     const moves = "d2d4 d7d5 b1c3 g8f6 c1f4 e7e6 d1d3 f8e7 e1c1 e8g8 d1e1";
-    expect(slips(moves, 6, "h2h3")).toEqual([11]);
+    expect(slips(moves, 6, "g1f3")).toEqual([11]);
+    expect(slips(moves, 6, "h2h3")).toEqual([]);
   });
 
   it("no slip when the best move was with the rook that castling moved (M2-09)", () => {

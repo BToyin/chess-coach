@@ -12,22 +12,24 @@
   "look_at_reply": {
     "rule": "Before you move, look at every check and capture they would have, even from across the board.",
     "slips": {
-      "missed-rook-skewer move 4": "At move 4 the better move attacked their knight.",
+      "missed-rook-skewer move 4": "At move 4 you missed that their knight could take your pawn. The better move attacked their knight.",
       "missed-rook-skewer move 5": "At move 5 the better move attacked their knight.",
-      "missed-rook-skewer move 28": "At move 28 they had a dangerous check coming. The better move stopped it.",
-      "rapid-04 move 11": null,
-      "rapid-05 move 22": "At move 22 they were threatening checkmate. The better move stopped it.",
+      "missed-rook-skewer move 28": "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check.",
+      "rapid-04 move 11": "At move 11 you allowed checkmate by their knight.",
+      "rapid-05 move 22": "At move 22 you allowed checkmate by their queen. They were already threatening it. The better move stopped it.",
       "rapid-06 move 9": "At move 9 the better move attacked their queen.",
-      "rapid-07 move 56": null,
-      "rapid-08 move 17": null,
-      "rapid-08 move 18": "At move 18 the better move attacked their bishop.",
+      "rapid-07 move 56": "At move 56 you missed their rook check. It could cost you your rook.",
+      "rapid-08 move 17": "At move 17 you missed their knight check. It could cost you your queen.",
+      "rapid-08 move 18": "At move 18 you missed their knight check. It could cost you your queen. The better move attacked their bishop.",
       "rapid-08 move 19": null,
       "rapid-09 move 17": null,
-      "rapid-09 move 18": "At move 18 the better move brought out a knight.",
-      "rapid-09 move 19": null,
-      "made-up N04": "At move 6 you left a bishop that could be taken for free. At move 6 your bishop was attacked. The better move took it out of danger.",
-      "made-up N10": "At move 5 you left a knight that could be taken for free. At move 5 your knight was attacked. The better move protected it.",
-      "made-up N12": "At move 4 you could win a knight."
+      "rapid-09 move 18": "At move 18 you missed their knight check. The better move brought out a knight.",
+      "rapid-09 move 19": "At move 19 you missed their knight check.",
+      "made-up N04": "At move 6 you left a bishop they could win for a pawn. Your bishop was attacked. The better move took it out of danger.",
+      "made-up N10": "At move 5 you left a knight that could be taken for free. Your knight was attacked. The better move protected it.",
+      "made-up N12": "At move 4 you missed that their knight could take your pawn. You could win a knight.",
+      "made-up P04": "At move 6 you left a bishop they could win for a pawn. Your bishop was attacked. The better move took it out of danger.",
+      "made-up P09": "At move 5 you left a knight that could be taken for free. Your knight was attacked. The better move protected it."
     }
   },
   "careful_when_winning": {
@@ -42,14 +44,11 @@
     }
   },
   "develop_first": {
-    "rule": "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home.",
+    "rule": "Before you push a pawn or move the same piece again, ask if a knight or bishop is still at home. If so, bring it out or castle.",
     "slips": {
-      "missed-rook-skewer move 5": "At move 5 the better move attacked their knight.",
       "rapid-01 move 8": "At move 8 the better move was to castle.",
-      "rapid-01 move 9": null,
       "rapid-07 move 12": "At move 12 the better move brought out a knight.",
-      "rapid-07 move 13": "At move 13 the better move brought out a knight.",
-      "rapid-09 move 10": "At move 10 the better move attacked their bishop."
+      "rapid-07 move 13": "At move 13 the better move brought out a knight."
     }
   }
 }

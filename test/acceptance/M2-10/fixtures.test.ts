@@ -18,9 +18,6 @@ type Want = [Idea, PieceRole | null] | null;
 const RAPID_01: Record<number, Want> = {
   // 8.d5, best O-O. Nothing was attacked: Bxc3 and Bxf3 are even trades.
   15: ["develop", null],
-  // 9.Bb5+, best Qa4+. Ne5 attacked the bishop on c4, but the move played also saved it. Qa4+ wins
-  // the loose bishop on b4; it is a check, so no attack is named.
-  17: null,
 };
 
 const SLIPS: Record<string, Record<number, Want>> = {
@@ -65,8 +62,6 @@ const SLIPS: Record<string, Record<number, Want>> = {
     37: null,
   },
   "rapid-09": {
-    // 10...Ng4, best b5. It hits Bc4 (bxc4 dxc4: 3 - 1). Ng4 opens g7-c3, but Bxc3 bxc3 is even.
-    20: ["attack", "bishop"],
     // 17...Bxa1, best bxc4. Both win 2: rook for bishop, and bishop for pawn.
     34: null,
     // 18...bxc4, best Nd7. White's check, Nf6+, was safe, and it still is: Nxf6 Qxf6 is even.
@@ -77,8 +72,14 @@ const SLIPS: Record<string, Record<number, Want>> = {
   "rapid-10": {},
 };
 
-/** Blunders that are no slip in these habits: `slipIdea` answers for any analysed owner move. */
+/** Costly moves that are no slip in these habits: `slipIdea` answers for any analysed owner move. */
 const OTHERS: [string, number, Want][] = [
+  // 9.Bb5+, best Qa4+. Ne5 attacked the bishop on c4, but the move played also saved it. Qa4+ wins
+  // the loose bishop on b4; it is a check, so no attack is named. No slip of develop_first since
+  // M2-11, and nor is the next one: the best moves don't develop.
+  ["rapid-01", 17, null],
+  // 10...Ng4, best b5. It hits Bc4 (bxc4 dxc4: 3 - 1). Ng4 opens g7-c3, but Bxc3 bxc3 is even.
+  ["rapid-09", 20, ["attack", "bishop"]],
   // 26...Be6, best Bc6. Rd1 attacked the bishop on d7, but on e6 it was safe too (Bxe6 Rxe6).
   // Bc6 looks at the pawn on f3 only. No white piece can take on c6, so it offers no trade. The
   // owner was ahead, but without an idea it is no slip of careful_when_winning.
