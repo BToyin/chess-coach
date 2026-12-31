@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me build better habits, so 
 
 My chess.com rapid rating is below 1000. At this level games are decided by simple habits: keeping time for the end, looking at what the opponent can do, and bringing pieces out before pushing pawns. So the coach looks for the habits that show up across my games and gives me one to work on at a time.
 
-> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is being built: `coach report` shows my focus, and `coach report --last` says if my last game kept to it. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestones 1 and 2 are built. `coach init`, `sync` and `analyze` fetch and check my games. In the habit report, `coach report` shows my focus, and `coach report --last` says if my last game kept to it. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
