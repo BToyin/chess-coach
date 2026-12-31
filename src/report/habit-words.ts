@@ -425,10 +425,10 @@ function openingMove({ opening, idea: { id, san } }: OpeningIdeaNote): string {
   return `${opening === "pirc" ? "..." : ""}${id === "nfd7" ? "Nfd7" : san}`;
 }
 
-function openingIdeaText({ id, target, beforeCastling }: IdeaNote): string {
+function openingIdeaText({ id, target, canStillCastle }: IdeaNote): string {
   if (id === "b5" && target === null) return "gain space on that side.";
   const text = OPENING_IDEA_WORDS[id].replace("{piece}", target ?? "piece");
-  return beforeCastling ? `${text} You can do this before you castle.` : text;
+  return canStillCastle ? `${text} You can do this before you castle.` : text;
 }
 
 /** "In your Italian games, look for Nd5: jump into the centre and attack their queen." */

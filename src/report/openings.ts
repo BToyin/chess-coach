@@ -5,7 +5,6 @@
 
 import type { Database } from "better-sqlite3";
 import { OPENING_TIP_MIN_GAMES, type San, type Thresholds } from "../core/index.ts";
-import { isCastling } from "../patterns/develop.ts";
 import {
   gameOpening,
   OPENING_IDEAS,
@@ -22,8 +21,8 @@ export interface IdeaNote extends Pick<OpeningIdea, "id" | "target"> {
   move: number;
   /** Only the piece and where it goes: "Nd5" for "Ncd5", "Ng5" for "Ng5+". */
   san: San;
-  /** It is `d4`, and the owner hadn't castled yet. */
-  beforeCastling: boolean;
+  /** It is `d4`, and the owner still had the right to castle, on either side. */
+  canStillCastle: boolean;
 }
 
 /** The ideas of one game. The first of each list is the one that the reports name. */
@@ -124,15 +123,16 @@ function gameIdeas(db: Database, gameId: string): GameIdeas | null {
   const moves = loadAnalysedGame(db, gameId)?.moves;
   if (!found || !moves) return null;
   const { opening, mistake, missedIdeas, playedIdeas } = found;
-  const costs = new Map(moves.map(({ ply, numbers }) => [ply.ply, numbers.drop]));
-  const cost = ({ ply }: OpeningIdea) => costs.get(ply) ?? 0;
-  const castledAt = moves.find(({ ply }) => isCastling(ply.san))?.ply.ply ?? Infinity;
+  const byPly = new Map(moves.map((move) => [move.ply.ply, move]));
+  const cost = ({ ply }: OpeningIdea) => byPly.get(ply)?.numbers.drop ?? 0;
+  // Only White plays d4 as an idea, so only White's rights count.
+  const canCastle = (ply: number) => /[KQ]/.test(byPly.get(ply)?.ply.fenBefore.split(" ")[2] ?? "");
   const note = ({ ply, id, san, target }: OpeningIdea): IdeaNote => ({
     id,
     target,
     move: Math.ceil(ply / 2),
     san: `${/^[A-Z]/.exec(san) ?? ""}${/[a-h][1-8](?=[+#]?$)/.exec(san) ?? ""}`,
-    beforeCastling: id === "d4" && ply < castledAt,
+    canStillCastle: id === "d4" && canCastle(ply),
   });
   return {
     opening,
@@ -144,8 +144,8 @@ function gameIdeas(db: Database, gameId: string): GameIdeas | null {
 
 /** `notes`: one for each game, the newest game's first. */
 function countOf(notes: readonly IdeaNote[]): IdeaCount | null {
-  const version = ({ san, target, beforeCastling }: IdeaNote) =>
-    [san, target, beforeCastling].join();
+  const version = ({ san, target, canStillCastle }: IdeaNote) =>
+    [san, target, canStillCastle].join();
   const inGames = (note: IdeaNote) => notes.filter((n) => version(n) === version(note)).length;
   const [note] = notes.toSorted((a, b) => inGames(b) - inGames(a));
   return note ? { games: notes.length, note } : null;
