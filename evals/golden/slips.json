@@ -14,7 +14,7 @@
     "slips": {
       "missed-rook-skewer move 4": "At move 4 you missed that their knight could take your pawn. The better move attacked their knight.",
       "missed-rook-skewer move 5": "At move 5 the better move attacked their knight.",
-      "missed-rook-skewer move 28": "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
+      "missed-rook-skewer move 28": "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check.",
       "rapid-04 move 11": "At move 11 you allowed checkmate by their knight.",
       "rapid-05 move 22": "At move 22 you allowed checkmate by their queen. They were already threatening it. The better move stopped it.",
       "rapid-06 move 9": "At move 9 the better move attacked their queen.",

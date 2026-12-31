@@ -55,5 +55,24 @@
     "idea": "stop_check",
     "says": "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
     "rule": "Before you move, look at every check and capture they would have, even from across the board."
+  },
+  {
+    "id": "Q04",
+    "kind": "slip",
+    "game": "missed-rook-skewer",
+    "ply": 55,
+    "color": "white",
+    "fenBefore": "3r4/pB1bk3/4p3/5p2/2p2Br1/6P1/P1K2P1P/R3R3 w - - 0 28",
+    "uci": "e1d1",
+    "san": "Red1",
+    "bestUci": "a2a4",
+    "bestSan": "a4",
+    "habit": "look_at_reply",
+    "replyUci": "d7a4",
+    "replySan": "Ba4+",
+    "what": "After your move, their bishop could give check. When your king moves away, they take the rook behind it.",
+    "idea": "stop_check",
+    "says": "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check.",
+    "rule": "Before you move, look at every check and capture they would have, even from across the board."
   }
 ]

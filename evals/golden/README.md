@@ -1,6 +1,6 @@
 # The owner's answers (M2-04)
 
-**`habits.jsonl`** has one line per answered example: its `id` on the review page, the `habit`, the `kind` (`slip`, `look_alike` or `made_up`), the position (`fen`), the move played (`move`), the better move (`best`, or null) and the `answer` to "Is this fair advice?" (`yes`, `no` or `not sure`). E01 to E27 are from the first page, N01 to N13 from the second. P01 to P11 are from the third page (`evals/review-3.html`), Q01 to Q03 from a question in chat.
+**`habits.jsonl`** has one line per answered example: its `id` on the review page, the `habit`, the `kind` (`slip`, `look_alike` or `made_up`), the position (`fen`), the move played (`move`), the better move (`best`, or null) and the `answer` to "Is this fair advice?" (`yes`, `no` or `not sure`). E01 to E27 are from the first page, N01 to N13 from the second. P01 to P11 are from the third page (`evals/review-3.html`), Q01 to Q04 from questions in chat.
 
 **`slips.json`** has every slip the checks found when it was last saved, each habit's rule, and what the coach said about each slip: the check or capture that was overlooked, or the piece they could win, then the idea behind the better move (null: only the rule).
 
@@ -15,6 +15,12 @@
 - Q03 (P10): "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it."
 
 P03 wasn't asked again: it now reads as N01 did, which the owner called fair.
+
+**Q04 (P10 again), answered on 2026-12-31.** The review of PR 52 found "They were already threatening it" untrue: the check was possible before, but the rook wasn't in danger yet. So the sentence lost those words. The owner was asked in chat, without a board, at 16:45 with that reason, and again at 17:10 without it: "Is this sentence for P10 fair, yes or no?"
+
+- Q04 (P10): "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check."
+
+The reply, at 17:15, began "yes approve the PR." and went on with the answers to ten opening examples, the second question in that message. The sentence was the first question, so the "yes" is stored as the answer to Q04. Q03 stays as it was given, for the old words, and no longer counts.
 
 When something changed on purpose:
 

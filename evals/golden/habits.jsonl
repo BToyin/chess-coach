@@ -52,3 +52,4 @@
 {"id":"Q01","habit":"look_at_reply","kind":"slip","fen":"r1bq1rk1/2p2pp1/pp1p3p/3Pb1n1/P3p3/2N1N3/1PP1BPPP/R2QBRK1 w - - 2 17","move":"e2c4","best":"g1h1","answer":"yes"}
 {"id":"Q02","habit":"look_at_reply","kind":"slip","fen":"5R2/8/8/4kp2/4r3/5K2/8/8 b - - 14 56","move":"f5f4","best":"e4f4","answer":"yes"}
 {"id":"Q03","habit":"look_at_reply","kind":"slip","fen":"3r4/pB1bk3/4p3/5p2/2p2Br1/6P1/P1K2P1P/R3R3 w - - 0 28","move":"e1d1","best":"a2a4","answer":"yes"}
+{"id":"Q04","habit":"look_at_reply","kind":"slip","fen":"3r4/pB1bk3/4p3/5p2/2p2Br1/6P1/P1K2P1P/R3R3 w - - 0 28","move":"e1d1","best":"a2a4","answer":"yes"}

@@ -47,21 +47,21 @@ describe("M2-04 AC3: the owner's answers", () => {
   /** By hand, from the owner's replies. Everything else was a yes, but P02: "not sure". */
   const NO = ["E05", "E07", "E11", "E12", "E14", "E15", "E18", "E20", "E21", "E24", "E25", "E26"];
 
-  it("has 27, 13, 11 and 3 answers from the four sets, as the owner gave them", () => {
+  it("has 27, 13, 11 and 4 answers from the four sets, as the owner gave them", () => {
     const ids = (letter: string, n: number) =>
       Array.from({ length: n }, (_, i) => `${letter}${String(i + 1).padStart(2, "0")}`);
     expect(answers.map((a) => a.id)).toEqual([
       ...ids("E", 27),
       ...ids("N", 13),
       ...ids("P", 11),
-      ...ids("Q", 3),
+      ...ids("Q", 4),
     ]);
     const given = (answer: Answer["answer"]) =>
       answers.filter((a) => a.answer === answer).map((a) => a.id);
     expect(given("no")).toEqual([...NO, "N03", "P03", "P08"]);
     expect(given("not sure")).toEqual(["P02"]);
-    // 15 + 12 + 8 + 3.
-    expect(given("yes")).toHaveLength(38);
+    // 15 + 12 + 8 + 4.
+    expect(given("yes")).toHaveLength(39);
   });
 
   it("holds positions, moves and answers only, the same as on the pages", () => {
@@ -93,7 +93,7 @@ describe("M2-04 AC3: the owner's answers", () => {
     );
   });
 
-  it("the fourth set is three examples of the third with the sentences asked in chat", () => {
+  it("the fourth set is examples of the third with the sentences asked in chat", () => {
     const third = JSON.parse(read("evals/examples-3.json"));
     const asked = [
       ["Q01", "P01", "At move 17 you missed their knight check. It could cost you your queen."],
@@ -102,6 +102,12 @@ describe("M2-04 AC3: the owner's answers", () => {
         "Q03",
         "P10",
         "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
+      ],
+      // The review of PR 52: the rook wasn't in danger yet, so they weren't "already threatening it".
+      [
+        "Q04",
+        "P10",
+        "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check.",
       ],
     ];
     expect(JSON.parse(read("evals/examples-4.json"))).toEqual(
@@ -130,11 +136,11 @@ describe("M2-04 AC3: the owner's answers", () => {
     const second = counted.filter((id) => id.startsWith("N")).sort();
     expect(second).toEqual(["N01", "N02", "N05", "N07", "N09", "N11", "N13"]);
     // P01, P08 and P10 got new words and P03 is no longer named, so those four stop counting. The
-    // new words were asked again as Q01 to Q03.
+    // new words were asked again as Q01 to Q03, and P10 once more as Q04, so Q03 stops counting too.
     const third = counted.filter((id) => /^[PQ]/.test(id)).sort();
-    expect(third).toEqual(["P02", "P04", "P05", "P06", "P07", "P09", "P11", "Q01", "Q02", "Q03"]);
-    expect(["P01", "P03", "P08", "P10"].map((id) => reasons().get(id))).toEqual(
-      Array(4).fill("said"),
+    expect(third).toEqual(["P02", "P04", "P05", "P06", "P07", "P09", "P11", "Q01", "Q02", "Q04"]);
+    expect(["P01", "P03", "P08", "P10", "Q03"].map((id) => reasons().get(id))).toEqual(
+      Array(5).fill("said"),
     );
   });
 
@@ -195,7 +201,7 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
   it("prints per habit the slips found, the answers that count and the share called fair", () => {
     const { text, ok } = run();
     expect(ok).toBe(true);
-    // By hand from the answers: E04 E09 E23; E10 N01 P04 P05 P07 P09 Q01 Q02 Q03; N02 N05 N07 N09 N11
+    // By hand from the answers: E04 E09 E23; E10 N01 P04 P05 P07 P09 Q01 Q02 Q04; N02 N05 N07 N09 N11
     // N13; P06 P11, and P02 "not sure".
     const expected: Record<Habit, [string, string]> = {
       keep_time: ["too few to judge", "3 of 3 (100%)"],
@@ -209,8 +215,8 @@ describe("M2-04 AC4: pnpm eval:habits", () => {
       expect(about(text, h)).toContain(`Called fair: ${expected[h][1]}`);
     }
     expect(about(text, "develop_first")).toContain("Not called fair: P02");
-    // 40 + 11 + 3 answers; 3 + 9 + 6 + 3 count.
-    expect(text).toContain("Answers that no longer count: 33 of 54\n");
+    // 40 + 11 + 4 answers; 3 + 9 + 6 + 3 count.
+    expect(text).toContain("Answers that no longer count: 34 of 55\n");
     expect(text).toContain("Changed since slips.json was saved: nothing");
   });
 
