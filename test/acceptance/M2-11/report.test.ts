@@ -176,15 +176,18 @@ describe("M2-11 AC3: a reply that only took back, and an idea", () => {
 });
 
 describe("M2-11 AC4: after move 20", () => {
-  /** 30 moves, with these clocks. Every other clock is far above the limit. */
-  const clocks = (base: number, at: Record<number, number>): GameSpec => ({
-    moves: shuffle(30),
+  /** This many moves, with these clocks. Every other clock is far above the limit. */
+  const clocks = (base: number, at: Record<number, number | null>, moves = 30): GameSpec => ({
+    moves: shuffle(moves),
     base,
     notes: Object.fromEntries(
-      Array.from({ length: 30 }, (_, i) => [i + 1, { clock: at[i + 1] ?? base * 0.6 }]),
+      Array.from({ length: moves }, (_, i) => {
+        const clock = at[i + 1];
+        return [i + 1, { clock: clock === undefined ? base * 0.6 : clock }];
+      }),
     ),
   });
-  const LATE = /Good until move 20|left at move 30/;
+  const LATE = /Good until move|left at move 30|after move 30/;
 
   it.each([
     // base, clock at move 20, at move 28, at move 29, the lowest, 20% of the base
@@ -210,16 +213,52 @@ describe("M2-11 AC4: after move 20", () => {
   );
 
   it("first very low at move 21: after move 20", () => {
-    playLast(db, "white", "keep_time", clocks(600_000, { 20: 300_000, 21: 59_999 }));
+    playLast(db, "white", "keep_time", clocks(600_000, { 20: 300_000, 21: 59_999 }, 21));
     expect(takeaway(db)).toContain("you ran down to 0:59. In your next game: have 2 minutes left");
+  });
+
+  /** The low clock comes at move 35, so both sentences end with the same fact. */
+  const AT_35 = "At move 35 you ran very low on time.";
+  const have = (low: string, goal: string) =>
+    `Good until move 20, but then you ran down to ${low}. In your next game: have ${goal} left at move 30. ${AT_35}`;
+  const spendLess = (low: string) =>
+    `Good until move 30, but then you ran down to ${low}. In your next game: after move 30, spend less time on each move. ${AT_35}`;
+
+  it.each<[string, number, number | null, number, string]>([
+    ["10 minutes, just under 2:00 at move 30", 600_000, 119_999, 41_900, have("0:41", "2 minutes")],
+    ["10 minutes, exactly 2:00", 600_000, 120_000, 41_900, spendLess("0:41")],
+    ["10 minutes, well above", 600_000, 250_000, 41_900, spendLess("0:41")],
+    ["10 minutes, not known", 600_000, null, 41_900, have("0:41", "2 minutes")],
+    ["15 minutes, just under 3:00", 900_000, 179_999, 80_000, have("1:20", "3 minutes")],
+    ["15 minutes, exactly 3:00", 900_000, 180_000, 80_000, spendLess("1:20")],
+    ["15 minutes, not known", 900_000, null, 80_000, have("1:20", "3 minutes")],
+  ])("the clock at move 30: %s", (_, base, at30, low, want) => {
+    const spec = clocks(base, { 20: base / 2, 30: at30, 35: low }, 35);
+    playLast(db, "white", "keep_time", spec);
+    expect(takeaway(db)).toBe(want);
+    db.close();
+    db = emptyDb();
+    playLast(db, "black", "look_at_reply", spec); // the clock as the other habit
+    expect(takeaway(db)).toBe(want);
+  });
+
+  it("very low at move 29, and the game ended there: the late goal", () => {
+    playLast(db, "white", "keep_time", clocks(600_000, { 20: 300_000, 29: 41_900 }, 29));
+    expect(takeaway(db)).toBe(
+      "Good until move 20, but then you ran down to 0:41. In your next game: have 2 minutes left at move 30. At move 29 you ran very low on time.",
+    );
   });
 
   it.each([
     ["very low before move 20 only", { 10: 20_000, 20: 330_000 }],
     ["very low before move 20 and again after it", { 10: 20_000, 20: 330_000, 28: 15_000 }],
     ["the goal missed, then very low", { 20: 299_999, 28: 50_000 }],
+    [
+      "the goal missed, 2:00 left at move 30, then very low",
+      { 20: 299_999, 30: 120_000, 35: 50_000 },
+    ],
   ])("%s: the usual rule", (_, at) => {
-    playLast(db, "white", "keep_time", clocks(600_000, at));
+    playLast(db, "white", "keep_time", clocks(600_000, at, 35));
     expect(takeaway(db)).toContain(RULE_CLOCK);
     expect(takeaway(db)).not.toMatch(LATE);
   });

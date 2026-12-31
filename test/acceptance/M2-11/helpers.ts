@@ -283,12 +283,13 @@ export const COSTS: ReplyCase[] = [
   },
   {
     // The same. Better was 4.c3, which closes the bishop's line to the king.
+    // Before 4.Bg5 the check cost no piece, so they weren't threatening that yet.
     name: "the cost, then the idea",
     moves: "d2d4 e7e6 g1f3 g8f6 h2h3 h7h6 c1g5",
     reply: "f8b4 c2c3 h6g5 f3g5",
     best: "c2c3",
     want: checkBy("bishop", "bishop"),
-    says: "At move 4 you missed their bishop check. It could cost you your bishop. They were already threatening it. The better move stopped it.",
+    says: "At move 4 you missed their bishop check. It could cost you your bishop. The better move stopped that check.",
   },
   {
     // The same, but the stored line stops before their next move.

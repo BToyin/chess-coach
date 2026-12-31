@@ -179,7 +179,7 @@ describe("M2-06 AC9: the idea, on the fixture games", () => {
     // Slips at moves 4, 5 and 28; move 28 cost most.
     expect(text((await report({ last: true })).out)).toContain(
       "have, even from across the board. It went wrong at moves 4, 5 and 28. " +
-        "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it. ",
+        "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check. ",
     );
     // Slips at moves 17, 18 and 19; move 17 cost most.
     focusOn("look_at_reply", "rapid-09");

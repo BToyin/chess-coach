@@ -69,7 +69,7 @@ const SLIPS: Slip[] = [
     game: "missed-rook-skewer",
     ply: 55,
     reply: check("bishop", "rook"),
-    says: "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
+    says: "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check.",
   },
   {
     // 11.Bf4 Nf3#: nothing can take on f3, and the knight covers d2, the king's only free square.
@@ -244,6 +244,21 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
     const html = readFileSync(join(home, ".chess-coach", "reports", "focus-example.html"), "utf8");
     const header = html.slice(html.indexOf("<header>"), html.indexOf("</header>"));
     expect(header).toContain(sentence);
+  });
+});
+
+describe("M2-11 AC4: rapid-07, 6:52 left at move 20", () => {
+  it("3:29 left at move 30, first very low at move 50, 0:21 at the end: good until move 30", () => {
+    const printed = trying(() => {
+      db.prepare(
+        "UPDATE games SET end_time = -1 WHERE end_time > (SELECT end_time FROM games WHERE id = ?)",
+      ).run(gameId("rapid-07"));
+      pick(db, "keep_time", "evidence");
+      return takeaway(db);
+    });
+    expect(printed).toBe(
+      "Good until move 30, but then you ran down to 0:21. In your next game: after move 30, spend less time on each move. At move 50 you ran very low on time.",
+    );
   });
 });
 

@@ -288,7 +288,7 @@ describe("M2-11 AC9: the third page's own rules", () => {
       P01: "At move 17 you missed their knight check. It could cost you your queen.",
       P03: "At move 9 the better move attacked their queen.",
       P08: "At move 56 you missed their rook check. It could cost you your rook.",
-      P10: "At move 28 you missed their bishop check. It could cost you your rook. They were already threatening it. The better move stopped it.",
+      P10: "At move 28 you missed their bishop check. It could cost you your rook. The better move stopped that check.",
     };
     expect(fresh.examples).toEqual(examples.map((e) => ({ ...e, says: now[e.id] ?? e.says })));
   });
