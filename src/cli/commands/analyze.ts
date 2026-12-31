@@ -24,6 +24,7 @@ import {
   ALLOWED_MATE_MAX,
   ANALYZE_RECENT_GAMES,
   BLUNDER_DROP,
+  CHESSCOM_RETRY_AFTER_MAX_MS,
   ChessComNotFoundError,
   ChessComRateLimitedError,
   ChessComUnavailableError,
@@ -295,10 +296,11 @@ export function configure(command: Command): void {
       "after",
       `
 First downloads your new games from chess.com, exactly as "coach sync" does, and prints one
-line: "Checked chess.com: 2 new games." If chess.com can't be reached, or keeps answering
-"too many requests", it prints a warning and analyses the games already saved. If chess.com
-doesn't know your username, it stops with the error and its fix. --no-sync skips the
-download and analyses only the games already saved.
+line: "Checked chess.com: 2 new games." A "too many requests" answer is retried after a
+pause. If chess.com can't be reached, still answers "too many requests" after the retries,
+or asks for a wait of more than ${CHESSCOM_RETRY_AFTER_MAX_MS / 60_000} minutes, the command prints a warning and analyses
+the games already saved. If chess.com doesn't know your username, it stops with the error
+and its fix. --no-sync skips the download and analyses only the games already saved.
 
 Then evaluates your ${ANALYZE_RECENT_GAMES} most recent games that are not analysed yet, newest first, with
 Stockfish (engine.path in ~/.chess-coach/config.json). --recent <n> looks at your n most
