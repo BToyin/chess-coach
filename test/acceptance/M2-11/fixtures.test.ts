@@ -265,8 +265,9 @@ describe("M2-11 AC4: rapid-07, 6:52 left at move 20", () => {
       pick(db, "keep_time", "evidence");
       return takeaway(db);
     });
+    // The opening after it was added by M2-13.
     expect(printed).toBe(
-      "Good until move 30, but then you ran down to 0:21. In your next game: after move 30, spend less time on each move. At move 50 you ran very low on time.",
+      "Good until move 30, but then you ran down to 0:21. In your next game: after move 30, spend less time on each move. At move 50 you ran very low on time. You played the Pirc, with a typical idea at move 10: ...Bg4.",
     );
   });
 });
