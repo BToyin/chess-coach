@@ -1,5 +1,5 @@
 $ TZ=UTC coach report --last
-# commit: fc60b7a5a913967c0dcfa3aa221a95e62b2bdff5
+# commit: 704dafd919ed90c0e50680418506fa4ad980307e
 # exit code: 0
 
 Your last game: 2026-01-31 12:00, rapid 10 min, you played White, you lost on time.
@@ -9,7 +9,7 @@ You played this game before you got this focus.
 In your next game: before you move, look at every check and capture they would
 have, even from across the board.
 It went wrong at moves 4, 5 and 28.
-At move 28 you missed their bishop check. It could cost you your rook. They were
-already threatening it. The better move stopped it.
+At move 28 you missed their bishop check. It could cost you your rook. The
+better move stopped that check.
 
 To see your worst moves on a board, run "coach report --last --board".
