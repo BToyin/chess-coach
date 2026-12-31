@@ -29,7 +29,8 @@ The rules and sentences are in spec 6.5. The contracts are `MissedReply`, `Habit
 | `freePiece`, otherwise | "At move 9 you left a rook they could win." |
 | Several `freePiece` slips in one game | "You left pieces they could win: a bishop at move 6 and a rook at move 9." |
 | The idea, right after a sentence about the same move | Without "At move N": "The better move attacked their queen." |
-| `stop_check` after a named check, or `stop_mate` after a named checkmate, of the same move | "They were already threatening it. The better move stopped it." |
+| `stop_check` after a named check that wins a piece (`costs`), of the same move | "The better move stopped that check." |
+| `stop_check` after another named check, or `stop_mate` after a named checkmate, of the same move | "They were already threatening it. The better move stopped it." |
 
 **Details for `look_at_reply` in `coach report --last`** (the Tester's questions, settled 2026-12-28):
 
@@ -50,7 +51,7 @@ Audit rows 3 to 6 are in the spec's tables: "you overlooked their check or captu
 - **AC1 The reply.** Given a `look_at_reply` slip, then its `reply` has the kind, piece and captured piece of spec 6.5, for both colours, also for a discovered check (the piece that gives it), a castling check (the rook), en passant and a promotion. Given a capture without check that wins less than 1 pawn by SEE (what a piece taken back had just captured is taken off), then `reply` is null; with check, it is named as a check. Given a check after which the opponent's next move in the stored line wins at least `WINS_MATERIAL_SEE`, less what the owner took in between, then `costs` is the piece taken; else null.
 - **AC2 For free or not.** Given a slip with a `freePiece`, then `reply.gives` is "nothing" when the capture wins the whole piece, the capturing piece when that is exactly what they lose, else null. Which slips have a `freePiece` doesn't change.
 - **AC3 In the reports.** Given such a slip, then `coach report --last` names the costliest slip's reply with the sentences above and `coach report --board` names its example's. With one slip that has a sentence, "It went wrong at move N." is left out; with more, the line with all the move numbers stays. No fact is said twice, and the idea of the same move follows it.
-- **AC4 After move 20.** Given a met goal and a clock that first ran very low after move 20, then `--last` says the sentence of spec 6.5 with the late goal of the rule's base time.
+- **AC4 After move 20.** Given a met goal and a clock that first ran very low after move 20, then `--last` says the sentence of spec 6.5 with the late goal of the rule's base time. Given the clock at move 30 still met that late goal, then it says the "Good until move 30" sentence instead (review of PR 52; rapid-07).
 - **AC5 `develop_first`.** Given a repeated piece move, then it is a slip only when the engine's best move develops. The rule ends with "If so, bring it out or castle."
 - **AC6 Italian.** Given the bishop on c4 was attacked before it moved, then the mistake isn't counted. The tip is the new one.
 - **AC7 Better or worse.** Given fewer than `TREND_MIN_CHECKED` games in either group where the habit applies, then nothing is said about better or worse, and `--details` says why with the number of games.
