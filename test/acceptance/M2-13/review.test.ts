@@ -1,21 +1,21 @@
 /**
- * M2-13 AC8: the page where the owner judges the opening ideas. Until the answers are in, it must be
- * what today's code makes and say today's sentences. After that, keep the files as they were read
- * and check their hash instead, as in `M2-04/review.test.ts`.
+ * M2-13 AC8: the page where the owner judged the opening ideas, and the answers. The page and its
+ * data are kept as they were read. The coach must still say exactly those sentences: after a change
+ * of words, ask the owner again (`evals/golden/README.md`).
  */
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { makeSan } from "chessops/san";
 import { parseUci } from "chessops/util";
 import { beforeAll, describe, expect, it } from "vitest";
-import { dataText, OPENINGS_DATA_FILE, OPENINGS_PAGE_FILE } from "../../../evals/build-review.ts";
+import { OPENINGS_DATA_FILE, OPENINGS_PAGE_FILE } from "../../../evals/build-review.ts";
 import { withAnalysedGames } from "../../../evals/examples.ts";
 import {
   collectOpeningExamples,
   MADE_UP_OPENINGS,
   type OpeningExample,
 } from "../../../evals/openings.ts";
-import { OPENINGS_PAGE, renderReviewPage } from "../../../evals/page.ts";
 import { position } from "../../../evals/words.ts";
 import { HABIT_COST_MIN } from "../../../src/core/index.ts";
 import { checkFile } from "../../privacy/privacy.ts";
@@ -23,6 +23,8 @@ import { checkFile } from "../../privacy/privacy.ts";
 const data = readFileSync(OPENINGS_DATA_FILE, "utf8");
 const page = readFileSync(OPENINGS_PAGE_FILE, "utf8");
 const examples: OpeningExample[] = JSON.parse(data);
+const ANSWERS = "evals/golden/openings.jsonl";
+const answers = readFileSync(new URL(`../../../${ANSWERS}`, import.meta.url), "utf8");
 
 let fresh: OpeningExample[];
 beforeAll(async () => {
@@ -99,9 +101,35 @@ const visible = (html: string) =>
 const sections = page.split('<section class="card example"').slice(1);
 
 describe("M2-13 AC8: the review of the opening ideas", () => {
-  it("the page and its data are what the generator makes today", () => {
-    expect(data).toBe(dataText(fresh));
-    expect(page).toBe(renderReviewPage(fresh, OPENINGS_PAGE));
+  it("the page and its data are kept as the owner saw them", () => {
+    const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+    expect(hash(page)).toBe("7b5f3f052bdf3ba3817de2eff1121c8159f3907bedfabf3630234c8f449432f5");
+    expect(hash(data)).toBe("1666ab5a7c85bfd523caefd0c1b0b5be939edc5dac33a6c293f9b06b3e694106");
+  });
+
+  it("the coach still says exactly what the owner judged, about the same moves", () => {
+    const said = (list: OpeningExample[]) => list.map((e) => [e.id, e.says]);
+    expect(said(fresh), "ask the owner about the new words").toEqual(said(examples));
+    expect(fresh).toEqual(examples);
+  });
+
+  it("the owner's answers of 2026-12-31: ten times yes, for the ideas on the page", () => {
+    /** By hand from spec 6.5: the idea in each example. */
+    const ideas = ["nd5", "ng4", "d4", "b5", "f7", "break", "c3", "e5", "pin", "d4"];
+    const lines = answers.trimEnd().split("\n");
+    expect(lines.map((line) => JSON.parse(line))).toEqual(
+      examples.map((e, i) => ({
+        id: e.id,
+        opening: e.opening,
+        idea: ideas[i],
+        result: e.id === "O10" ? "played" : "missed",
+        fen: e.fenBefore,
+        move: e.uci,
+        best: e.bestUci,
+        answer: "yes",
+      })),
+    );
+    expect(checkFile(ANSWERS, answers)).toEqual([]);
   });
 
   it("O01 to O10: the moves and the sentences worked out by hand", () => {
