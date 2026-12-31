@@ -430,7 +430,7 @@ Opening notes are never the focus: they are details of `develop_first`. They hol
 
 | Opening | Idea | True of a move when | Said after "the typical idea was" |
 |---|---|---|---|
-| Italian | `d4` | A pawn goes from d2 or d3 to d4 | d4: open the centre. You can do this before you castle. (The last sentence only if the owner hasn't castled.) |
+| Italian | `d4` | A pawn goes from d2 or d3 to d4 | d4: open the centre. You can do this before you castle. (The last sentence only if the owner still has the right to castle, on either side.) |
 | Italian | `c3` | A pawn goes from c2 to c3, no white pawn has reached d4 yet, d4 is empty, and a white pawn stands on d2 or d3 | c3: prepare d4, so that a pawn can take back in the centre. |
 | Italian | `nd5` | A knight goes from c3 to d5 and attacks a queen, rook, bishop or knight (the most valuable is named) | Nd5: jump into the centre and attack their {piece}. |
 | Italian | `e5` | A pawn goes from e4 to e5 and attacks a knight | e5: chase their knight away with the pawn. |
@@ -442,14 +442,14 @@ Opening notes are never the focus: they are details of `develop_first`. They hol
 | Pirc | `pin` | A bishop goes to g4 with a white knight on f3, the queen on d1 and nothing on e2, so that the knight is pinned, once ...Bg7 and castling have been done | ...Bg4: pin the knight, which guards their centre. |
 
 - A capture is never one of these ideas: taking back isn't "jumping into the centre".
-- Moves are named as in the table, without "+" and without extra letters ("Nd5", never "Ncd5"). When the games of a count differ (the attacked piece, Ng5 or Qb3, ...e5 or ...c5), the version seen in most games is named; ties go to the newest game. d4 before and after castling are two versions as well. A game that missed two versions of one idea counts for the costlier one.
+- Moves are named as in the table, without "+" and without extra letters ("Nd5", never "Ncd5"). When the games of a count differ (the attacked piece, Ng5 or Qb3, ...e5 or ...c5), the version seen in most games is named; ties go to the newest game. d4 with and without the right to castle are two versions as well. A game that missed two versions of one idea counts for the costlier one.
 - Two missed ideas in one game that cost the same: the first one is named.
 - When the takeaway of `--last` has just said that the better move of the same turn attacked the same piece, the opening sentence ends at "jump into the centre."
 - Castling and bringing pieces out are ideas of `develop_first`, so they aren't repeated here.
 - Black's moves are written with "..." in front. These sentences name moves, although the reports otherwise avoid move codes: a typical move can't be recognised without its name.
 - `coach report --last`: "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre and attack their queen." If several were missed, the costliest is named. If none was, the last idea played: "You played the Italian, with a typical idea at move 5: d4." With neither, nothing.
 - `coach report`: "In your Italian games, look for Nd5: jump into the centre and attack their queen." for the idea missed in most games, if in at least `OPENING_TIP_MIN_GAMES` (2).
-- `coach report --details` lists the ideas missed and played per opening, with the number of games.
+- `coach report --details` lists the ideas missed and played per opening, with the number of games. An idea is explained only if it was missed; a played one just has its count.
 
 Reports stay at a beginner's reading level: no move codes, engine lines, win percentages or terms such as "refutation", outside `--board`.
 
