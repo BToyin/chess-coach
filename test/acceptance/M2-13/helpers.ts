@@ -63,7 +63,8 @@ const CASTLED = `${PIRC} Nf3 Bg7 Be2 O-O O-O`;
 /** Black castled, the knight on f3 is in front of the queen, and e2 is empty. */
 const PINNABLE = "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O O-O";
 
-const CASTLED_D4 = "d4: open the centre.";
+/** White can't castle any more, or already has. */
+const NO_CASTLING_D4 = "d4: open the centre.";
 const D4 = "d4: open the centre. You can do this before you castle.";
 const C3 = "c3: prepare d4, so that a pawn can take back in the centre.";
 const nd5 = (piece: string) => `Nd5: jump into the centre and attack their ${piece}.`;
@@ -93,7 +94,25 @@ export const TRUE: TrueCase[] = [
   white("d4", "from d2", TWO_KNIGHTS, "d4", D4),
   white("d4", "from d3", `${BC4} Bc5 c3 Nf6 d3 d6`, "d4", D4),
   white("d4", "only the other side has castled", `${BC4} Bc5 c3 Nf6 d3 O-O`, "d4", D4),
-  white("d4", "after castling", `${BC4} Bc5 O-O Nf6 d3 d6`, "d4", CASTLED_D4),
+  white("d4", "after castling", `${BC4} Bc5 O-O Nf6 d3 d6`, "d4", NO_CASTLING_D4),
+  // Not castled, but the right to castle is gone on both sides.
+  white(
+    "d4",
+    "the king moved without castling",
+    `${BC4} Bc5 c3 Bxf2+ Kxf2 Qe7`,
+    "d4",
+    NO_CASTLING_D4,
+  ),
+  white(
+    "d4",
+    "the king went out and back",
+    `${BC4} Bc5 d3 Nf6 Ke2 d6 Ke1 h6`,
+    "d4",
+    NO_CASTLING_D4,
+  ),
+  white("d4", "both rooks moved", `${BC4} Bc5 Nc3 Nf6 Rb1 d6 Rg1 h6`, "d4", NO_CASTLING_D4),
+  white("d4", "only the king's rook moved", `${BC4} Bc5 d3 Nf6 Rg1 h6`, "d4", D4),
+  white("d4", "only the queen's rook moved", `${BC4} Bc5 Nc3 Nf6 Rb1 h6`, "d4", D4),
   white("c3", "before d4", `${BC4} Bc5`, "c3", C3),
   white("c3", "with the pawn on d3", `${BC4} Bc5 d3 Nf6`, "c3", C3),
   white("nd5", "the queen on f6", `${BC4} Qf6 Nc3 Bc5`, "Nd5", nd5("queen"), "queen"),
@@ -250,8 +269,11 @@ export const NEAR: IdeaCase[] = [
   nearBlack("b5: the pawn goes to b6", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 c6 d3", "b6"),
   nearBlack("pin: ...Bg7, but not castled", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3", "Bg4"),
   nearBlack("pin: castled, but no ...Bg7", "e4 d6 Nf3 Nf6 Nc3 e5 Bc4 Be7 d3 O-O O-O", "Bg4"),
-  nearBlack("pin: no knight on f3", "e4 d6 Nc3 Nf6 Bc4 g6 d3 Bg7 Nge2 O-O O-O", "Bg4"),
-  nearBlack("pin: the queen isn't on d1", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O Qe2", "Bg4"),
+  // Nothing stands on e2 in these two.
+  nearBlack("pin: no knight on f3", "e4 d6 Nc3 Nf6 Bc4 g6 d3 Bg7 Nh3 O-O O-O", "Bg4"),
+  nearBlack("pin: the queen is on d2", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O Bf4 h6 Qd2", "Bg4"),
+  nearBlack("pin: a knight on e2, none on f3", "e4 d6 Nc3 Nf6 Bc4 g6 d3 Bg7 Nge2 O-O O-O", "Bg4"),
+  nearBlack("pin: the queen on e2", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O Qe2", "Bg4"),
   nearBlack("pin: a bishop on e2", CASTLED, "Bg4"),
   nearBlack("pin: a knight on e2", `${PINNABLE} h6 Ne2`, "Bg4"),
   nearBlack("pin: a capture", "e4 d6 Nf3 Nf6 Nc3 g6 Bc4 Bg7 d3 O-O g4", "Bxg4"),

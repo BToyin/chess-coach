@@ -50,6 +50,11 @@ const again = (n: number, game: OpeningGame) => Array.from({ length: n }, () => 
 const NAME = { white: "Italian", black: "Pirc" };
 const dots = (color: OpeningGame["color"], move: string) =>
   color === "black" ? `...${move}` : move;
+const BEFORE_CASTLING = "You can do this before you castle.";
+/** The sentence about castling is there exactly when this case has it. */
+const checkCastling = (printed: string, { says }: { says: string }) =>
+  expect(printed.includes("before you castle")).toBe(says.includes(BEFORE_CASTLING));
+const D4_CASES = TRUE.filter((c) => c.id === "d4");
 const OPENING_WORDS = /italian|pirc|typical/i;
 /** Nothing went wrong and the goal was met: the rule again. */
 const KEEP =
@@ -61,7 +66,7 @@ describe("M2-13 AC4: coach report --last", () => {
     const want = `You played the ${NAME[c.color]}. At move ${moveNumber(c)} the typical idea was ${c.says}`;
     // After the takeaway, which is another habit's rule when the better move brought out a piece.
     expect(takeaway(db).startsWith("In your next game")).toBe(true);
-    expect(takeaway(db).endsWith(` ${want}`)).toBe(true);
+    expect(takeaway(db).slice(-want.length - 1)).toBe(` ${want}`);
     expect(printedLast(db).match(/You played the/g)).toHaveLength(1);
     for (const line of lastFocusLines(lastFocusReport(db), "UTC"))
       expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
@@ -161,6 +166,7 @@ describe("M2-13 AC6: one line in coach report", () => {
     expect(report()).not.toMatch(OPENING_WORDS);
     add(missing(c));
     expect(report()).toContain(`In your ${NAME[c.color]} games, look for ${c.says}`);
+    checkCastling(report(), c);
     expect(tipsIn(report())).toHaveLength(1);
     for (const line of reportLines(db)) expect(line.length).toBeLessThanOrEqual(LINE_WIDTH);
   });
@@ -202,14 +208,9 @@ describe("M2-13 AC6: one line in coach report", () => {
     expect(tipsIn(report())).toHaveLength(1);
   });
 
-  it("d4 after castling: nothing about castling", () => {
-    add(...again(2, missing(caseOf("d4", "after castling"))));
-    expect(report()).toContain("look for d4: open the centre.");
-    expect(report()).not.toContain("before you castle");
-  });
-
   /** Two versions of an idea: the one in most games, or else in the newest game, is named. */
   it.each<[IdeaId, string, string]>([
+    ["d4", "from d2", "the king moved without castling"],
     ["nd5", "queen", "knight on f6"],
     ["f7", "Ng5 with the bishop on c4", "Qb3 behind"],
     ["break", "...e5", "...c5"],
@@ -218,6 +219,7 @@ describe("M2-13 AC6: one line in coach report", () => {
     const [a, b] = [caseOf(id, one), caseOf(id, other)];
     const says = (c: typeof a) => {
       expect(report()).toContain(`look for ${c.says}`);
+      checkCastling(report(), c);
       expect(tipsIn(report())).toHaveLength(1);
     };
     add(missing(a), missing(b));
@@ -278,6 +280,17 @@ describe("M2-13 AC5: coach report --details", () => {
     expect(details()).toMatch(/\b6\b/);
     expect(details()).toMatch(/missed/i);
     expect(details()).toMatch(/played/i);
+  });
+
+  it.each(D4_CASES)("before you castle, only while that is possible: $name", (c) => {
+    add(missing(c));
+    expect(near("d4")).toMatch(/missed.*Open the centre\./i);
+    checkCastling(details(), c);
+    add(missing(c)); // now the line of coach report is printed above it too
+    checkCastling(details(), c);
+    expect(oneLine(detailsLines(db)).split(BEFORE_CASTLING)).toHaveLength(
+      c.says.includes(BEFORE_CASTLING) ? 3 : 1,
+    );
   });
 
   it("two versions of an idea: one name, and the number of all the games", () => {
