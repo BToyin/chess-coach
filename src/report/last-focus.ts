@@ -7,6 +7,7 @@ import type { Database } from "better-sqlite3";
 import {
   CLOCK_GOAL_MOVE,
   CLOCK_GOAL_SHARE,
+  CLOCK_LATE_MOVE,
   CLOCK_LATE_SHARE,
   type Focus,
   HABITS,
@@ -67,6 +68,8 @@ export interface LateClock {
   lowestClockMs: number;
   /** The clock to have left at move `CLOCK_LATE_MOVE`. */
   goalMs: number;
+  /** The owner had that clock left, and first ran very low after that move. */
+  goalMet: boolean;
 }
 
 export interface LastFocusView {
@@ -118,7 +121,7 @@ export function lastFocusReport(
     keepGoing: goalMet === true && !slipped(habit),
     takeaway: {
       ...takeawayOf(results[habit], played),
-      late: lateClock(db, results[habit], habits.lowestClockMs),
+      late: lateClock(db, results[habit], played, habits.lowestClockMs),
     },
     goalMs: ruleGoalMs(db),
   };
@@ -162,12 +165,17 @@ function takeawayOf({ habit, slips }: HabitResult, game: AnalysedGame): Omit<Tak
 function lateClock(
   db: Database,
   { habit, slips, goalMet }: HabitResult,
+  { moves }: AnalysedGame,
   lowestClockMs: number | null,
 ): LateClock | null {
-  const lowLater = slips.some(({ ply }) => moveNumber(ply) > CLOCK_GOAL_MOVE);
-  if (habit !== "keep_time" || goalMet !== true || !lowLater) return null;
+  const lowAfter = (move: number) => slips.some(({ ply }) => moveNumber(ply) > move);
+  if (habit !== "keep_time" || goalMet !== true || !lowAfter(CLOCK_GOAL_MOVE)) return null;
   const goalMs = ruleGoalMs(db, CLOCK_LATE_SHARE);
-  return lowestClockMs === null || goalMs === null ? null : { lowestClockMs, goalMs };
+  if (lowestClockMs === null || goalMs === null) return null;
+  const lateMs = moves[CLOCK_LATE_MOVE - 1]?.ply.clockMsAfter ?? null;
+  // With an increment, the clock can be very low before that move and meet the goal at it.
+  const lateMet = lateMs !== null && lateMs >= goalMs && lowAfter(CLOCK_LATE_MOVE);
+  return { lowestClockMs, goalMs, goalMet: lateMet };
 }
 
 /** Of two moves of one game, the one that cost more first; ties: the later one. */

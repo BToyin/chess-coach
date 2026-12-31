@@ -128,13 +128,13 @@ Not this time: you overlooked their check or capture 3 times.
 In your next game: before you move, look at every check and capture they would
 have, even from across the board.
 It went wrong at moves 4, 5 and 28.
-At move 28 you missed their bishop check. It could cost you your rook. They were
-already threatening it. The better move stopped it.
+At move 28 you missed their bishop check. It could cost you your rook. The
+better move stopped that check.
 
 To see your worst moves on a board, run "coach report --last --board".
 ```
 
-It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. If you had enough time at move 20 but ran very low later, the rule is to have 20% of your starting time left at move 30. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
+It names the game by when it ended, its time control, your colour and the result. If you kept to your focus, the rule is that of another habit that went wrong, or the coach says to keep doing the same. If you had enough time at move 20 but ran very low later, the rule is to have 20% of your starting time left at move 30, or, if you had that, to spend less time on each move after it. It says so when the game was too short to tell. With no games yet it tells you to run `coach sync`; if your last game isn't analysed yet, `coach analyze`.
 
 `coach report --board` writes one example of your focus to `~/.chess-coach/reports/focus-example.html` and opens it: of your last 20 analysed games, the move that cost you most, with the rule, the check or capture you overlooked if that was it and what the check could cost you, and the idea behind the better move. A focus on your clock has no example, and the command says so.
 

@@ -166,7 +166,10 @@ const THREATENED = { checkmate: "stop_mate", check: "stop_check", capture: null 
 function ideaFollowing(slip: SlipNote): string | null {
   const idea = ideaAfterReply(slip);
   if (idea && slip.reply && idea.idea === THREATENED[slip.reply.kind])
-    return "They were already threatening it. The better move stopped it.";
+    // The piece that the check costs may not have been in danger before.
+    return slip.reply.costs
+      ? "The better move stopped that check."
+      : "They were already threatening it. The better move stopped it.";
   return idea && ideaText(idea);
 }
 
@@ -459,8 +462,12 @@ export function takeawayLine({ keepGoing, takeaway, goalMs }: LastFocusView): st
   const { habit, late } = takeaway;
   if (keepGoing)
     return `In your next game, keep doing this: ${lowerFirst(habitRule(habit, goalMs))}`;
-  if (late)
-    return `Good until move ${CLOCK_GOAL_MOVE}, but then you ran down to ${clockText(late.lowestClockMs)}. In your next game: have ${goalText(late.goalMs)} left at move ${CLOCK_LATE_MOVE}.`;
+  if (late) {
+    const [goodUntil, rule] = late.goalMet
+      ? [CLOCK_LATE_MOVE, `after move ${CLOCK_LATE_MOVE}, spend less time on each move.`]
+      : [CLOCK_GOAL_MOVE, `have ${goalText(late.goalMs)} left at move ${CLOCK_LATE_MOVE}.`];
+    return `Good until move ${goodUntil}, but then you ran down to ${clockText(late.lowestClockMs)}. In your next game: ${rule}`;
+  }
   return ruleLine(habit, goalMs);
 }
 
