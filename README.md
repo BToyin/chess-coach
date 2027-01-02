@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me build better habits, so 
 
 My chess.com rapid rating is below 1000. At this level games are decided by simple habits: keeping time for the end, looking at what the opponent can do, and bringing pieces out before pushing pawns. So the coach looks for the habits that show up across my games and gives me one to work on at a time.
 
-> **Status:** Milestones 1 and 2 are built. `coach init`, `sync` and `analyze` fetch and check my games. In the habit report, `coach report` shows my focus, and `coach report --last` says if my last game kept to it. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestones 1 and 2 are built. `coach init`, `sync` and `analyze` fetch and check my games. In the habit report, `coach report` shows my focus, and `coach report --last` says if my last game kept to it. Milestone 3 is planned: it teaches the theme of a better move, with a move I could find myself instead of the computer's favourite. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
@@ -30,7 +30,7 @@ Steps 4 and 5 work in `coach report`, and step 6 in `coach report --last`. `coac
 
 ## The daily drill (on hold)
 
-I decide whether to build this after using the habit report for about 10 games. The first idea was:
+I decide whether to build this after using the coach's game review (Milestone 3) for about 10 games. The first idea was:
 
 - About 5 positions, 5 to 10 minutes.
 - Taken mainly from my own games: "you were here, find a safe move".
