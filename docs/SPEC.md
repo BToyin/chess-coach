@@ -51,7 +51,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | S12 | `coach stats`: KPIs from section 1, with ASCII sparklines | Sparklines **cuttable** (section 2.3) |
 | S13 | `coach today`: runs analyze (new games only; it downloads them first, M1-19) and drill in one command | The daily habit command. It doesn't call sync separately, because analyze already downloads |
 | S14 | Feedback capture: thumbs up/down on each explanation and drill item | Shows whether the LLM layer earns its cost. **Cuttable** (section 2.3) |
-| S15 | **Blunders on a board:** `coach report --last --board` (from M2-06; plain `--last` before that) writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move. The page names the game by when it ended, the only date on it (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app. From M2-06, `coach report --board` uses the same page for one example of the current focus (section 6.5) |
+| S15 | **Blunders on a board:** `coach report --last --board` (from M2-06; plain `--last` before that) writes one self-contained HTML page and opens it in the browser. Each blunder is shown on a board with arrows: the move played and how the opponent punishes it, then the better move and the engine's line, each stepped through move by move. The page names the game by when it ended, the only date on it (M1-13, D21) | The owner can't follow a game from move names alone. No server, no new dependency, works offline. A static page, not a web app. From M2-06, `coach report --board` uses the same page for one example of the current focus (section 6.5). From M3-05 the order is: the principle, the coach's move, then the move played and its punishment (section 6.9) |
 | S16 | **The coach's move** (M3): for a costly move, a sound move with the simplest theme, instead of the engine's first choice | Section 6.9. The engine only says which moves are sound; fixed rules pick among them |
 | S17 | **A short game review** (M3): `coach report --last` tells the opening, the turning point, one good moment and one thing to take along | Section 6.10. Fixed sentences, no LLM |
 
@@ -76,7 +76,7 @@ The owner builds this with about one 25-minute session a day (approving plans an
 | Stop point | After | What works | Then |
 |---|---|---|---|
 | **A** | M1 | `coach report --last` on the owner's real account, end to end | The owner uses it daily for a week, then decides whether to continue |
-| **B** | M2 | The habit report: one focus, its rule, and whether each game kept to it | After about 10 games with it, the owner takes one test: name the focus and its rule without looking back at the report. If they can't, the report is made simpler before anything else is built. If they can, they decide whether to build a drill (M4), and of what kind |
+| **B** | M2 | The habit report: one focus, its rule, and whether each game kept to it | After about 10 games with it, the owner takes one test: name the focus and its rule without looking back at the report. If they can't, the report is made simpler before anything else is built. If they can, the next milestone is built. Whether to build a drill is decided at stop point C (v1.4) |
 | **C** | M3 | The coach's move and the game review | The owner uses them for about 10 games, then decides whether to build the drill (M4), and of what kind |
 
 The owner chose on 2027-01-02 to plan M3 before taking the test of stop point B (D28). The test still counts: if the owner can't name the focus and its rule, M3-04 makes those lines simpler before it adds anything.
@@ -520,26 +520,28 @@ The engine's best move can be too hard for a player below 1000, or have no idea 
 
 **3. Which one the coach picks.** Each sound move is tested against the themes below, in this order. The first theme that is true of any sound move wins. Nine are the ideas of section 6.5, with the same conditions, asked about that move instead of the engine's best. Four are new.
 
-| Theme | True when | The principle, said first |
+| Theme | True when | The principle, said first (for the nine: "Said about a pattern" in section 6.5) |
 |---|---|---|
-| `mate`, `stop_mate`, `win_piece` | Section 6.5 | Section 6.5's words |
+| `mate`, `stop_mate`, `win_piece` | Section 6.5 | As in section 6.5 |
 | `fork` (new) | The piece moved is safe where it lands, and attacks two of the opponent's pieces that it can win, or gives check and attacks one | Look for one move that attacks two things. |
-| `move_away`, `protect` | Section 6.5 | Section 6.5's words |
-| `keep_guard` (new) | An owner piece or pawn wasn't attacked before, is attacked after the move played, and isn't after this move | Before you move, ask what that piece was protecting. |
-| `stop_check`, `trade`, `attack`, `develop` | Section 6.5 | Section 6.5's words |
+| `move_away`, `protect` | Section 6.5 | As in section 6.5 |
+| `keep_guard` (new) | The piece the owner moved was protecting another owner piece or pawn, which wasn't attacked before, is attacked after the move played, and isn't after this move | Before you move a piece, ask what it was protecting. |
+| `stop_check`, `trade`, `attack`, `develop` | Section 6.5 | As in section 6.5 |
 | `king_active` (new) | In an endgame (6.4), the king steps closer to the centre | With few pieces left, bring your king to the centre. |
-| `improve` (new) | A knight or bishop moves, safely and without capturing, to a square from which it has at least 2 more moves | Nothing to win or save? Improve your worst piece. |
+| `improve` (new) | A knight or bishop moves, safely and without capturing, to a square from which it has at least 2 more moves; and no owner piece or pawn was attacked before the move, or after the move played and the reply to it | Put your knights and bishops where they can reach more squares. |
 
+- **Attacked** and **safe** are as in section 6.5. A new theme isn't given when the move played did the same. As there, nothing is asked about a side that is in check.
+- **The reply** to the move played is the first move of the stored engine line for the position after it: from pass 2 if it is there, else from pass 1 (`eval_cache`). So it is known for every costly move, not only for blunders.
 - **Ties.** Several moves with the same theme: first the one where the piece in danger moves itself (for `stop_check`, the king), then the one the engine ranks higher.
-- **No theme fits.** If only one move was sound: "This one was hard: only one move worked. Don't worry about missing it." If several were: no theme is named, only the habit's rule. The coach never guesses.
+- **No theme fits.** If only one move was sound: "This one was hard: only one move worked. Don't worry about missing it." If several were: "Several moves were fine here. One was {the best sound move, in words}." If the move is a slip of a habit, that habit's rule follows. The coach never guesses a theme.
 - **Never a bad move.** A move that isn't sound is never shown, however well it fits a theme.
 - **In words.** Outside the board page a move is said in words ("king to b2", "knight takes the pawn on e5", "castle"), after the principle.
-- **The engine's own choice** appears only on the board page, as a small note, when it differs: "The computer's choice was a4. You don't need to find that."
+- **The engine's own choice** means the stored best move (`move_evals.best_uci`); the coach's search can rank moves slightly differently. It appears only on the board page, as a small note, when it differs from the coach's move: "The computer's choice was a4. You don't need to find that."
 - The habits of section 6.5 (what counts as a slip, the focus) don't change. From M3-04, where section 6.5 says "the idea behind the better move", the reports use the coach's move and its theme. "The idea missed most" counts these themes.
 - The opening ideas (6.5) keep their own rule: the engine's best move.
 - `careful_when_winning` still counts only slips with a section 6.5 idea of the engine's best move, so the focus is picked as before.
 
-**Tried on the sample games** (2027-01-02, throwaway scripts, a small Stockfish 19 build at 1M nodes). Of 34 different moves that cost 10 points or more, 19 had more than one sound move. A theme could be named for 14 with the engine's best move, for 18 with any sound move, and for about 24 with the four new themes. The conditions of the new themes were rough, so M3-02 settles them.
+**Tried on the sample games** (2027-01-02, throwaway scripts, a small Stockfish 19 build at 1M nodes). Of 34 different moves that cost 10 points or more, 19 had more than one sound move. A theme could be named for 14 with the engine's best move, for 18 with any sound move, and for about 21 with the four new themes. The conditions were tried roughly, so M3-02's tests decide.
 
 ### 6.10 The game review
 
@@ -547,8 +549,8 @@ The engine's best move can be too hard for a player below 1000, or have no idea 
 
 1. **Your focus.** As in section 6.5: kept or not, with the one number behind it.
 2. **The opening.** The opening idea of section 6.5 if there is one, else how far the owner had got by move 10: castled or not, and how many knights and bishops were out.
-3. **The turning point.** The owner's move that cost most, if it cost at least `MISTAKE_DROP` (10): how they stood before it, the principle, the coach's move in words, and what the move played allowed. Otherwise: "No big mistakes in this game."
-4. **A good moment.** One move of the owner's that was the engine's best and has the theme `mate`, `stop_mate`, `win_piece`, `fork`, `move_away` or `stop_check` (ties: that order, then the earliest).
+3. **The turning point.** The owner's move that cost most, if it cost at least `MISTAKE_DROP` (10): how they stood before it, the principle, the coach's move in words, and what the move played allowed, when the reply is one that section 6.5 has words for (checkmate, a capture that wins something, a check). A quiet reply isn't mentioned. It needn't be a slip of any habit. If no move cost that much: "No big mistakes in this game."
+4. **A good moment.** One move of the owner's that was the engine's best and did one of these, in this order (ties: the earliest): gave checkmate; stopped one (the opponent had a checkmate if the owner had skipped the move, and has none after it); captured something worth at least 1 pawn by SEE; was a `fork`; or took an attacked piece to a safe square. These are asked of the move alone, not compared with another move.
 5. **Take this into your next game.** One rule, chosen as in section 6.5.
 
 How they stood, by win chance before the move: winning (80 or more), better (60), level (40), behind (20), losing (below 20).
@@ -624,7 +626,7 @@ There are four roles. The README listed six. Data, Analysis and Drill (plus Coac
 | **Reviewer** | Nothing in the repository. Posts reviews and sets its commit statuses (section 8.8) | Push commits; merge | Opus 5.5, high | Each PR, and the milestone audits (section 8.9) |
 | **Human (owner)** | Approves the spec, milestone plans and acceptance criteria, golden-set labels and `risk:high` PRs; audits merged work | Gate routine merges: those are automatic (section 8.7) | – | Gates in 8.3; one 25-minute session a day |
 
-**When the Tester is used.** A separate Tester pays off where a wrong implementation could pass tests written by the same agent, because the right answer needs chess judgement or careful maths. Those tasks are marked **Tester: yes**: M1-06 (blunder detection), M2-01 (SEE), M2-02 (habit checks), M2-03 (focus selection), M2-09 and M2-10 (habit rules and ideas), M4-02 (acceptable-move sets) and M5-02 (grounding validator). The Tester does not read the implementation, so its tests check the spec rather than the code's own assumptions. On every other task, the Implementer writes the acceptance tests from the acceptance criteria itself, and the Reviewer checks that each criterion has a test.
+**When the Tester is used.** A separate Tester pays off where a wrong implementation could pass tests written by the same agent, because the right answer needs chess judgement or careful maths. Those tasks are marked **Tester: yes**: M1-06 (blunder detection), M2-01 (SEE), M2-02 (habit checks), M2-03 (focus selection), M2-09 and M2-10 (habit rules and ideas), M3-01 (sound moves), M3-02 (the coach's move), M3-04 (the game review), M4-02 (acceptable-move sets) and M5-02 (grounding validator). The Tester does not read the implementation, so its tests check the spec rather than the code's own assumptions. On every other task, the Implementer writes the acceptance tests from the acceptance criteria itself, and the Reviewer checks that each criterion has a test.
 
 Implementers always write **unit tests** for their own internals.
 
@@ -851,7 +853,7 @@ Calendar time is whichever is slower: the owner's sessions or the agents' throug
 **Stop points** (also in section 2.3):
 
 - **Stop point A, end of M1:** `coach sync && coach analyze && coach report --last` works on the owner's account (since M1-19, `coach analyze && coach report --last` is enough, because analyze downloads new games first), with the blunders shown on a board (M1-13). The owner uses it after their games for a week, then decides to continue to M2, change the plan, or stop. Nothing later starts before that decision.
-- **Stop point B, end of M2:** `coach report` names one focus with its rule, and `coach report --last` says whether the last game kept to it. The owner uses them for about 10 games, then takes the test of section 2.3 (name the focus and its rule without looking), and if they pass, decides whether to build a drill, and of what kind.
+- **Stop point B, end of M2:** `coach report` names one focus with its rule, and `coach report --last` says whether the last game kept to it. The owner uses them for about 10 games, then takes the test of section 2.3 (name the focus and its rule without looking), and if they pass, the next milestone is built. The drill is decided at stop point C (v1.4).
 - **Stop point C, end of M3:** `coach report --last` reviews the game with the coach's move and its theme. The owner uses it for about 10 games, then decides whether to build the drill, and of what kind.
 
 ### M0: Foundations (sequential; the human orchestrates)
@@ -919,7 +921,7 @@ Planned in v1.4 (D28). Details and order: `docs/tasks/M3-plan.md`.
 | M3-02 The coach's move | Tester, Implementer; **Tester: yes** | high (spec) | Picks the sound move with the simplest theme, with four new themes |
 | M3-03 Example review | Tester + owner | high | The owner judges 12 examples; `pnpm eval:coach` |
 | M3-04 The game review | Tester, Implementer; **Tester: yes** | high (the owner reads the wording before approving) | `coach report --last` as in section 6.10; the other reports use the coach's move |
-| M3-05 The board page | Implementer | high (the owner opens the page before approving) | Theme first, then the coach's move with arrows; the computer's choice as a small note |
+| M3-05 The board page | Tester (updated tests), Implementer | high (the owner opens the page before approving) | Theme first, then the coach's move with arrows; the computer's choice as a small note |
 | M3-AUDIT | Reviewer | low | Section 8.9 |
 
 **M3 exit = stop point C.**
@@ -1024,10 +1026,10 @@ After each milestone, the Planner writes a short retrospective: which role bound
 
 ### 10.7 The coach's move
 
-- **Example review (M3-03).** The owner sees 12 costly moves from the sample games: the board, the principle and the coach's move. Two questions each: **"Is this good advice?"** and **"Could you have found this move with that principle?"** Stored in `evals/golden/coach-moves.jsonl`.
+- **Example review (M3-03).** The owner sees 12 costly moves, from the sample games and made-up positions: the board, the principle and the coach's move. Two questions each: **"Is this good advice?"** and **"Could you have found this move with that principle?"** Stored in `evals/golden/coach-moves.jsonl`.
 - **Target:** at least 80% "yes" on each question. Below that, the themes or their order are fixed first.
 - **Safety:** every coach's move on the sample games is checked again at 10M nodes. At least 98% must cost less than `MISTAKE_DROP` (10) points there.
-- **Coverage, reported:** the share of moves costing 10 points or more for which a theme is named. Expected about 60% or more.
+- **Coverage, reported:** the share of moves costing 10 points or more for which a theme is named. Expected about 60%.
 - **Run with `pnpm eval:coach`.** Required on any PR that touches `src/analysis/`, `src/engine/` or `src/patterns/`, next to `pnpm eval:habits`.
 
 ---
@@ -1279,6 +1281,9 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - Fixed sentences, no AI-written text. That stays possible in M5.
     - Maia isn't used unless the owner finds the coach's moves too hard to find.
     - The focus, the four habits and the opening ideas stay as they are.
+    - After the update, `coach analyze` looks once more at the costly moves of the last 20 games. A new game may take up to 25% longer to analyse; if it takes more, the owner is asked first.
+    - At least 80% of the owner's answers must be "yes" on both questions of the example review.
+    - Whether to build the drill is decided at stop point C, not B.
     - The drill is now M4, explanations and stats M5, and daily-use polish M6.
 
 ---

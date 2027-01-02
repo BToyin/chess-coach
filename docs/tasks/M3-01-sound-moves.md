@@ -8,7 +8,7 @@
 | Tester | **yes** |
 | Proposed risk | **medium**: `src/engine/` and `src/analysis/` (spec 8.7) |
 | Depends on | M3-00 |
-| Owned paths | `src/analysis/`, `src/engine/`, `src/db/repos/`, `src/cli/commands/analyze.ts`, `src/cli/program.ts` (the renumbered task numbers only), `src/config/schema.ts` (the same), `test/fixtures/engine/`, `test/tools/`, `test/helpers/`, `README.md`, `docs/evidence/` |
+| Owned paths | `src/analysis/`, `src/engine/`, `src/db/repos/`, `src/cli/commands/analyze.ts`, `src/cli/program.ts` (the renumbered task numbers only), `src/config/schema.ts` (the same), `test/fixtures/engine/`, `test/tools/`, `test/helpers/`, `README.md`, `docs/evidence/`, the M1 and M2 tests in `test/acceptance/` (Tester) |
 
 ## Goal
 
@@ -30,7 +30,8 @@ soundMovesAt(db, gameId, ply): SoundMove[];   // spec 6.9 step 2, best first; []
 - **AC5 Interrupted.** Given the run stops part-way, then the next run finishes only what is missing.
 - **AC6 Same answer.** Given the same game twice on a fresh database, then the rows are byte-identical.
 - **AC7 Time.** Then the PR gives the extra time per game, measured with a real Stockfish on the 12 sample games, and spec 11.1's estimate is replaced. If it adds more than 25% to a new game, stop and ask the owner.
-- **AC8 Help.** Then `coach --help` shows the renumbered tasks for commands not built yet.
+- **AC8 Earlier tests.** Given an earlier test that counts engine calls (M1-05, M2-03), then a Tester updates the count in its own commit, before the code, and every other expected result stays.
+- **AC9 Help.** Then `coach --help` shows the renumbered tasks for commands not built yet.
 
 ## Evidence expected
 

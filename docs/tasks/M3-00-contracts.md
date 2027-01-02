@@ -17,24 +17,25 @@ The types, constants and table that the other M3 tasks build on, so they can be 
 ## Interface
 
 ```ts
-type Theme = Idea | "fork" | "keep_guard" | "king_active" | "improve";   // THEMES: in the order of spec 6.9
+type CoachTheme = Idea | "fork" | "keep_guard" | "king_active" | "improve";   // COACH_THEMES: in the order of spec 6.9
+// Not `Theme`: src/core/patterns.ts already exports one.
 
 interface SoundMove { uci: Uci; win: number }       // win chance after the move, for the owner
 
 interface CoachMove {
   uci: Uci; san: San;
-  theme: Theme | null;            // null: no theme fits
+  theme: CoachTheme | null;       // null: no theme fits
   piece: PieceRole | null;        // as in MissedIdea
-  isEngineBest: boolean;
+  isEngineBest: boolean;          // the same move as move_evals.best_uci
   onlyMove: boolean;              // no other move was sound
 }
 ```
 
 ## Acceptance criteria
 
-- **AC1 Types.** Given `src/core/coach.ts`, then it exports `THEMES`, `Theme`, `SoundMove` and `CoachMove` as above, also from `src/core/index.ts`.
+- **AC1 Types.** Given `src/core/coach.ts`, then it exports `COACH_THEMES`, `CoachTheme`, `SoundMove` and `CoachMove` as above, also from `src/core/index.ts`.
 - **AC2 Constants.** Given `src/core/constants.ts`, then it has `COACH_MULTIPV` 12, `COACH_NODES` 1,000,000, `COACH_MARGIN` 5 and `REVIEW_MAX_LINES` 16, each with its spec reference.
-- **AC3 Table.** Given a database at migration 002 with data, when migrations run, then `sound_moves` exists as in spec 5, every other table and row is unchanged, and running them again changes nothing. If `engine_configs` can't tell this search from passes 1 and 2, the same migration makes that possible without changing a row.
+- **AC3 Table.** Given a database at migration 002 with data, when migrations run, then `sound_moves` exists as in spec 5, every other table and row is unchanged, and running them again changes nothing. `engine_configs` isn't rebuilt: the coach's search is stored there as pass 2 at `COACH_NODES`, which no other search uses, and it writes nothing to `eval_cache`.
 - **AC4 Nothing else moves.** Then no command's behaviour changes: existing transcripts are byte-identical.
 - **AC5 Agent rules.** Then `.claude/agents/tester.md` lists the new task numbers of the renumbered milestones and the M3 tasks with a Tester.
 

@@ -48,7 +48,7 @@ One lane: each task waits for the one before it.
 | 2 | [M3-02 The coach's move](M3-02-coach-move.md) | Planner, Tester, Implementer | yes | high | Approve |
 | 3 | [M3-03 Example review](M3-03-example-review.md) | Tester + owner | – | high | Judge 12 examples (about 1 session), then approve |
 | 4 | [M3-04 The game review](M3-04-game-review.md) | Tester, Implementer | yes | high | Read it on real games, then approve |
-| 5 | [M3-05 The board page](M3-05-board-page.md) | Implementer | no | high | Open the page, then approve |
+| 5 | [M3-05 The board page](M3-05-board-page.md) | Tester, Implementer | yes (updated tests) | high | Open the page, then approve |
 | 6 | [M3-AUDIT](M3-AUDIT.md) | Reviewer | – | low | Read the audit |
 
 The owner judges the examples before any report changes, because in M2 the owner's answers changed the product most (agent log, M2).
@@ -62,9 +62,9 @@ On 2027-01-02, with throwaway scripts and a small build of Stockfish 19 at 1 mil
 | More than one move was nearly as good as the best | 19 of 34 |
 | A theme can be named, from the engine's best move (today) | 14 of 34 |
 | A theme can be named, from any sound move | 18 of 34 |
-| The same, with four new themes | about 24 of 34 |
+| The same, with four new themes | about 21 of 34 |
 
-For the other 10 the coach says the move was hard, or gives only the habit's rule. The new themes' conditions were rough, so these numbers will move. Nobody has yet checked by hand that each theme is right: that is M3-02's tests and M3-03.
+For the other 13 the coach names no theme. It says that only one move worked, or that several were fine and names one. The new themes were tried roughly, so these numbers will move. Nobody has yet checked by hand that each theme is right: that is M3-02's tests and M3-03.
 
 ## What we looked at
 
