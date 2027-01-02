@@ -213,6 +213,16 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
     "rapid-09:38": "At move 18 the better move brought out a knight.",
   };
 
+  /** Added by M2-13: the opening of the game comes last. The other games have none. */
+  const OPENING: Record<string, string> = {
+    // The idea before it has just named their queen.
+    "rapid-06": "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre.",
+    "rapid-07": "You played the Pirc, with a typical idea at move 10: ...Bg4.",
+    "rapid-08": "You played the Italian, with a typical idea at move 4: d4.",
+    "rapid-09":
+      "You played the Pirc. At move 10 the typical idea was ...b5: chase their bishop and gain space.",
+  };
+
   it.each(SLIPS)("$game, ply $ply: --last", (slip) => {
     const { game, ply } = slip;
     const own = SLIPS.filter((s) => s.game === game);
@@ -229,9 +239,8 @@ describe("M2-11 AC3: what the reports say about each, when it cost most", () => 
       return takeaway(db);
     });
     const all = `It went wrong at moves ${moves.slice(0, -1).join(", ")} and ${moves.at(-1)}.`;
-    expect(printed).toBe(
-      [RULE_REPLY, ...(moves.length > 1 ? [all] : []), says, ...(other ? [other] : [])].join(" "),
-    );
+    const parts = [RULE_REPLY, moves.length > 1 ? all : null, says, other, OPENING[game]];
+    expect(printed).toBe(parts.filter((part) => part).join(" "));
   });
 
   it("the page of --board has the sentence of the costliest one, move 17 of rapid-08", async () => {
@@ -256,8 +265,9 @@ describe("M2-11 AC4: rapid-07, 6:52 left at move 20", () => {
       pick(db, "keep_time", "evidence");
       return takeaway(db);
     });
+    // The opening after it was added by M2-13.
     expect(printed).toBe(
-      "Good until move 30, but then you ran down to 0:21. In your next game: after move 30, spend less time on each move. At move 50 you ran very low on time.",
+      "Good until move 30, but then you ran down to 0:21. In your next game: after move 30, spend less time on each move. At move 50 you ran very low on time. You played the Pirc, with a typical idea at move 10: ...Bg4.",
     );
   });
 });
@@ -275,7 +285,16 @@ describe("M2-11 AC5, AC6 and AC8: what changes in the counts, and what doesn't",
 
   it("9.Bb5+ of rapid-01 isn't the Italian mistake: the knight on e5 attacked the bishop", () => {
     for (const name of ["rapid-01", "rapid-01-no-clocks"])
-      expect(gameOpening(db, gameId(name))).toEqual({ opening: "italian", mistake: false });
+      expect(gameOpening(db, gameId(name))).toEqual({
+        opening: "italian",
+        mistake: false,
+        // Added by M2-13.
+        missedIdeas: [],
+        playedIdeas: [
+          { ply: 7, id: "c3", san: "c3", target: null },
+          { ply: 9, id: "d4", san: "d4", target: null },
+        ],
+      });
     const report = trying(() => {
       pick(db, "look_at_reply", "evidence");
       const clock = clockMeasures(db, () => "comfortable");

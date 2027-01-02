@@ -1,7 +1,8 @@
 /**
  * Every sentence the coach says about habits, the focus and openings (spec 6.5), in one place: the reports
  * and the habit check (`evals/words.ts`) use the same text, so `pnpm eval:habits` notices a change
- * (M2-05 AC7). Fixed sentences for a beginner: no move codes and no percentages. Nothing prints.
+ * (M2-05 AC7). Fixed sentences for a beginner: no percentages, and no move codes but those of the
+ * opening ideas. Nothing prints.
  */
 
 import {
@@ -16,12 +17,12 @@ import {
   type MissedReply,
   type PieceRole,
 } from "../core/index.ts";
-import type { Opening } from "../patterns/index.ts";
+import type { Opening, OpeningIdeaId } from "../patterns/index.ts";
 import type { ClockMeasures, Rate } from "./clock.ts";
 import type { ExampleView } from "./example.ts";
 import type { FocusView } from "./focus.ts";
 import { type Goal, ideaAfterReply, type LastFocusView, type SlipNote } from "./last-focus.ts";
-import type { OpeningNote } from "./openings.ts";
+import type { IdeaGames, IdeaNote, OpeningIdeaNote, OpeningNote } from "./openings.ts";
 import { clockText } from "./words.ts";
 
 interface HabitWords {
@@ -122,6 +123,8 @@ const IDEA_WORDS: Readonly<Record<Idea, IdeaWords>> = {
   },
 };
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const upperFirst = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 const lowerFirst = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
 function ideaText({ idea, piece }: MissedIdea): string {
@@ -402,9 +405,57 @@ export const openingTip = ({ opening, showTip }: OpeningNote): string | null =>
     ? `Tip for the ${OPENING_WORDS[opening].name}: ${lowerFirst(OPENING_WORDS[opening].tip)}`
     : null;
 
-// ── `coach report --last` ───────────────────────────────────────────────────
+/** What each typical idea is for, after its name and a colon; `{piece}` is the piece it attacks. */
+const OPENING_IDEA_WORDS: Readonly<Record<OpeningIdeaId, string>> = {
+  d4: "open the centre.",
+  c3: "prepare d4, so that a pawn can take back in the centre.",
+  nd5: "jump into the centre and attack their {piece}.",
+  e5: "chase their knight away with the pawn.",
+  f7: "aim at f7 together with your bishop.",
+  break: "fight back in the centre with a pawn.",
+  ng4: "attack the pawn on e5.",
+  nfd7: "step back and attack the pawn on e5.",
+  b5: "chase their {piece} and gain space.",
+  pin: "pin the knight, which guards their centre.",
+};
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** The move as a book names it: "Nd5", or "...Ng4" for Black. */
+function openingMove({ opening, idea: { id, san } }: OpeningIdeaNote): string {
+  // "Nd7" would be the knight from b8 to many readers.
+  return `${opening === "pirc" ? "..." : ""}${id === "nfd7" ? "Nfd7" : san}`;
+}
+
+function openingIdeaText({ id, target, canStillCastle }: IdeaNote): string {
+  if (id === "b5" && target === null) return "gain space on that side.";
+  const text = OPENING_IDEA_WORDS[id].replace("{piece}", target ?? "piece");
+  return canStillCastle ? `${text} You can do this before you castle.` : text;
+}
+
+/** "In your Italian games, look for Nd5: jump into the centre and attack their queen." */
+export const openingIdeaLine = ({ openingIdea }: FocusView): string | null =>
+  openingIdea &&
+  `In your ${OPENING_WORDS[openingIdea.opening].name} games, look for ${openingMove(openingIdea)}: ${openingIdeaText(openingIdea.idea)}`;
+
+export const openingIdeasTitle = ({ opening }: OpeningNote): string =>
+  `Typical ideas in your ${OPENING_WORDS[opening].name} games:`;
+
+/**
+ * One idea with its numbers of games, and what it is for if it was missed: "Nd5: missed in 1 game,
+ * played in 2. Jump into the centre ...". Two lines when the move missed and the one played differ.
+ */
+export function openingIdeaCounts(opening: Opening, { missed, played }: IdeaGames): string[] {
+  const inGames = ({ games }: { games: number }) => plural(games, "game");
+  const nameOf = ({ note }: { note: IdeaNote }) => openingMove({ opening, idea: note });
+  const own = played && `${nameOf(played)}: played in ${inGames(played)}.`;
+  if (!missed) return own ? [own] : [];
+  const name = nameOf(missed);
+  const same = played !== null && nameOf(played) === name;
+  const also = same ? `, played in ${played.games}` : "";
+  const line = `${name}: missed in ${inGames(missed)}${also}. ${upperFirst(openingIdeaText(missed.note))}`;
+  return own && !same ? [line, own] : [line];
+}
+
+// ── `coach report --last` ───────────────────────────────────────────────────
 
 /** What went wrong, after "Not this time: ". `keep_time` gives the clock instead. */
 function slipsText(habit: Habit, n: number): string {
@@ -509,6 +560,24 @@ function replyLines(view: LastFocusView): (string | null)[] {
 
 const wonSentence = (slips: readonly SlipNote[]): string =>
   `You left pieces they could win: ${list(slips.map(({ move, freePiece }) => `a ${freePiece} at move ${move}`))}.`;
+
+/** The opening of the game, with the costliest typical idea missed, or else the last one played. */
+export function lastOpeningLine({ opening: last, takeaway }: LastFocusView): string | null {
+  if (!last) return null;
+  const { opening, idea, missed } = last;
+  const played = `You played the ${OPENING_WORDS[opening].name}`;
+  const name = openingMove(last);
+  if (!missed) return `${played}, with a typical idea at move ${idea.move}: ${name}.`;
+  const said = takeaway.ideaFrom;
+  // The takeaway has just said: "The better move attacked their queen."
+  const isSaid =
+    idea.id === "nd5" &&
+    said?.move === idea.move &&
+    said.idea?.idea === "attack" &&
+    said.idea.piece === idea.target;
+  const text = isSaid ? "jump into the centre." : openingIdeaText(idea);
+  return `${played}. At move ${idea.move} the typical idea was ${name}: ${text}`;
+}
 
 export const LAST_BOARD_HINT =
   'To see your worst moves on a board, run "coach report --last --board".';

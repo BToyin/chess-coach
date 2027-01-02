@@ -1,15 +1,15 @@
 /**
- * The two openings of spec 6.5 (M2-07), and the one early mistake counted in each. No opening
- * theory: only where a knight or a bishop goes, and what the move cost.
+ * The two openings of spec 6.5 (M2-07), and the one early mistake counted in each: only where a
+ * knight or a bishop goes, and what the move cost. Their typical ideas are in `opening-ideas.ts`.
  */
 
 import type { Database } from "better-sqlite3";
 import { opposite, parseSquare } from "chessops/util";
 import { DEVELOP_MAX_MOVE, HABIT_COST_MIN, type Ply, type Square } from "../core/index.ts";
 import { getPlies } from "../db/repos/plies.ts";
-import { isCastling } from "./develop.ts";
 import { isAttacked } from "./ideas.ts";
 import { loadAnalysedGame, type OwnerMove } from "./load.ts";
+import { isFianchettoed, type OpeningIdea, openingIdeas } from "./opening-ideas.ts";
 import { positionOf } from "./position.ts";
 
 /** In the order the report shows them. */
@@ -20,6 +20,10 @@ export interface GameOpening {
   opening: Opening;
   /** The owner made this opening's mistake at least once. */
   mistake: boolean;
+  /** In the order played. The engine's best move was the idea. */
+  missedIdeas: OpeningIdea[];
+  /** In the order played. The owner's move was the idea, and cost little. */
+  playedIdeas: OpeningIdea[];
 }
 
 /** Italian: Nf3 and Bc4 are both among the owner's first moves, up to this number (spec 6.5). */
@@ -33,7 +37,8 @@ export function gameOpening(db: Database, gameId: string): GameOpening | null {
   const costly = (move: OwnerMove) => move.numbers.drop >= HABIT_COST_MIN;
   const isMistake = opening === "italian" ? leavesC4 : playsBg4TooSoon;
   const early = moves.slice(0, DEVELOP_MAX_MOVE);
-  return { opening, mistake: early.some((move, i) => costly(move) && isMistake(early, i)) };
+  const mistake = early.some((move, i) => costly(move) && isMistake(early, i));
+  return { opening, mistake, ...openingIdeas(opening, moves) };
 }
 
 /** Which of the two openings a whole game is, if any. */
@@ -72,13 +77,10 @@ function attackedOn({ fenBefore, side }: Ply, name: Square): boolean {
 function playsBg4TooSoon(moves: readonly OwnerMove[], index: number): boolean {
   const ply = moves[index]?.ply;
   if (!ply || !goesTo(ply, "B", "g4")) return false;
-  const before = moves.slice(0, index).map((move) => move.ply);
-  return !(before.some((p) => landsOn(p, "B", "g7")) && before.some((p) => isCastling(p.san)));
+  return !isFianchettoed(moves.slice(0, index).map((move) => move.ply));
 }
 
 const captures = ({ san }: Ply) => san.includes("x");
-const landsOn = ({ san, uci }: Ply, piece: "N" | "B", square: Square) =>
-  san.startsWith(piece) && uci.slice(2, 4) === square;
 /** As the move is written: "Bxc4" is not "Bc4". */
 const goesTo = (ply: Ply, piece: "N" | "B", square: Square) =>
-  landsOn(ply, piece, square) && !captures(ply);
+  ply.san.startsWith(piece) && ply.uci.slice(2, 4) === square && !captures(ply);

@@ -17,11 +17,11 @@ import {
   type Thresholds,
   TREND_MIN_CHANGE,
   TREND_MIN_CHECKED,
-  WINDOW_GAMES,
 } from "../core/index.ts";
 import { pickByEvidence, rankHabits, storedFocus } from "../patterns/focus.ts";
 import { gameHabits, habitSummaries, topIdea } from "../patterns/index.ts";
-import { type AnalysedGameRef, analysedGames } from "../patterns/load.ts";
+import { type AnalysedGameRef, analysedGames, windowSize } from "../patterns/load.ts";
+import { ideaToLookFor, type OpeningIdeaNote, openingNotes } from "./openings.ts";
 
 /** The focus's slip games in the last window against the window before it. */
 export type Trend =
@@ -71,6 +71,8 @@ export interface FocusView {
   /** Neither is ever the focus itself: the report would contradict itself. */
   alsoWatch: Habit | null;
   goingWell: Habit | null;
+  /** The typical idea of an opening that was missed in most of these games. Not about habits. */
+  openingIdea: OpeningIdeaNote | null;
 }
 
 export type FocusReport =
@@ -81,9 +83,6 @@ export type FocusReport =
   /** None was picked, or its habit was dropped (M2-05 AC9). Run `coach analyze`. */
   | { kind: "no_focus" }
   | FocusView;
-
-export const windowSize = (overrides: Partial<Thresholds>) =>
-  overrides.WINDOW_GAMES ?? WINDOW_GAMES;
 
 /** The report for the current focus, or why there is none. `overrides` are the config's thresholds. */
 export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): FocusReport {
@@ -114,6 +113,7 @@ export function focusReport(db: Database, overrides: Partial<Thresholds> = {}): 
     progress,
     alsoWatch: rankHabits(summaries).find((s) => s.habit !== focus.habit)?.habit ?? null,
     goingWell: goingWell(summaries.filter((s) => s.habit !== focus.habit)),
+    openingIdea: ideaToLookFor(openingNotes(db, overrides)),
   };
 }
 

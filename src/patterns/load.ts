@@ -1,7 +1,17 @@
 /** Reads what the habit checks need (spec 6.5): stored rows only, never the engine. */
 
 import type { Database } from "better-sqlite3";
-import type { Blunder, Color, EpochMs, Game, GameResult, MoveEval, Ply } from "../core/index.ts";
+import {
+  type Blunder,
+  type Color,
+  type EpochMs,
+  type Game,
+  type GameResult,
+  type MoveEval,
+  type Ply,
+  type Thresholds,
+  WINDOW_GAMES,
+} from "../core/index.ts";
 import { getBlunders } from "../db/repos/blunders.ts";
 import { getMoveEvals } from "../db/repos/move-evals.ts";
 import { getPlies } from "../db/repos/plies.ts";
@@ -24,6 +34,10 @@ export interface AnalysedGame {
   /** The owner's moves in the order played: the owner's move N is at index N - 1. */
   moves: OwnerMove[];
 }
+
+/** How many of the last analysed games the reports look at. */
+export const windowSize = (overrides: Partial<Thresholds>) =>
+  overrides.WINDOW_GAMES ?? WINDOW_GAMES;
 
 /** Which game it is, without its moves. */
 export interface AnalysedGameRef {

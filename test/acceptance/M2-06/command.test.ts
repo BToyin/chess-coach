@@ -190,9 +190,12 @@ describe("M2-06 AC9: the idea, on the fixture games", () => {
     );
     // One slip, at move 56, without an idea: only the reply (M2-11).
     focusOn("look_at_reply", "rapid-07");
-    expect((await report({ last: true })).out.at(-3)).toBe(
+    // The opening comes after it, in a paragraph of its own (M2-13).
+    expect((await report({ last: true })).out.slice(-5, -2)).toEqual([
       "At move 56 you missed their rook check. It could cost you your rook.",
-    );
+      "",
+      "You played the Pirc, with a typical idea at move 10: ...Bg4.",
+    ]);
   });
 });
 

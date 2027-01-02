@@ -4,7 +4,7 @@ A personal chess coaching agent with one job: **help me build better habits, so 
 
 My chess.com rapid rating is below 1000. At this level games are decided by simple habits: keeping time for the end, looking at what the opponent can do, and bringing pieces out before pushing pawns. So the coach looks for the habits that show up across my games and gives me one to work on at a time.
 
-> **Status:** Milestone 1 is built: `coach init`, `sync`, `analyze` and `report --last` work. Milestone 2, the habit report, is being built: `coach report` shows my focus, and `coach report --last` says if my last game kept to it. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** Milestones 1 and 2 are built. `coach init`, `sync` and `analyze` fetch and check my games. In the habit report, `coach report` shows my focus, and `coach report --last` says if my last game kept to it. The detailed MVP spec for the builder agents is in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## What it will do
 
@@ -91,9 +91,9 @@ The commands that work so far, in the order you run them:
 | `coach init` | Asks for your chess.com username and sets up `~/.chess-coach/` |
 | `coach sync` | Downloads your new finished games from chess.com, without analysing them |
 | `coach analyze` | Downloads your new games first, as `coach sync` does, then checks your 20 most recent games with Stockfish and ends with your focus and its rule (`--recent <n>` or `--all` for more games, `--verbose` to list the blunders in each game instead, with the game's date and time) |
-| `coach report` | Shows your focus: the one habit to work on in your next 10 games, its rule and why (`--details` adds every habit, how you use your clock, and how your Italian and Pirc games went) |
+| `coach report` | Shows your focus: the one habit to work on in your next 10 games, its rule and why (`--details` adds every habit, how you use your clock, how your Italian and Pirc games went, and which typical ideas you missed) |
 | `coach report --board` | Shows one example of your focus on a board in your browser: the move that cost you most (`--no-open` to only write the page) |
-| `coach report --last` | Says if your most recent game kept to your focus, and gives one rule for the next game |
+| `coach report --last` | Says if your most recent game kept to your focus, and gives one rule for the next game. After an Italian or a Pirc it also names a typical idea of that opening |
 | `coach report --last --board` | Shows the 3 worst blunders of that game, worst first, and opens them on a board in your browser (`--no-open` to only write the page) |
 
 `coach analyze` starts by checking chess.com for new games and prints one line, such as `Checked chess.com: 2 new games.` A "too many requests" answer is retried after a pause. If chess.com can't be reached, still answers "too many requests" after the retries, or asks for a wait of more than 10 minutes, it prints a warning and analyses the games already saved. If chess.com doesn't know your username, it stops with the error and its fix, and analyses nothing. `coach analyze --no-sync` skips the download and analyses only the games already saved. `coach analyze --verbose` prints, instead of your focus, how many positions it looked at and the blunders in each game with their moves.
@@ -118,6 +118,8 @@ Going well: you bring your pieces out early.
 ```
 
 The numbers above are made up. For every habit but the clock it also names the idea behind the better move you miss most, such as "move an attacked piece out of danger", if you missed it at least twice. The line about the 20 games before needs 40 analysed games, and the habit must have been checked in at least 10 of each 20. `coach analyze` picks the focus and replaces it after 10 games; `coach report` only reads it, and says what to run when there is none. `coach report --details` adds, over your last 20 analysed games, how often each habit went wrong and how many of those games you didn't win, how often you blunder with little time left and on fast moves, and the clock you usually have after move 15. It also shows your results in the two openings the coach knows, the Italian as White and the Pirc as Black, with one tip for each once the same early mistake has cost you in at least 2 of those games. The Italian is 1.e4 e5 with Nf3 and Bc4 in your first 5 moves; the Pirc is 1.e4 d6. The mistakes are moving the bishop off c4 again when nothing attacked it and it could have stayed there, and playing Bg4 before Bg7 and castling are both done.
+
+The coach also knows ten typical ideas of these two openings, such as d4 to open the centre in the Italian, or ...e5 and ...c5 to fight back in the Pirc. You missed one when it was the engine's best move in one of your first 15 moves, and what you played instead cost you something, so the coach never names a typical move that was wrong in the position. `--last` names the one that cost you most, or else the last one you played: "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre and attack their queen." `coach report` names the idea you missed in most of your last 20 games, if in at least 2, and `--details` lists all that you missed and played.
 
 `coach report --last` answers "did I keep to my focus?":
 

@@ -1,7 +1,7 @@
 # Chess Coach: MVP Specification
 
 > **Audience:** the builder agents (Planner, Implementer, Tester, Reviewer) and the human owner.
-> **Status:** v1.3.5, Milestone 1 done, Milestone 2 built around habits and audited (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
+> **Status:** v1.3.6, Milestones 1 and 2 done (changelog in section 16). This spec builds on `README.md`. Where the two disagree, **this spec wins**. Keep the README in sync when this spec changes.
 > **Rule for builders:** if something you need is not settled here, do not guess. Add it to *Open questions* (section 15) and ask the human.
 
 ---
@@ -58,7 +58,7 @@ The **baseline** is the blunder rate and the three clock measures over the 20 mo
 | Item | Why |
 |---|---|
 | Any help during a live game | Fair-play rules. The coach reads finished games only (README) |
-| Opening and endgame **theory** (named openings, move orders to memorise) | README; does not serve the goal. Opening **principles** (develop your pieces, castle) are in scope as a habit (section 6.5) |
+| Opening and endgame **theory** (named openings, move orders to memorise) | README; does not serve the goal. Opening **principles** (develop your pieces, castle) are in scope as a habit, and since v1.3.6 so are the typical ideas of the owner's two openings (section 6.5, D27) |
 | Playing against the user | README |
 | A web app, local server or mobile UI | CLI first (README). The one exception is the static board page of S15, which the CLI writes and the browser only displays. Mobile access is planned for the next version, and the MVP is structured so it can be added without a rewrite (section 14) |
 | Other game sources (Lichess, over-the-board) | All of the owner's games are on chess.com |
@@ -425,6 +425,31 @@ The other two reasons have fixed sentences:
 | Pirc, as Black | The game starts 1.e4 d6. Other move orders don't count | ...Bg4 before ...Bg7 and castling are both done | "Put your bishop on g7 and castle before you play Bg4." |
 
 Opening notes are never the focus: they are details of `develop_first`. They hold no opening theory (named lines or move orders to memorise).
+
+**Opening ideas** (M2-13, D27). For the same two openings, the coach knows a few typical ideas. Over the owner's first `DEVELOP_MAX_MOVE` (15) moves, an idea is **missed** when the engine's best move is that idea, the move played isn't the same idea, and it cost at least `HABIT_COST_MIN` (5). It is **played** when the owner's move is the idea and cost less than that. So the coach never recommends a typical move that is wrong in the position.
+
+| Opening | Idea | True of a move when | Said after "the typical idea was" |
+|---|---|---|---|
+| Italian | `d4` | A pawn goes from d2 or d3 to d4 | d4: open the centre. You can do this before you castle. (The last sentence only if the owner still has the right to castle, on either side.) |
+| Italian | `c3` | A pawn goes from c2 to c3, no white pawn has reached d4 yet, d4 is empty, and a white pawn stands on d2 or d3 | c3: prepare d4, so that a pawn can take back in the centre. |
+| Italian | `nd5` | A knight goes from c3 to d5 and attacks a queen, rook, bishop or knight (the most valuable is named) | Nd5: jump into the centre and attack their {piece}. |
+| Italian | `e5` | A pawn goes from e4 to e5 and attacks a knight | e5: chase their knight away with the pawn. |
+| Italian | `f7` | A knight goes to g5, or the queen to b3, with the owner's bishop on c4 or b3, a black pawn on f7, and nothing between them after the move | {move}: aim at f7 together with your bishop. |
+| Pirc | `break` | A pawn goes to e5 or c5 without capturing | {move}: fight back in the centre with a pawn. |
+| Pirc | `ng4` | A knight goes from f6 to g4 and attacks a white pawn on e5 | ...Ng4: attack the pawn on e5. |
+| Pirc | `nfd7` | A knight attacked by a white pawn on e5 goes from f6 to d7 | ...Nfd7: step back and attack the pawn on e5. |
+| Pirc | `b5` | A pawn goes to b5 without capturing, and attacks a bishop or knight, or stands protected | ...b5: chase their {piece} and gain space. / ...b5: gain space on that side. |
+| Pirc | `pin` | A bishop goes to g4 with a white knight on f3, the queen on d1 and nothing on e2, so that the knight is pinned, once ...Bg7 and castling have been done | ...Bg4: pin the knight, which guards their centre. |
+
+- A capture is never one of these ideas: taking back isn't "jumping into the centre".
+- Moves are named as in the table, without "+" and without extra letters ("Nd5", never "Ncd5"). When the games of a count differ (the attacked piece, Ng5 or Qb3, ...e5 or ...c5), the version seen in most games is named; ties go to the newest game. d4 with and without the right to castle are two versions as well. A game that missed two versions of one idea counts for the costlier one.
+- Two missed ideas in one game that cost the same: the first one is named.
+- When the takeaway of `--last` has just said that the better move of the same turn attacked the same piece, the opening sentence ends at "jump into the centre."
+- Castling and bringing pieces out are ideas of `develop_first`, so they aren't repeated here.
+- Black's moves are written with "..." in front. These sentences name moves, although the reports otherwise avoid move codes: a typical move can't be recognised without its name.
+- `coach report --last`: "You played the Italian. At move 9 the typical idea was Nd5: jump into the centre and attack their queen." If several were missed, the costliest is named. If none was, the last idea played: "You played the Italian, with a typical idea at move 5: d4." With neither, nothing.
+- `coach report`: "In your Italian games, look for Nd5: jump into the centre and attack their queen." for the idea missed in most games, if in at least `OPENING_TIP_MIN_GAMES` (2).
+- `coach report --details` lists the ideas missed and played per opening, with the number of games. An idea is explained only if it was missed; a played one just has its count.
 
 Reports stay at a beginner's reading level: no move codes, engine lines, win percentages or terms such as "refutation", outside `--board`.
 
@@ -824,6 +849,7 @@ Re-planned in v1.3 (D22). Details and order: `docs/tasks/M2-plan.md`.
 | M2-08 M1 leftovers | Implementer | medium | Uses the M2-00 constants and error texts of questions 10, 12 and 25 |
 | M2-AUDIT | Reviewer | low | Section 8.9 |
 | M2-11 Say what was missed | Planner, Implementer; **Tester: yes**; owner | high (spec, contracts, golden set) | Rows 1 to 8 of the M2 audit: names the overlooked check or capture. The owner judges new examples |
+| M2-13 Opening ideas | Planner, Implementer; **Tester: yes**; owner | high (spec, golden set) | Names the typical ideas missed and played in the Italian and the Pirc (section 6.5, D27) |
 | M2-12 Follow-ups | Planner, Implementer (help texts) | high (spec) | Help texts, defaults on record, the agent log, and the audit gap |
 
 **M2 exit = stop point B.**
@@ -1024,6 +1050,7 @@ This depends on the plan (a Claude subscription vs API billing) and on the model
 | D25 | **Five changes from the owner's outline of 2026-12-23:** rank habits by games with a slip that weren't won; compare with the 20 games before; one example of the focus on a board; focus slips as the headline number; the "name it without looking" test at stop point B. The opening notes stay | The whole outline: up to three themes at once; fork, pin, skewer and discovered attack as separate themes; counting undeveloped pieces, early queens and late castling whatever they cost | Owner's decision, 2026-12-23. In the 11 different fixture games, no single tactic came up 3 times across 2 games, and in 4 of the 5 cases the opponent's move was a check, which `look_at_reply` covers. The early-queen count would flag 6 of those games, 5 of them won |
 
 | D26 | **Name the idea behind the better move** (v1.3.3); drop `slow_down`; count "winning" only when ahead in pieces and the coach can name the idea | Keep fixed rules only; keep `slow_down` and reword it | Owner's feedback on 27 examples, 2026-12-24: "Instead of saying to make the safe move, it should tell me the theme or idea behind a safe move so I can replicate that thinking." They called 0 of 4 `slow_down` examples and 1 of 6 `careful_when_winning` examples fair, against 6 of 6 for `look_at_reply`, 3 of 3 for `keep_time` and 3 of 4 for `develop_first`. In 3 of the 5 "winning" examples they rejected, the pieces were level. Dropping `slow_down` also rests on the Planner's reading of "one of my issues is not playing too fast" (question 31) |
+| D27 | **Name the typical ideas of the owner's openings** (v1.3.6), only when the engine agrees | Keep opening theory out completely; an opening book | Owner's request, 2026-12-29: "some of the advice actually needs to be very specific towards the opening i am playing". The engine check keeps a book move from being recommended where it is wrong |
 
 ---
 
@@ -1156,9 +1183,19 @@ Each question has an **assumed default**, used if the owner does not answer befo
     - `develop_first` counts a mistake only when the better move was to bring a piece out or castle, so it is found less often.
     - Rows 9 to 15 of the audit stay as they are.
 
+36. **Opening ideas (M2-13).** Asked for by the owner on 2026-12-29. These details are the Planner's, not yet answered; each is built as listed unless the owner says otherwise:
+    - Only the Italian as White (after 1...e5) and the Pirc as Black.
+    - The ten ideas of the table in section 6.5, and no others.
+    - An idea is named as missed only when the engine agrees that it was best and the move played cost at least 5 points.
+    - Opening ideas never become the focus.
+
 ---
 
 ## 16. Changelog
+
+**v1.3.6** (M2-13)
+
+- **Typical ideas of the owner's two openings** (sections 2.2 and 6.5, D27, question 36), at the owner's request.
 
 **v1.3.5** (M2-11)
 

@@ -22,6 +22,16 @@ P03 wasn't asked again: it now reads as N01 did, which the owner called fair.
 
 The reply, at 17:15, began "yes approve the PR." and went on with the answers to ten opening examples, the second question in that message. The sentence was the first question, so the "yes" is stored as the answer to Q04. Q03 stays as it was given, for the old words, and no longer counts.
 
+## Opening ideas (M2-13)
+
+**`openings.jsonl`** has the owner's answers to the page of ten opening ideas (`evals/review-openings.html`), one line for each: its `id` (O01 to O10), the `opening`, the `idea` (its id in the M2-13 task file), the `result` (`missed` or `played`), the position (`fen`), the move played (`move`), the best move (`best`) and the `answer` to "Is this useful and right for your opening?". For a `played` idea, `move` and `best` are the same.
+
+The owner answered on 2026-12-31 at 17:15, in the same reply as Q04: "O01 yes, O02 yes, O03 yes, O04 yes, O05 yes, O06 yes, O07 yes, O08 yes, O09 yes, O10 yes".
+
+`pnpm eval:habits` doesn't read this file. `test/acceptance/M2-13/review.test.ts` checks it, and fails when the coach would say anything else about one of the ten. Then ask the owner about the new sentence and store that answer as a new line with a new id.
+
+## When a habit changed
+
 When something changed on purpose:
 
 1. Show the owner the slips that are new or say something else, and add the answers to `habits.jsonl`. Never edit an old answer.
@@ -29,4 +39,4 @@ When something changed on purpose:
 
 When the check starts to cover a sentence it couldn't see before, save it in the same PR and show the owner the sentences there. The old answers stop counting by themselves, so nothing the owner hasn't judged counts as fair. M2-06 did this for the free piece: N04 and N10 were judged again with that sentence as P04 and P09.
 
-`evals/examples.json`, `examples-2.json`, `examples-3.json` and `examples-4.json` hold what the owner read. Don't build them again after the answers: an old answer would then count for a sentence the owner never saw.
+`evals/examples.json`, `examples-2.json`, `examples-3.json`, `examples-4.json` and `examples-openings.json` hold what the owner read. Don't build them again after the answers: an old answer would then count for a sentence the owner never saw.

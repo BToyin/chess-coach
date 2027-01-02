@@ -13,8 +13,6 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Database } from "better-sqlite3";
 import { makeFen } from "chessops/fen";
-import { parseSan } from "chessops/san";
-import { makeUci } from "chessops/util";
 import { makeFixtureHome } from "../scripts/evidence.ts";
 import { runAnalyze } from "../src/cli/commands/analyze.ts";
 import {
@@ -32,7 +30,7 @@ import { openDatabase } from "../src/db/index.ts";
 import { gameHabits, missedIdea, slipIdea } from "../src/patterns/index.ts";
 import { MADE_UP, type MadeUp } from "./made-up.ts";
 import { madeUpSlip } from "./made-up-slip.ts";
-import { type Moment, play, position, RULES, sayAbout, whatHappened } from "./words.ts";
+import { type Moment, play, position, RULES, sanToUci, sayAbout, whatHappened } from "./words.ts";
 
 export interface Example {
   id: string;
@@ -133,15 +131,6 @@ export function findSlips(db: Database): Record<Habit, FoundSlip[]> {
     }
   }
   return found;
-}
-
-/** chessops writes castling as the king taking its rook; the arrow goes where the king lands. */
-function sanToUci(fen: Fen, san: San): Uci {
-  const move = parseSan(position(fen), san);
-  if (!move) throw new Error(`Illegal move ${san} in ${fen}`);
-  const uci = makeUci(move);
-  if (!san.startsWith("O-O")) return uci;
-  return `e${uci[1]}${san.startsWith("O-O-O") ? "c" : "g"}${uci[1]}`;
 }
 
 const fenAfter = (fen: Fen, uci: Uci): Fen => makeFen(play(position(fen), uci).toSetup());

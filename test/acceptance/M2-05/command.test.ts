@@ -77,7 +77,11 @@ describe("the 12 fixture games", () => {
     const short = await report(home);
     const long = await report(home, true);
     expect(long.slice(0, short.length)).toEqual(short);
-    expect(long.slice(short.length)).toEqual([
+    const added = long.slice(short.length);
+    // Added by M2-13: the opening ideas come below the table. Its own tests check them.
+    const table = added.findIndex((line) => line.startsWith("Pirc, as Black")) + 1;
+    expect(added.length).toBeGreaterThan(table);
+    expect(added.slice(0, table)).toEqual([
       "",
       "Better or worse: the coach can tell after 28 more analysed games.",
       "",

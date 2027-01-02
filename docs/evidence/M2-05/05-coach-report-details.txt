@@ -1,5 +1,5 @@
 $ coach report --details
-# commit: 511962954ddb28d59479a2045b5d09787408bb5a
+# commit: 54f31da814954affbfb2ddcbe57c829eec4a4270
 # exit code: 0
 
 YOUR FOCUS FOR 10 GAMES
@@ -36,3 +36,14 @@ YOUR OPENINGS, LAST 12 GAMES
                    games  won  drawn  lost
 Italian, as White      4    3      0     1
 Pirc, as Black         3    1      0     2
+
+Typical ideas in your Italian games:
+  d4: played in 4 games.
+  c3: played in 3 games.
+  Nd5: missed in 1 game. Jump into the centre and attack their queen.
+
+Typical ideas in your Pirc games:
+  ...c5: played in 1 game.
+  ...Ng4: missed in 1 game. Attack the pawn on e5.
+  ...b5: missed in 1 game, played in 2. Chase their bishop and gain space.
+  ...Bg4: played in 1 game.
