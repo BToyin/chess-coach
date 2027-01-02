@@ -72,6 +72,9 @@ Added by the Planner after the M2 audit (M2-12). Read these rows like the M1 row
 | M2-07 Opening notes ([#48](https://github.com/BToyin/chess-coach/pull/48)) | Implementer, opus-5-6, medium | medium → high; owner | – | PR open 21 h; – | yes | 1 | 0 | 0 | 1: the Italian tip counts a bishop that was attacked (audit row 6) |
 | M2-08 Limits and error texts ([#49](https://github.com/BToyin/chess-coach/pull/49)) | Implementer, sonnet-5-5, medium | medium → medium; auto-merge | pass (M2 audit) | PR open 4 min; – | yes | 1 | 0 | 0 | 1: two help texts and the README became untrue (Reviewer, fixed by M2-12) |
 | M2-AUDIT ([#50](https://github.com/BToyin/chess-coach/pull/50)) | Reviewer, opus-5-6, – | low → low; auto-merge | – | PR open 7 min; – | yes | 1 | 0 | 0 | – |
+| M2-12 Milestone 2 follow-ups ([#51](https://github.com/BToyin/chess-coach/pull/51)) | Planner, Implementer, opus-5-6, low | high → high; owner | – | PR open 68 h; – | yes | 2 | 0 | 0 | – |
+| M2-11 Say what was missed ([#52](https://github.com/BToyin/chess-coach/pull/52)) | Planner, Tester, Implementer, opus-5-6, high | high → high; owner | – | PR open 58 min; – | yes | 2 | 2: the owner chose to fix audit rows 1 to 8 first, then judged 11 examples, and two "no" answers became two new rules; the reworded ones were judged in chat | 0 | – |
+| M2-13 Typical ideas of your openings ([#53](https://github.com/BToyin/chess-coach/pull/53)) | Planner, Tester, Implementer, opus-5-6, high | high → high; owner | – | PR open 41 h; – | yes | 2 | 2: the owner asked for advice that fits their openings, then judged 10 examples | not recorded: 2 earlier tests changed after the code to expect the new sentence, and a Tester confirmed both | – |
 
 ### What we learned in M2
 
@@ -81,3 +84,4 @@ Added by the Planner after the M2 audit (M2-12). Read these rows like the M1 row
 - **Reviews earned their cost.** 4 of the 11 M2 pull requests before the audit needed a second round. In 2 of them the coach could have said something untrue.
 - **Where agents got stuck.** Two agents shared one folder at the same time once, and one had to stop. Run them one after the other. The cap of one lane stays.
 - **What changes:** from M2-11 on, each task that changes a report has "the Reviewer reads every sentence as the owner would" as an acceptance criterion. `CLAUDE.md` and the agent definitions stay as they are.
+- **Reading every sentence paid off.** In M2-11 and M2-13 the Reviewer found a sentence that could be untrue, such as "You can do this before you castle" to a player who no longer could. Both were fixed before the merge.
